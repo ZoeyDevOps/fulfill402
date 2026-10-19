@@ -1,0 +1,93 @@
+# 05 — API contracts and event format
+
+Paths describe the target implementation. No endpoint is implemented in this planning package.
+
+## Authentication
+One local operator and one configured buyer exist. These are lab roles, not a signup system.
+
+lab:init creates separate cryptographically random bootstrap/operator and buyer credentials in ignored local state. The operator exchanges its bootstrap code at POST /api/session for an HttpOnly, SameSite=Strict cookie. The deterministic buyer uses its private bearer credential. Store session/token hashes in Postgres. Persist signing/session configuration across service restarts.
+
+For local HTTP, cookies are confined to loopback; if TLS is introduced, Secure cookies are required. The public static replay contains no credentials, login route, or live API.
+
+Browser mutation routes validate Origin against the local UI origin, use JSON bodies, reject cross-origin requests, and validate Host. CLI requests use the private bearer credential. Rate-limit bootstrap attempts. Never expose the buyer private key to the dashboard.
+
+## Routes
+
+| Method and route | Role | Request | Result |
+| --- | --- | --- | --- |
+| GET /api/health | Loopback probe | None | Service state and payment mode; no secrets |
+| POST /api/session | Local bootstrap | bootstrap code | HttpOnly operator session |
+| DELETE /api/session | Operator | None | Revoke current session |
+| POST /api/runs | Operator | Fixed fixture and selected supported mode | New run, or 409 active_run_exists |
+| GET /api/runs/:runId | Operator/buyer | None | Safe run summary and counters |
+| POST /api/orders | Buyer | Idempotency-Key header and fixed job input | 201 intent, 200 existing, 409 mismatch |
+| POST /api/orders/:id/purchase | Buyer | Original input binding; optional PAYMENT-SIGNATURE | 402 challenge, 202 admitted/pending, 200 completed recovery, or typed rejection |
+| GET /api/orders/:id | Buyer/operator | None | Payment and execution states; public error code |
+| GET /api/orders/:id/result | Buyer/operator | None | 200 canonical report, 202 pending, or typed failure |
+| GET /api/runs/:id/events?afterSeq=N | Operator/buyer | Resume cursor | Authenticated SSE-framed fetch stream |
+| GET /api/runs/:id/export | Operator | None | Allowlisted sanitized JSON trace |
+| POST /api/runs/:id/buyer-events | Buyer | Allowlisted safe buyer diagnostic event | Append observed client telemetry; never authorize payment or admit work |
+| POST /api/runs/:id/scenarios/drop-response | Operator | Order reference | Arm F1 for one paid-admission checkpoint |
+| POST /api/runs/:id/scenarios/duplicate-purchase | Operator | Existing logical buyer intent | Trigger exactly two original purchase submissions |
+| POST /api/runs/:id/scenarios/crash-worker | Operator | Order reference | Arm F3 and terminate fixed child at checkpoint |
+| POST /api/runs/:id/scenarios/restart-recover | Operator | Run reference | Start fixed worker child and resume recovery |
+
+The scenario routes signal the deterministic buyer through durable lab commands. They do not receive or expose its private key. Operator run creation is administrative setup, not a paid service. The buyer-events route accepts only its fixed diagnostic event types; client telemetry is not settlement proof and cannot change order/payment state. Buyer authorization counts come from its persisted journal and matching safe telemetry.
+
+## Input contract
+Only jobType=csv-report-v1 and datasetVersion=synthetic-sales-v1 are valid. Include the expected fixture hash from the run. Reject unknown fields, wrong fixture version, oversized bodies, missing keys, or invalid key syntax before returning payment requirements.
+
+Canonical input hashing uses the shared deterministic serializer with explicit field names and ordering. A supplied different input with a previously used key returns idempotency_conflict; do not silently attach it to an old order.
+
+The Idempotency-Key is an application lookup key, not authentication and not a payment proof.
+
+## Paid request handling
+The purchase URL is specific to the immutable order. Challenges use official v2 encoding and the immutable quote. Only the supported Base Sepolia option is advertised in real mode.
+
+On successful confirmed admission return orderId, statusUrl, resultUrl, paymentState, executionState, and mode. Use SDK settlement response headers where the pinned SDK supports the 202 response contract; prove this at M0. Recovery reads return application status without charging again.
+
+A still-unresolved request returns 202 with paymentState=UNRESOLVED and a retry/read hint, not another instruction to create a fresh authorization. A current terminal result is 200. HTTP status codes do not substitute for the separate payment state.
+
+Reject HEAD/OPTIONS for the purchase route without executing payment logic; browser preflight handling belongs outside the paid handler. GET status/result routes are free and authenticated.
+
+## Errors
+
+| Code | Meaning | Buyer action |
+| --- | --- | --- |
+| invalid_request | Fixed input contract violated | Fix request; no payment requested |
+| idempotency_conflict | Same key, different input | Inspect original intent |
+| payment_policy_rejected | Unexpected network/asset/recipient/amount | Stop before signing |
+| authorization_bound_elsewhere | Existing signed identity belongs to another order | Stop; inspect binding |
+| settlement_unresolved | Transfer outcome not established | Read/reconcile same order; do not re-sign |
+| quote_expired | Unsubmitted intent cannot be newly paid | Explicitly start a new intent |
+| execution_failed | Paid job exhausted retry policy | Inspect manual-resolution state |
+| unauthorized | Missing/invalid local credential | Reauthenticate locally |
+| result_not_ready | Work not completed | Poll the same order |
+| unsupported_profile | Mainnet or unsupported configuration | Stop at startup |
+
+## Event envelope
+Trace schema version is fulfill402.trace.v1. Each event includes:
+schemaVersion, runId, seq, timestamp, actor, eventType, entityType, entityId, correlationId, paymentMode, and safe data.
+
+Amounts use atomic decimal strings with separate token/decimals metadata. Durations use integer milliseconds. Timestamps are UTC ISO strings. A simulated transaction is labeled simulatedReceiptId and never looks like a real chain hash.
+
+Required event families:
+- run.started, order.intent_created, challenge.issued;
+- buyer.authorization_prepared, payment.submission_started;
+- payment.simulated_settlement or payment.chain_confirmed;
+- payment.unresolved, payment.reconciled, order.admitted;
+- queue.notification_published;
+- worker.attempt_claimed, worker.checkpoint_reached, worker.process_exited;
+- worker.attempt_abandoned, worker.retry_started, worker.stale_completion_rejected;
+- result.published, result.retrieved;
+- scenario.armed, scenario.applied, run.completed.
+
+Use actual observations only. A supervisor reports process exit; it does not invent an application error from inside a dead process.
+
+## Stream and replay contract
+Allocate per-run seq through the locked run row described in the architecture. Clients remember the last applied sequence and deduplicate by runId+seq. On reconnect, query committed rows greater than that cursor before tailing new events. No in-memory-only notification is authoritative.
+
+Use fetch streaming for authenticated headers/cookie handling and AbortSignal; native EventSource cannot set arbitrary bearer headers. A snapshot cursor and event catch-up must not have a gap.
+
+Export is a strict allowlist. Never export raw payment payload, signature, authorization header, bearer token, bootstrap code, cookie, environment variables, raw RPC URL, stack trace containing secrets, or filesystem paths. Hashes/addresses/transaction identifiers are public evidence in a real testnet trace only after review.
+

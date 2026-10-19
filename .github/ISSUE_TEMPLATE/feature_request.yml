@@ -1,0 +1,23 @@
+name: Scoped improvement
+description: Propose an improvement within the lab's documented scope
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What reviewer or developer problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Smallest proposed change
+      description: Read the v1 exclusions before adding another service, chain, or runtime dependency.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How would we demonstrate that it works?
+
