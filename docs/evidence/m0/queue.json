@@ -1,0 +1,295 @@
+{
+  "suite": "queue",
+  "recordedAt": "2026-10-19T18:26:24.213Z",
+  "node": "v24.22.0",
+  "platform": "linux-x64",
+  "postgresServerVersion": "17.11",
+  "pgBoss": "12.38.0",
+  "recoveryTargetMs": 45000,
+  "resultSha256MatchesFixture": true,
+  "entries": [
+    {
+      "check": "kill_and_recover:tuned-heartbeat:1",
+      "observed": {
+        "profile": "tuned-heartbeat",
+        "trial": 1,
+        "settings": {
+          "retryLimit": 2,
+          "retryDelay": 1,
+          "expireInSeconds": 60,
+          "heartbeatSeconds": 10,
+          "heartbeatRefreshSeconds": 5,
+          "superviseIntervalSeconds": 5,
+          "monitorIntervalSeconds": 5,
+          "pollingIntervalSeconds": 0.5
+        },
+        "killedChildExit": {
+          "code": null,
+          "signal": "SIGKILL"
+        },
+        "jobStateWhileFirstChildHeldIt": "active",
+        "sameQueueJobIdAcrossAttempts": true,
+        "retryCounts": [
+          0,
+          1
+        ],
+        "generations": [
+          1,
+          2
+        ],
+        "killToReclaimMs": 15682,
+        "meetsRecoveryTarget": true,
+        "finalJobState": "completed",
+        "resultsPublished": 1
+      }
+    },
+    {
+      "check": "kill_and_recover:tuned-heartbeat:2",
+      "observed": {
+        "profile": "tuned-heartbeat",
+        "trial": 2,
+        "settings": {
+          "retryLimit": 2,
+          "retryDelay": 1,
+          "expireInSeconds": 60,
+          "heartbeatSeconds": 10,
+          "heartbeatRefreshSeconds": 5,
+          "superviseIntervalSeconds": 5,
+          "monitorIntervalSeconds": 5,
+          "pollingIntervalSeconds": 0.5
+        },
+        "killedChildExit": {
+          "code": null,
+          "signal": "SIGKILL"
+        },
+        "jobStateWhileFirstChildHeldIt": "active",
+        "sameQueueJobIdAcrossAttempts": true,
+        "retryCounts": [
+          0,
+          1
+        ],
+        "generations": [
+          1,
+          2
+        ],
+        "killToReclaimMs": 14408,
+        "meetsRecoveryTarget": true,
+        "finalJobState": "completed",
+        "resultsPublished": 1
+      }
+    },
+    {
+      "check": "kill_and_recover:tuned-heartbeat:3",
+      "observed": {
+        "profile": "tuned-heartbeat",
+        "trial": 3,
+        "settings": {
+          "retryLimit": 2,
+          "retryDelay": 1,
+          "expireInSeconds": 60,
+          "heartbeatSeconds": 10,
+          "heartbeatRefreshSeconds": 5,
+          "superviseIntervalSeconds": 5,
+          "monitorIntervalSeconds": 5,
+          "pollingIntervalSeconds": 0.5
+        },
+        "killedChildExit": {
+          "code": null,
+          "signal": "SIGKILL"
+        },
+        "jobStateWhileFirstChildHeldIt": "active",
+        "sameQueueJobIdAcrossAttempts": true,
+        "retryCounts": [
+          0,
+          1
+        ],
+        "generations": [
+          1,
+          2
+        ],
+        "killToReclaimMs": 15693,
+        "meetsRecoveryTarget": true,
+        "finalJobState": "completed",
+        "resultsPublished": 1
+      }
+    },
+    {
+      "check": "kill_and_recover:tuned-expiry-without-heartbeat:1",
+      "observed": {
+        "profile": "tuned-expiry-without-heartbeat",
+        "trial": 1,
+        "settings": {
+          "retryLimit": 2,
+          "retryDelay": 1,
+          "expireInSeconds": 15,
+          "heartbeatSeconds": null,
+          "heartbeatRefreshSeconds": null,
+          "superviseIntervalSeconds": 5,
+          "monitorIntervalSeconds": 5,
+          "pollingIntervalSeconds": 0.5
+        },
+        "killedChildExit": {
+          "code": null,
+          "signal": "SIGKILL"
+        },
+        "jobStateWhileFirstChildHeldIt": "active",
+        "sameQueueJobIdAcrossAttempts": true,
+        "retryCounts": [
+          0,
+          1
+        ],
+        "generations": [
+          1,
+          2
+        ],
+        "killToReclaimMs": 20679,
+        "meetsRecoveryTarget": true,
+        "finalJobState": "completed",
+        "resultsPublished": 1
+      }
+    },
+    {
+      "check": "kill_and_recover:default-supervision-heartbeat:1",
+      "observed": {
+        "profile": "default-supervision-heartbeat",
+        "trial": 1,
+        "settings": {
+          "retryLimit": 2,
+          "retryDelay": 1,
+          "expireInSeconds": 60,
+          "heartbeatSeconds": 10,
+          "heartbeatRefreshSeconds": 5,
+          "superviseIntervalSeconds": 60,
+          "monitorIntervalSeconds": 60,
+          "pollingIntervalSeconds": 0.5
+        },
+        "killedChildExit": {
+          "code": null,
+          "signal": "SIGKILL"
+        },
+        "jobStateWhileFirstChildHeldIt": "active",
+        "sameQueueJobIdAcrossAttempts": true,
+        "retryCounts": [
+          0,
+          1
+        ],
+        "generations": [
+          1,
+          2
+        ],
+        "killToReclaimMs": 60715,
+        "meetsRecoveryTarget": false,
+        "finalJobState": "completed",
+        "resultsPublished": 1
+      }
+    },
+    {
+      "check": "stalled_worker_fencing",
+      "observed": {
+        "settings": {
+          "retryLimit": 2,
+          "retryDelay": 1,
+          "expireInSeconds": 60,
+          "heartbeatSeconds": 10,
+          "heartbeatRefreshSeconds": 5,
+          "superviseIntervalSeconds": 5,
+          "monitorIntervalSeconds": 5,
+          "pollingIntervalSeconds": 0.5
+        },
+        "staleClaim": {
+          "retryCount": 0,
+          "generation": 1
+        },
+        "currentClaim": {
+          "retryCount": 1,
+          "generation": 2
+        },
+        "stopToReclaimMs": 15710,
+        "stalePublicationOutcome": "stale_generation",
+        "jobAfterStaleCompletionAttempt": {
+          "state": "active",
+          "retryCount": 1
+        },
+        "currentPublicationOutcome": "published",
+        "lateDuplicateDelivery": "skipped_completed",
+        "results": [
+          {
+            "generation": 2
+          }
+        ],
+        "attempts": [
+          {
+            "generation": 1,
+            "queue_retry_count": 0,
+            "state": "STALE"
+          },
+          {
+            "generation": 2,
+            "queue_retry_count": 1,
+            "state": "SUCCEEDED"
+          }
+        ],
+        "diagnostics": [
+          "stale_completion_rejected@1"
+        ]
+      }
+    },
+    {
+      "check": "explicit_completion_fencing",
+      "observed": {
+        "attemptRetryCounts": [
+          0,
+          1
+        ],
+        "failResponse": {
+          "requested": 1,
+          "affected": 1
+        },
+        "staleAttemptCompleteResponse": {
+          "requested": 1,
+          "affected": 0
+        },
+        "stateAfterStaleAttemptComplete": "active",
+        "bareIdCompleteResponse": {
+          "requested": 1,
+          "affected": 1
+        },
+        "stateAfterBareIdComplete": "completed"
+      }
+    },
+    {
+      "check": "retry_limit_exhaustion",
+      "observed": {
+        "settings": {
+          "retryLimit": 2,
+          "retryDelay": 1,
+          "expireInSeconds": 60,
+          "heartbeatSeconds": 10,
+          "heartbeatRefreshSeconds": 5,
+          "superviseIntervalSeconds": 5,
+          "monitorIntervalSeconds": 5,
+          "pollingIntervalSeconds": 0.5
+        },
+        "attempts": 3,
+        "retryCounts": [
+          0,
+          1,
+          2
+        ],
+        "generations": [
+          1,
+          2,
+          3
+        ],
+        "gapsBetweenAttemptsMs": [
+          1495,
+          1503
+        ],
+        "finalJobState": "failed",
+        "finalRetryCount": 2,
+        "furtherDeliveriesAfterFailed": 0,
+        "domainOrderStateAfterExhaustion": "RUNNING"
+      }
+    }
+  ]
+}

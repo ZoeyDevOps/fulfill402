@@ -1,0 +1,33 @@
+{
+  "name": "@fulfill402/spike-m0",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Disposable M0 compatibility spikes. Not application code.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "guard": "vitest run test/evidence.test.ts",
+    "sdk": "vitest run test/sdk.test.ts",
+    "boundary": "vitest run test/boundary.test.ts",
+    "queue": "vitest run test/queue.test.ts"
+  },
+  "dependencies": {
+    "@x402/core": "2.28.0",
+    "@x402/evm": "2.28.0",
+    "@x402/express": "2.28.0",
+    "@x402/fetch": "2.28.0",
+    "express": "5.3.0",
+    "pg": "8.23.1",
+    "pg-boss": "12.38.0",
+    "viem": "2.57.7"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}

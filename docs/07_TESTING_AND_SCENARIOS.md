@@ -89,3 +89,5 @@ Manual testnet evidence is separate from deterministic CI. Record skip/block rea
 ## Performance evidence
 Report measured durations and time-to-recovery from actual runs with machine/profile details. Do not invent throughput, p95 latency, “instant” recovery, or 100% reliability claims. Recovery target for the local demo is <=45 seconds after an eligible worker retry; M0 must verify the actual pg-boss monitor/expiry settings allow it.
 
+M0 measured kill-to-redelivery with real child processes against Postgres 17.11 ([ADR-021](M0_DECISIONS.md)): pg-boss's default 60 s supervise/monitor intervals miss the target; the [M0 queue configuration](M0_TOOLKIT.md#queue-configuration-measured-at-m0) meets it. Measured values and machine details are in [compatibility evidence](evidence/compatibility.md). These are single-machine lab measurements, not performance claims.
+

@@ -1,0 +1,61 @@
+{
+  "recordedAt": "2026-10-20T09:34:42.471Z",
+  "baseRevision": "eca5c03ea39d614759f216fc2f66170028f86405",
+  "implementationRevision": "f603eab0f1d161dd8339ba72cc1a96bea0622559",
+  "testedTree": "8e452634aa760800d453a05c1966ce114a2ca2aa",
+  "finalization": "Documentation and evidence finalized after the run; executable code, tests, lockfile and runtime configuration unchanged.",
+  "node": "24.22.0",
+  "pnpm": "12.14.0",
+  "platform": "linux-x64",
+  "postgresServerVersion": "17.11 (Debian 17.11-1.pgdg13+2)",
+  "nodeImageDigest": "sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5",
+  "postgresImageDigest": "sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3",
+  "frozenInstallExitCode": 0,
+  "canonicalCheckExitCode": 0,
+  "bashSyntaxExitCode": 0,
+  "tests": {
+    "guard": 29,
+    "sdk": 17,
+    "boundary": 11,
+    "queue": 6,
+    "total": 63
+  },
+  "queueRecoveryMeasurements": [
+    {
+      "profile": "tuned-heartbeat",
+      "trial": 1,
+      "killToReclaimMs": 15652
+    },
+    {
+      "profile": "tuned-heartbeat",
+      "trial": 2,
+      "killToReclaimMs": 14145
+    },
+    {
+      "profile": "tuned-heartbeat",
+      "trial": 3,
+      "killToReclaimMs": 15632
+    },
+    {
+      "profile": "tuned-expiry-without-heartbeat",
+      "trial": 1,
+      "killToReclaimMs": 20632
+    },
+    {
+      "profile": "default-supervision-heartbeat",
+      "trial": 1,
+      "killToReclaimMs": 60652
+    }
+  ],
+  "resultSha256MatchesFixture": true,
+  "paymentEvidence": "Stubbed chain only; funded settlement, live facilitator support, on-chain metadata and confirmation proof deferred.",
+  "unverifiedPaths": [
+    "Docker Compose",
+    "native Windows"
+  ],
+  "temporaryResourcesRemoved": true,
+  "logSha256": {
+    "install": "779a83e2f4a7b7611fc3fb6d48377945f9cdaf569912e9fc247a3616efb49182",
+    "check": "3014e08981301ced530c7b02a5dd8ab778232a10c4a17928a644540130663811"
+  }
+}

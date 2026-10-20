@@ -26,6 +26,8 @@ For real EIP-3009 payments, identity is (network, asset, payer, nonce), canonica
 
 A raw SDK payload may be needed temporarily in the buyer's private journal for retry/recovery. The server stores validated fields and fingerprints for reconciliation, not a reusable signature in public evidence. If the pinned SDK requires a private server-side pending store, isolate it as secret state and document its lifetime/access in M0.
 
+M0 result (x402 2.28.0): the resource-server path needs no server-side pending store. The decoded payload is held in memory only for the duration of the paid request; the server persists the authorization identity and a SHA-256 fingerprint of the signed fields and signature. The SDK's `PendingSettlementStore` belongs to the facilitator process (in-memory by default, keyed by signature) and is not Fulfill402 durability. Re-dispatching a SUBMITTING payment after a crash therefore needs the buyer to resend its journaled payload; otherwise the reconciler resolves it from chain evidence.
+
 ## Order state
 
 ```mermaid

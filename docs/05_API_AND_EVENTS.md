@@ -46,6 +46,8 @@ The purchase URL is specific to the immutable order. Challenges use official v2 
 
 On successful confirmed admission return orderId, statusUrl, resultUrl, paymentState, executionState, and mode. Use SDK settlement response headers where the pinned SDK supports the 202 response contract; prove this at M0. Recovery reads return application status without charging again.
 
+M0 result (ADR-020): the x402 v2 HTTP transport lists 200 for success and does not define 202. The 2.28.0 client decodes `PAYMENT-RESPONSE` regardless of status (`x402HTTPClient.processResponse` reports `settled` for a 202), so the 202 response carries `PAYMENT-RESPONSE` as an application choice. A recovery response for an already-settled order repeats the stored receipt; an unpaid request for an order that already has a payment returns its status, never a new `PAYMENT-REQUIRED`.
+
 A still-unresolved request returns 202 with paymentState=UNRESOLVED and a retry/read hint, not another instruction to create a fresh authorization. A current terminal result is 200. HTTP status codes do not substitute for the separate payment state.
 
 Reject HEAD/OPTIONS for the purchase route without executing payment logic; browser preflight handling belongs outside the paid handler. GET status/result routes are free and authenticated.
