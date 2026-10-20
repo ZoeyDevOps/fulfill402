@@ -1,0 +1,235 @@
+{
+  "suite": "sdk",
+  "recordedAt": "2026-10-19T18:23:44.320Z",
+  "node": "v24.22.0",
+  "platform": "linux-x64",
+  "packages": [
+    "@x402/core@2.28.0",
+    "@x402/evm@2.28.0",
+    "@x402/fetch@2.28.0",
+    "@x402/express@2.28.0",
+    "viem@2.57.7"
+  ],
+  "chainBoundary": "StubChain (synthetic; not chain evidence)",
+  "entries": [
+    {
+      "check": "supported_pair",
+      "observed": {
+        "baseSepoliaExactV2": true,
+        "baseMainnetExactV2": false
+      }
+    },
+    {
+      "check": "mainnet_requirements_refused",
+      "observed": true
+    },
+    {
+      "check": "unreachable_facilitator_initialize",
+      "observed": "throws"
+    },
+    {
+      "check": "sdk_default_asset_base_sepolia",
+      "observed": {
+        "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+        "amountForDollarCent": "10000",
+        "eip712Name": "USDC",
+        "eip712Version": "2"
+      }
+    },
+    {
+      "check": "payment_required_v2",
+      "observed": {
+        "topLevelKeys": [
+          "accepts",
+          "error",
+          "resource",
+          "x402Version"
+        ],
+        "acceptKeys": [
+          "amount",
+          "asset",
+          "extra",
+          "maxTimeoutSeconds",
+          "network",
+          "payTo",
+          "scheme"
+        ],
+        "extraKeys": [
+          "name",
+          "version"
+        ],
+        "x402Version": 2,
+        "paymentFlowOnWire": false
+      }
+    },
+    {
+      "check": "authorization_creation",
+      "observed": {
+        "payloadKeys": [
+          "accepted",
+          "extensions",
+          "payload",
+          "resource",
+          "x402Version"
+        ],
+        "authorizationKeys": [
+          "from",
+          "nonce",
+          "to",
+          "validAfter",
+          "validBefore",
+          "value"
+        ],
+        "signatureBytes": 65,
+        "validAfter": "0",
+        "validBeforeMinusSignTimeSeconds": 120,
+        "distinctNoncesForTwoCalls": true,
+        "independentViemSignatureCheck": true,
+        "headerNames": [
+          "PAYMENT-SIGNATURE"
+        ]
+      }
+    },
+    {
+      "check": "verify_only",
+      "observed": {
+        "isValid": true,
+        "facilitatorRequests": [
+          "verify"
+        ],
+        "hookOrder": [
+          "beforeVerify",
+          "afterVerify"
+        ],
+        "chainCallsDuringVerify": [
+          "getCode",
+          "getCode",
+          "getCode",
+          "readContract:transferWithAuthorization"
+        ],
+        "transfersSubmitted": 0
+      }
+    },
+    {
+      "check": "verify_rejections",
+      "observed": {
+        "wrongRecipient": "invalid_exact_evm_recipient_mismatch",
+        "wrongSigner": "invalid_exact_evm_signature",
+        "validBeforeTooSoon": "invalid_exact_evm_payload_authorization_valid_before",
+        "differentAmountMatchesRequirements": false
+      }
+    },
+    {
+      "check": "settle_and_receipt",
+      "observed": {
+        "success": true,
+        "settleResponseKeys": [
+          "network",
+          "payer",
+          "success",
+          "transaction"
+        ],
+        "hookOrder": [
+          "beforeSettle",
+          "afterSettle"
+        ],
+        "chainCallsDuringSettle": [
+          "getCode",
+          "getCode",
+          "writeContract:transferWithAuthorization",
+          "waitForTransactionReceipt"
+        ],
+        "clientParsedStatus": 202,
+        "clientPaymentStatus": "settled"
+      }
+    },
+    {
+      "check": "repeated_settle_same_payload",
+      "observed": {
+        "firstSuccess": true,
+        "secondSuccess": false,
+        "secondErrorReason": "invalid_exact_evm_nonce_already_used",
+        "authorizationConsumed": true
+      }
+    },
+    {
+      "check": "settlement_pending",
+      "observed": {
+        "returnedNotThrown": true,
+        "errorReason": "settlement_pending",
+        "transactionHashPresent": true,
+        "facilitatorSettleRequests": 2,
+        "broadcasts": 1,
+        "receiptWaits": 2,
+        "hookOrder": [
+          "beforeSettle",
+          "settleFailure"
+        ]
+      }
+    },
+    {
+      "check": "facilitator_settle_timeout",
+      "observed": {
+        "thrown": "FacilitatorTimeoutError",
+        "operation": "settle",
+        "clientTimeoutMs": 2000,
+        "transferHappenedAnyway": true
+      }
+    },
+    {
+      "check": "fetch_wrapper_202",
+      "observed": {
+        "status": 202,
+        "authorizationsCreated": 1,
+        "receiptDecoded": true
+      }
+    },
+    {
+      "check": "fetch_wrapper_dropped_response",
+      "observed": {
+        "firstCall": "TypeError",
+        "authorizationsAfterNaiveRetry": 2,
+        "distinctNoncesReceivedByServer": 2
+      }
+    },
+    {
+      "check": "fetch_wrapper_paid_request_402",
+      "observed": {
+        "firstCallStatus": 402,
+        "authorizationsAfterFirstCall": 1,
+        "authorizationsAfterSecondCall": 2
+      }
+    },
+    {
+      "check": "fetch_wrapper_recovered_status",
+      "observed": {
+        "status": 202,
+        "authorizationsCreated": 0
+      }
+    },
+    {
+      "check": "express_middleware_ordering",
+      "observed": {
+        "successfulRequestOrder": [
+          "beforeVerify",
+          "afterVerify",
+          "handler",
+          "beforeSettle",
+          "afterSettle"
+        ],
+        "handlerRanBeforeAuthorizationConsumed": true,
+        "failedSettlement": {
+          "clientStatus": 402,
+          "order": [
+            "beforeVerify",
+            "afterVerify",
+            "handler",
+            "beforeSettle",
+            "settleFailure"
+          ],
+          "handlerRanAnyway": true
+        }
+      }
+    }
+  ]
+}

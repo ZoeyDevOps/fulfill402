@@ -35,6 +35,15 @@ These are ready to copy into GitHub. No issues have been created remotely. Creat
 | F402-029 | M7 | P0 | Reproduce fresh-clone quickstart | Windows and documented environment verified |
 | F402-030 | M7 | P0 | Complete launch, license, and authorship audit | Blocking checklist complete; Zoey performs release |
 
+## Status — 19 October 2026
+Remote issues have not been created. M0 compatibility is implemented and independently reviewed; owner acceptance and integration are pending:
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| F402-001 | Implemented: imports compile; 402 encoding, authorization creation, separate verify/settle, receipt on 202, retry behavior, the binding/admission seam, and authenticated same-order recovery (added in review round 1) evidenced with the official SDK and a stubbed chain boundary | [compatibility evidence](evidence/compatibility.md) §4–5, §10 |
+| F402-002 | Implemented: child death, heartbeat/expiry redelivery, retry limit, attempt identity, fenced and stale completion measured against Postgres 17.11 | §6 |
+| F402-003 | Partial: asset, decimals, EIP-712 domain, scheme, facilitator, and RPC recorded from official x402 and Base sources; live facilitator check, on-chain reads, and funded proof blocked by the environment's network policy and absent funding | §7–8 |
+
 ## Issue body template
 Problem; scope; dependencies; files likely changed; acceptance criteria; required tests; evidence artifact; exclusions. Avoid large “build everything” issues.
 
@@ -42,4 +51,3 @@ Problem; scope; dependencies; files likely changed; acceptance criteria; require
 M0 Compatibility; M1 Foundation; M2 Purchase; M3 Recovery; M4 Scenarios; M5 Interface; M6 Evidence; M7 Launch.
 
 The owner can split an issue if it cannot produce a reviewable slice in one session. New scope must not displace a P0 invariant.
-

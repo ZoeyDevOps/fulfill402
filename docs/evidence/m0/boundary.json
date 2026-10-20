@@ -1,0 +1,298 @@
+{
+  "suite": "boundary",
+  "recordedAt": "2026-10-19T18:23:47.510Z",
+  "node": "v24.22.0",
+  "platform": "linux-x64",
+  "postgresServerVersion": "17.11",
+  "chainBoundary": "StubChain (synthetic; not chain evidence)",
+  "entries": [
+    {
+      "check": "challenge_from_existing_intent",
+      "observed": {
+        "postgresServerVersion": "17.11",
+        "status": 402,
+        "orderStateAfterChallenge": "AWAITING_PAYMENT"
+      }
+    },
+    {
+      "check": "credential_gate_rejections",
+      "observed": {
+        "credentialVariants": [
+          "missing",
+          "empty",
+          "scheme only",
+          "other scheme",
+          "token without scheme",
+          "extra field",
+          "unissued well-formed token",
+          "tampered issued token",
+          "uppercased token"
+        ],
+        "targets": [
+          "settled order",
+          "unpaid order",
+          "nonexistent order",
+          "malformed order id"
+        ],
+        "requests": 72,
+        "distinctResponses": [
+          "401:{\"error\":\"unauthorized\"}"
+        ],
+        "orderLookupsDuringRejections": 0,
+        "facilitatorRequestsDuringRejections": 0,
+        "malformedPercentEncodingStatuses": [
+          400,
+          400,
+          400
+        ],
+        "settledOrderAfterRejections": {
+          "order_state": "QUEUED",
+          "payment_state": "SETTLED",
+          "has_tx": true,
+          "payments": 1,
+          "outbox": 1
+        },
+        "recoveryWithSameCredential": {
+          "status": 202,
+          "statusRead": 202
+        },
+        "totalSettleRequests": 1,
+        "authorizationsCreated": 1
+      }
+    },
+    {
+      "check": "credential_gate_other_buyer",
+      "observed": {
+        "otherBuyerStatusRead": 404,
+        "otherBuyerResendOfOwnersAuthorization": 404,
+        "otherBuyerNonexistentOrder": 404,
+        "otherBuyerMalformedOrderId": 404,
+        "otherBuyerOwnUnpaidOrder": 402,
+        "ownersAuthorizationOnOtherBuyersOrder": 403,
+        "facilitatorRequestsFromOtherBuyer": 0,
+        "ownerRecoveryStatus": 202,
+        "ownerStatusRead": 202,
+        "settleRequestsDuringOwnerRecovery": 0,
+        "ownerAuthorizationsCreated": 1,
+        "ownerOrderAfter": {
+          "order_state": "QUEUED",
+          "payment_state": "SETTLED",
+          "has_tx": true,
+          "payments": 1,
+          "outbox": 1
+        }
+      }
+    },
+    {
+      "check": "ordering_happy_path",
+      "observed": {
+        "lifecycle": [
+          "verified",
+          "binding_committed",
+          "settle_dispatched",
+          "settle_confirmed",
+          "admission_committed",
+          "response:SETTLED"
+        ],
+        "committedStateSeenByFacilitatorAtSettle": [
+          {
+            "paymentState": "SUBMITTING",
+            "outboxRows": 0
+          }
+        ],
+        "responseStatus": 202,
+        "receiptDecodedByBuyer": true,
+        "journalFileMode": "0600",
+        "final": {
+          "order_state": "QUEUED",
+          "payment_state": "SETTLED",
+          "has_tx": true,
+          "payments": 1,
+          "outbox": 1
+        }
+      }
+    },
+    {
+      "check": "f1_dropped_response_recovery",
+      "observed": {
+        "firstAttempt": "TypeError",
+        "lifecycle": [
+          "challenge_issued",
+          "verified",
+          "binding_committed",
+          "settle_dispatched",
+          "settle_confirmed",
+          "admission_committed",
+          "fault:drop_after_admission",
+          "recovered_existing_binding",
+          "response:SETTLED",
+          "response:SETTLED"
+        ],
+        "recoveredStatus": 202,
+        "unpaidStatusReadStatus": 202,
+        "challengeReissued": false,
+        "facilitatorSettleRequests": 1,
+        "authorizationsCreated": 1,
+        "final": {
+          "order_state": "QUEUED",
+          "payment_state": "SETTLED",
+          "has_tx": true,
+          "payments": 1,
+          "outbox": 1
+        }
+      }
+    },
+    {
+      "check": "f2_concurrent_duplicate",
+      "observed": {
+        "statuses": [
+          202,
+          202
+        ],
+        "paymentStatesReported": [
+          "SETTLED",
+          "SETTLED"
+        ],
+        "lifecycle": [
+          "admission_committed",
+          "binding_committed",
+          "recovered_existing_binding",
+          "response:SETTLED",
+          "response:SETTLED",
+          "settle_confirmed",
+          "settle_dispatched",
+          "verified"
+        ],
+        "facilitatorVerifyRequests": 1,
+        "facilitatorSettleRequests": 1,
+        "broadcasts": 1,
+        "final": {
+          "order_state": "QUEUED",
+          "payment_state": "SETTLED",
+          "has_tx": true,
+          "payments": 1,
+          "outbox": 1
+        }
+      }
+    },
+    {
+      "check": "f2_forced_binding_race",
+      "observed": {
+        "requestsAtCheckpoint": 2,
+        "statuses": [
+          202,
+          202
+        ],
+        "paymentStatesReported": [
+          "SETTLED",
+          "SUBMITTING"
+        ],
+        "lifecycle": [
+          "admission_committed",
+          "binding_committed",
+          "lost_binding_race",
+          "response:SETTLED",
+          "response:SUBMITTING",
+          "settle_confirmed",
+          "settle_dispatched",
+          "verified",
+          "verified"
+        ],
+        "facilitatorVerifyRequests": 2,
+        "facilitatorSettleRequests": 1,
+        "broadcasts": 1,
+        "final": {
+          "order_state": "QUEUED",
+          "payment_state": "SETTLED",
+          "has_tx": true,
+          "payments": 1,
+          "outbox": 1
+        }
+      }
+    },
+    {
+      "check": "authorization_reuse_other_order",
+      "observed": {
+        "sdkRequirementMatchAcceptsOtherOrder": true,
+        "status": 409,
+        "facilitatorRequestsForReuse": [],
+        "orderB": {
+          "order_state": "AWAITING_PAYMENT",
+          "payment_state": null,
+          "has_tx": false,
+          "payments": 0,
+          "outbox": 0
+        }
+      }
+    },
+    {
+      "check": "settlement_pending_unresolved",
+      "observed": {
+        "firstStatus": 202,
+        "paymentState": "UNRESOLVED",
+        "challengeReissued": false,
+        "facilitatorSettleRequestsIncludingSdkRetry": 2,
+        "settleRequestsCausedByBuyerRetry": 0,
+        "authorizationsCreated": 1,
+        "lifecycle": [
+          "challenge_issued",
+          "verified",
+          "binding_committed",
+          "settle_dispatched",
+          "settle_unresolved",
+          "response:UNRESOLVED",
+          "recovered_existing_binding",
+          "response:UNRESOLVED",
+          "response:UNRESOLVED"
+        ],
+        "final": {
+          "order_state": "PAYMENT_UNRESOLVED",
+          "payment_state": "UNRESOLVED",
+          "has_tx": true,
+          "payments": 1,
+          "outbox": 0
+        }
+      }
+    },
+    {
+      "check": "facilitator_timeout_unresolved",
+      "observed": {
+        "paymentState": "UNRESOLVED",
+        "errorCode": "FacilitatorTimeoutError",
+        "transferHappenedOnStubChain": true,
+        "txHashKnownToApplication": false,
+        "final": {
+          "order_state": "PAYMENT_UNRESOLVED",
+          "payment_state": "UNRESOLVED",
+          "has_tx": false,
+          "payments": 1,
+          "outbox": 0
+        }
+      }
+    },
+    {
+      "check": "crash_after_binding",
+      "observed": {
+        "firstAttempt": "TypeError",
+        "resentPaymentState": "SUBMITTING",
+        "facilitatorSettleRequests": 0,
+        "authorizationConsumedOnStubChain": false,
+        "lifecycle": [
+          "challenge_issued",
+          "verified",
+          "binding_committed",
+          "fault:crash_after_binding",
+          "recovered_existing_binding",
+          "response:SUBMITTING"
+        ],
+        "final": {
+          "order_state": "PAYMENT_PENDING",
+          "payment_state": "SUBMITTING",
+          "has_tx": false,
+          "payments": 1,
+          "outbox": 0
+        }
+      }
+    }
+  ]
+}

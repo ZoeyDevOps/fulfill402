@@ -1,0 +1,20 @@
+{
+  "name": "fulfill402",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A crash-recovery playground for paid jobs over x402.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=24.22.0 <25"
+  },
+  "scripts": {
+    "typecheck": "pnpm --recursive --workspace-concurrency=1 run typecheck",
+    "m0:guard": "pnpm --filter @fulfill402/spike-m0 run guard",
+    "m0:sdk": "pnpm --filter @fulfill402/spike-m0 run sdk",
+    "m0:boundary": "pnpm --filter @fulfill402/spike-m0 run boundary",
+    "m0:queue": "pnpm --filter @fulfill402/spike-m0 run queue",
+    "m0:check": "pnpm typecheck && pnpm m0:guard && pnpm m0:sdk && pnpm m0:boundary && pnpm m0:queue"
+  }
+}
