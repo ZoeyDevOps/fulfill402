@@ -1,0 +1,127 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f7f7f5;
+  --fg: #1d1f21;
+  --muted: #5a5f66;
+  --panel: #ffffff;
+  --border: #d4d6d9;
+  --accent: #8a4b00;
+  --accent-bg: #fff1dc;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17191c;
+    --fg: #e8e9ea;
+    --muted: #a3a8ae;
+    --panel: #202328;
+    --border: #3a3f46;
+    --accent: #ffc074;
+    --accent-bg: #3a2a12;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.page {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1rem;
+}
+
+.top-bar h1 {
+  margin: 0 auto 0 0;
+  font-size: 1.5rem;
+}
+
+.label {
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.simulated {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+
+section {
+  margin-top: 1.5rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  padding: 1rem 1.25rem;
+}
+
+h2 {
+  margin-top: 0;
+  font-size: 1.125rem;
+}
+
+.notice p {
+  margin: 0.5rem 0 0;
+}
+
+.status {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 1rem;
+}
+
+.status div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px dashed var(--border);
+  padding: 0.25rem 0;
+}
+
+.status dt {
+  color: var(--muted);
+}
+
+.status dd {
+  margin: 0;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  text-align: right;
+}
+
+button {
+  font: inherit;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

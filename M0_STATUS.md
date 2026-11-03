@@ -1,5 +1,7 @@
 # M0 compatibility status
 
+**Successor:** M1 is reported in [M1 status](M1_STATUS.md). This file remains the M0 record.
+
 M0 implementation and independent technical review are complete. Owner acceptance and integration are pending. This branch contains compatibility spikes only; it does not contain the application, a Compose stack, CI or a deployment. No M1 work is assigned or started.
 
 This is the current milestone handoff. The root quickstart, handoff, changelog and planning toolkit describe the earlier bootstrap. Use the documents linked here for the implemented commands, decisions, evidence and next steps.

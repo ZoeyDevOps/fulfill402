@@ -1,0 +1,178 @@
+# Fulfill402 local lab. Use `pnpm lab:up` and `pnpm lab:down` (named volumes are always kept).
+#
+# Only the API is published, and only on the host's loopback interface. PostgreSQL has no
+# published port. No service mounts the Docker socket, runs privileged, or accepts commands.
+# Credentials are file secrets created by `pnpm lab:init` under .local/lab/secrets (ignored by Git).
+name: fulfill402
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: fulfill402-lab:m1
+  user: node
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  networks:
+    - lab
+  restart: "no"
+
+x-app-env: &app-env
+  NODE_ENV: production
+  LOG_LEVEL: info
+  PAYMENTS_MODE: ${PAYMENTS_MODE:-simulated}
+
+x-runtime-db: &runtime-db
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: fulfill402
+  DB_USER: fulfill402_app
+  DB_PASSWORD_FILE: /run/secrets/db_runtime_password
+
+x-buyer-env: &buyer-env
+  NODE_ENV: production
+  LOG_LEVEL: info
+  PAYMENTS_MODE: ${PAYMENTS_MODE:-simulated}
+  BUYER_STATE_DIR: /var/lib/fulfill402/buyer
+  BUYER_API_BASE_URL: http://api:3000
+
+services:
+  postgres:
+    image: postgres:17.11@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: fulfill402
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_superuser_password
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --auth-host=scram-sha-256
+    secrets:
+      - postgres_superuser_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - lab
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # TCP, not the socket: the image's first-start initialization server listens on the socket only.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres", "--dbname=fulfill402"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  # One-shot schema step: provisions the two login roles, applies migrations, installs the queue
+  # schema and grants runtime access. Only this service sees the administrative credential.
+  migrate:
+    <<: *app
+    command: ["node", "packages/db/src/cli/migrate.ts"]
+    environment:
+      <<: *app-env
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: fulfill402
+      DB_ADMIN_USER: postgres
+      DB_ADMIN_PASSWORD_FILE: /run/secrets/postgres_superuser_password
+      DB_MIGRATOR_USER: fulfill402_migrator
+      DB_MIGRATOR_PASSWORD_FILE: /run/secrets/db_migrator_password
+      DB_RUNTIME_USER: fulfill402_app
+      DB_RUNTIME_PASSWORD_FILE: /run/secrets/db_runtime_password
+    secrets:
+      - postgres_superuser_password
+      - db_migrator_password
+      - db_runtime_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    command: ["node", "apps/api/src/main.ts"]
+    environment:
+      <<: [*app-env, *runtime-db]
+      API_HOST: 0.0.0.0
+      API_PORT: "3000"
+    secrets:
+      - db_runtime_password
+    ports:
+      - "127.0.0.1:${F402_HOST_PORT:-3402}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  worker:
+    <<: *app
+    command: ["node", "apps/worker/src/main.ts"]
+    environment:
+      <<: [*app-env, *runtime-db]
+      WORKER_STATUS_FILE: /tmp/fulfill402-worker/status.json
+    secrets:
+      - db_runtime_password
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "apps/worker/src/healthcheck.ts"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # The deterministic buyer daemon. `pnpm lab:up --headless` leaves it stopped so the same client
+  # can run as a CLI (service buyer-cli). Both take the buyer lock on the shared state volume: the
+  # holder renews it every 2 s and stops acting 8 s after its last renewal; another buyer may take
+  # it over only after 15 s, and never while ownership is ambiguous.
+  buyer:
+    <<: *app
+    profiles:
+      - buyer-daemon
+    command: ["node", "apps/buyer/src/main.ts", "daemon"]
+    environment: *buyer-env
+    volumes:
+      - buyer-state:/var/lib/fulfill402/buyer
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "apps/buyer/src/main.ts", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  buyer-cli:
+    <<: *app
+    profiles:
+      - buyer-cli
+    entrypoint: ["node", "apps/buyer/src/main.ts"]
+    command: ["status"]
+    environment: *buyer-env
+    volumes:
+      - buyer-state:/var/lib/fulfill402/buyer
+
+secrets:
+  postgres_superuser_password:
+    file: ${F402_LOCAL_DIR:-./.local}/lab/secrets/postgres_superuser_password
+  db_migrator_password:
+    file: ${F402_LOCAL_DIR:-./.local}/lab/secrets/db_migrator_password
+  db_runtime_password:
+    file: ${F402_LOCAL_DIR:-./.local}/lab/secrets/db_runtime_password
+
+volumes:
+  pgdata:
+  buyer-state:
+
+networks:
+  lab:

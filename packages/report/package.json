@@ -1,0 +1,24 @@
+{
+  "name": "@fulfill402/report",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Deterministic CSV report generation with canonical JSON bytes.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run test/unit"
+  },
+  "dependencies": {
+    "@fulfill402/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}

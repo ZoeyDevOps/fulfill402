@@ -1,0 +1,54 @@
+{
+  "suite": "api-startup",
+  "recordedAt": "2026-10-25T18:41:42.777Z",
+  "node": "v24.22.0",
+  "platform": "linux-x64",
+  "entries": [
+    {
+      "check": "ready",
+      "observed": {
+        "healthStatus": 200,
+        "schemaVersion": 1,
+        "builtUiServed": true,
+        "labelInBundle": true,
+        "connectionValuesInLogs": false,
+        "cleanShutdown": true
+      }
+    },
+    {
+      "check": "restart_retains_state",
+      "observed": {
+        "runRetained": true,
+        "eventsRetained": 1,
+        "readyAfterRestart": true
+      }
+    },
+    {
+      "check": "config_refusals",
+      "observed": {
+        "mainnet": "unsupported_profile",
+        "baseSepoliaInM1": "unsupported_profile",
+        "signer": "signer_not_allowed",
+        "realFacilitatorInSimulated": "unsupported_profile",
+        "wrongDbLogin": "exit_1",
+        "unreadableDbFile": "secret_file_unreadable",
+        "valuesEchoed": false
+      }
+    },
+    {
+      "check": "schema_refusals",
+      "observed": {
+        "unmigrated": "schema_not_migrated",
+        "migrationRole": "runtime_role_too_privileged"
+      }
+    },
+    {
+      "check": "database_loss",
+      "observed": {
+        "healthStatus": 503,
+        "reportedDatabase": "unreachable",
+        "processStayedUp": true
+      }
+    }
+  ]
+}

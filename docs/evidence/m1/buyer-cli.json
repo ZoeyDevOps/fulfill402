@@ -1,0 +1,40 @@
+{
+  "suite": "buyer-cli",
+  "recordedAt": "2026-10-25T18:41:16.469Z",
+  "node": "v24.22.0",
+  "platform": "linux-x64",
+  "entries": [
+    {
+      "check": "argument_handling",
+      "observed": {
+        "rejectedArgumentSets": 7,
+        "exitCode": 2,
+        "argumentsEchoed": false
+      }
+    },
+    {
+      "check": "headless_purchase",
+      "observed": {
+        "exitCode": 3,
+        "journalUnchanged": true,
+        "statusShowsDaemon": "not running"
+      }
+    },
+    {
+      "check": "daemon_exclusion",
+      "observed": {
+        "cliBlockedExitCode": 4,
+        "secondDaemonExitCode": 4,
+        "journalUnchanged": true
+      }
+    },
+    {
+      "check": "daemon_restart",
+      "observed": {
+        "lockReleasedOnStop": true,
+        "healthcheckAfterStop": 1,
+        "journalRetainedAcrossRestart": true
+      }
+    }
+  ]
+}

@@ -44,6 +44,16 @@ Remote issues have not been created. M0 compatibility is implemented and indepen
 | F402-002 | Implemented: child death, heartbeat/expiry redelivery, retry limit, attempt identity, fenced and stale completion measured against Postgres 17.11 | §6 |
 | F402-003 | Partial: asset, decimals, EIP-712 domain, scheme, facilitator, and RPC recorded from official x402 and Base sources; live facilitator check, on-chain reads, and funded proof blocked by the environment's network policy and absent funding | §7–8 |
 
+## Status — 28 October 2026 (M1)
+M1 passed independent technical review at `0b24d7c64cbc07e4a25f91d8635e056ba5a19df9`; all five findings are closed. Owner integration remains pending. Evidence: [M1 evidence §8](evidence/m1/README.md#8-independent-technical-acceptance--28-october-2026) and the [portable independent review summary](evidence/m1/independent-review.json).
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| F402-004 | Independently verified: strict workspace, entrypoints and shell-free wrappers; actual image build, Compose health/UI, headless buyer exclusion, idempotent init and retained database/journal state pass | §8, `independent-review.json` |
+| F402-005 | Implemented: ordered checksummed migrations, advisory lock, separate roles, docs/03 constraints and queue setup tested on PostgreSQL 17.11 | §2, `migrations.json`, `access.json`, `constraints.json` |
+| F402-006 | Implemented: golden report bytes and SHA-256 reproduced by independent computation | `report.json` |
+| F402-007 | Implemented: database-allocated per-run sequence; delayed, rolled-back and concurrent transactions lose no event | `events.json` |
+
 ## Issue body template
 Problem; scope; dependencies; files likely changed; acceptance criteria; required tests; evidence artifact; exclusions. Avoid large “build everything” issues.
 

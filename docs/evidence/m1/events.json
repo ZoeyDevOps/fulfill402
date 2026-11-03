@@ -1,0 +1,69 @@
+{
+  "suite": "events",
+  "recordedAt": "2026-10-25T18:41:33.933Z",
+  "node": "v24.22.0",
+  "platform": "linux-x64",
+  "entries": [
+    {
+      "check": "atomicity",
+      "observed": {
+        "committedTogether": true,
+        "rolledBackTogether": true,
+        "refusedAtCommitRolledBack": true,
+        "gaplessAfterRollback": true
+      }
+    },
+    {
+      "check": "payload_headroom",
+      "observed": {
+        "compactBytes": 4079,
+        "jsonbTextBytes": 4134,
+        "accepted": true
+      }
+    },
+    {
+      "check": "delayed_transaction",
+      "observed": {
+        "secondBlockedOnRunRow": true,
+        "readerSawNothingWhileDelayed": true,
+        "resumedSeqs": [
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "check": "naive_cursor_control",
+      "observed": {
+        "readerCursor": 2,
+        "skippedIdsAfterResume": 1
+      }
+    },
+    {
+      "check": "concurrent_writers",
+      "observed": {
+        "writers": 20,
+        "eventsSeen": 21,
+        "duplicates": 0,
+        "gaps": 0,
+        "readerPages": true
+      }
+    },
+    {
+      "check": "pagination",
+      "observed": {
+        "events": 25,
+        "pageSize": 10,
+        "reconnectPerPage": true,
+        "lossless": true
+      }
+    },
+    {
+      "check": "idle_transaction_terminated",
+      "observed": {
+        "idleTimeoutMs": 200,
+        "committed": false
+      }
+    }
+  ]
+}
