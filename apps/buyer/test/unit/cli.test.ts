@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -15,6 +15,9 @@ const MAIN = fileURLToPath(new URL("../../src/main.ts", import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), "f402-buyer-"));
 const evidence = createEvidenceLog("buyer-cli");
 const running: ServiceProcess[] = [];
+const RUN_ID = "11111111-1111-4111-8111-111111111111";
+const tokenFile = join(scratch, "buyer_api_token");
+writeFileSync(tokenFile, `f402_buyer_${"5c".repeat(32)}\n`, { mode: 0o600 });
 let api: Server;
 let apiUrl: string;
 
@@ -26,10 +29,10 @@ beforeAll(async () => {
       JSON.stringify({
         service: "fulfill402-api",
         status: "ready",
-        milestone: "M1",
+        milestone: "M2",
         paymentMode: "simulated",
         paymentsLabel: "SIMULATED PAYMENTS",
-        capabilities: { purchases: "not_implemented", execution: "not_implemented" },
+        capabilities: { purchases: "simulated_admission", execution: "not_implemented" },
         database: "ok",
         schema: { compatible: true, version: 1, queue: "compatible" },
         checkedAt: new Date().toISOString(),
@@ -47,9 +50,11 @@ afterAll(async () => {
   rmSync(scratch, { recursive: true, force: true, maxRetries: 10 });
 });
 
+/** Private like the Compose volume (0700): the buyer journal refuses a directory others can read. */
 function stateDir(name: string): string {
   const dir = join(scratch, name);
-  mkdirSync(dir, { recursive: true });
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  chmodSync(dir, 0o700);
   return dir;
 }
 
@@ -109,29 +114,30 @@ describe("argument handling", () => {
 });
 
 describe("headless CLI and daemon", () => {
-  it("reports that purchasing is not implemented and leaves the journal untouched", async () => {
+  it("refuses a purchase without a run, names the command that creates one, and leaves the journal untouched", async () => {
     const dir = stateDir("headless");
-    mkdirSync(join(dir, "journal"));
+    mkdirSync(join(dir, "journal"), { mode: 0o700 });
     writeFileSync(join(dir, "journal", "sentinel.json"), '{"sentinel":true}\n');
     const before = snapshot(dir);
-    const run = await cli(["purchase"], dir);
-    expect(run.code).toBe(3);
-    expect(run.output).toContain("Purchasing is not implemented in M1.");
-    expect(run.output).toContain("SIMULATED PAYMENTS");
+    const run = await cli(["purchase"], dir, { BUYER_API_TOKEN_FILE: tokenFile });
+    expect(run.code).toBe(2);
+    expect(run.output).toContain("pnpm lab:run");
     expect(snapshot(dir)).toEqual(before);
     const status = await cli(["status"], dir);
     expect(status.code).toBe(0);
+    expect(status.output).toContain("SIMULATED PAYMENTS");
+    expect(status.output).toContain("Purchases: simulated admission");
     expect(status.output).toContain("Buyer daemon: not running");
     expect(status.output).toContain("Buyer lock: free");
     expect(status.output).toContain("Journal entries: 1");
     expect(status.output).toContain("API: ready");
     expect((await cli(["status"], dir, { BUYER_API_BASE_URL: "http://127.0.0.1:1" })).output).toContain("API: unreachable");
-    evidence.record("headless_purchase", { exitCode: 3, journalUnchanged: true, statusShowsDaemon: "not running" });
+    evidence.record("headless_purchase", { exitCodeWithoutRun: 2, journalUnchanged: true, statusShowsDaemon: "not running" });
   });
 
   it("excludes the CLI and a second daemon while a daemon holds the lock", async () => {
     const dir = stateDir("daemon");
-    mkdirSync(join(dir, "journal"));
+    mkdirSync(join(dir, "journal"), { mode: 0o700 });
     writeFileSync(join(dir, "journal", "sentinel.json"), '{"sentinel":true}\n');
     const before = snapshot(dir);
 
@@ -142,7 +148,7 @@ describe("headless CLI and daemon", () => {
     const running = await cli(["status"], dir);
     expect(running.output).toContain("Buyer daemon: running");
     expect(running.output).toContain("Buyer lock: held by the daemon");
-    const blocked = await cli(["purchase"], dir);
+    const blocked = await cli(["purchase", "--run", RUN_ID], dir, { BUYER_API_TOKEN_FILE: tokenFile });
     expect(blocked.code).toBe(4);
     expect(blocked.output).toContain("two buyers must never run at once");
     const second = daemon(dir);
@@ -154,7 +160,7 @@ describe("headless CLI and daemon", () => {
 
   it.skipIf(!GRACEFUL_STOP)("releases the lock when the daemon stops and keeps state across restarts", async () => {
     const dir = stateDir("restart");
-    mkdirSync(join(dir, "journal"));
+    mkdirSync(join(dir, "journal"), { mode: 0o700 });
     writeFileSync(join(dir, "journal", "sentinel.json"), '{"sentinel":true}\n');
     const before = snapshot(dir);
 
@@ -174,14 +180,16 @@ describe("headless CLI and daemon", () => {
 
   it("refuses to start a daemon while another holder, such as the CLI, has the lock", async () => {
     const dir = stateDir("held");
-    mkdirSync(join(dir, "journal"), { recursive: true });
+    mkdirSync(join(dir, "journal"), { recursive: true, mode: 0o700 });
     const held = acquireLease(dir, "cli");
     const blocked = daemon(dir);
     expect((await blocked.exited).code).toBe(4);
     expect((await cli(["status"], dir)).output).toContain("Buyer lock: held by the cli");
     held.release();
-    // After a CLI run the lock is released, so the daemon starts normally.
-    expect((await cli(["purchase"], dir)).code).toBe(3);
+    // A CLI purchase takes and releases the lock even when the API refuses it (this stand-in has no order route).
+    const refused = await cli(["purchase", "--run", RUN_ID], dir, { BUYER_API_TOKEN_FILE: tokenFile });
+    expect(refused.code).toBe(1);
+    expect(refused.output).not.toContain("5c5c5c");
     expect(inspectLock(dir).state).toBe("absent");
     const started = daemon(dir);
     await started.waitForEvent("buyer_daemon_idle");

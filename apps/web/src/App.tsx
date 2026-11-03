@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { M1_CAPABILITY_NOTICE, MILESTONE, SIMULATED_PAYMENTS_LABEL } from "@fulfill402/contracts";
+import { CAPABILITY_NOTICE, MILESTONE, SIMULATED_PAYMENTS_LABEL } from "@fulfill402/contracts";
 import { fetchHealth, type HealthState } from "./health.ts";
 
 const UNKNOWN = "unknown";
@@ -47,8 +47,8 @@ export function StatusView({ state, onRefresh }: { state: HealthState; onRefresh
       </header>
       <main>
         <section aria-labelledby="notice-heading" className="notice">
-          <h2 id="notice-heading">Milestone {MILESTONE} foundation</h2>
-          <p>{M1_CAPABILITY_NOTICE}</p>
+          <h2 id="notice-heading">Milestone {MILESTONE}</h2>
+          <p>{CAPABILITY_NOTICE}</p>
           <p>
             Payments in this lab are simulated. Nothing here contacts a facilitator, an RPC endpoint or a blockchain, and no
             simulated value is a transaction.

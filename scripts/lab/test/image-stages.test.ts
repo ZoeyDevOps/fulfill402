@@ -92,7 +92,9 @@ describe.skipIf(!rehearsable)("image stage rehearsal", () => {
 
   it("installs only service production dependencies in prod-deps", () => {
     const store = readdirSync(join(rehearsed.get("prod-deps")!.dir, "node_modules/.pnpm"));
-    expect(store.filter(name => /^(@x402|vite@|typescript@|vitest@|react@|react-dom@)/.test(name.replace(/\+/g, "/")))).toEqual([]);
+    expect(store.filter(name => /^(vite@|typescript@|vitest@|react@|react-dom@)/.test(name.replace(/\+/g, "/")))).toEqual([]);
+    expect(store.some(name => name.startsWith("@x402+core@2.28.0"))).toBe(true);
+    expect(store.some(name => name.startsWith("@x402+evm@"))).toBe(false);
     expect(store.some(name => name.startsWith("pg-boss@"))).toBe(true);
   });
 

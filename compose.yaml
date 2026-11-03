@@ -41,6 +41,8 @@ x-buyer-env: &buyer-env
   PAYMENTS_MODE: ${PAYMENTS_MODE:-simulated}
   BUYER_STATE_DIR: /var/lib/fulfill402/buyer
   BUYER_API_BASE_URL: http://api:3000
+  BUYER_PUBLIC_ORIGIN: http://127.0.0.1:${F402_HOST_PORT:-3402}
+  BUYER_API_TOKEN_FILE: /run/secrets/buyer_api_token
 
 services:
   postgres:
@@ -98,8 +100,14 @@ services:
       <<: [*app-env, *runtime-db]
       API_HOST: 0.0.0.0
       API_PORT: "3000"
+      API_PUBLIC_ORIGIN: http://127.0.0.1:${F402_HOST_PORT:-3402}
+      API_INTERNAL_HOST: api:3000
+      BUYER_API_TOKEN_FILE: /run/secrets/buyer_api_token
+      OPERATOR_BOOTSTRAP_CODE_FILE: /run/secrets/operator_bootstrap_code
     secrets:
       - db_runtime_password
+      - buyer_api_token
+      - operator_bootstrap_code
     ports:
       - "127.0.0.1:${F402_HOST_PORT:-3402}:3000"
     depends_on:
@@ -140,6 +148,8 @@ services:
       - buyer-daemon
     command: ["node", "apps/buyer/src/main.ts", "daemon"]
     environment: *buyer-env
+    secrets:
+      - buyer_api_token
     volumes:
       - buyer-state:/var/lib/fulfill402/buyer
     depends_on:
@@ -159,10 +169,16 @@ services:
     entrypoint: ["node", "apps/buyer/src/main.ts"]
     command: ["status"]
     environment: *buyer-env
+    secrets:
+      - buyer_api_token
     volumes:
       - buyer-state:/var/lib/fulfill402/buyer
 
 secrets:
+  buyer_api_token:
+    file: ${F402_LOCAL_DIR:-./.local}/lab/secrets/buyer_api_token
+  operator_bootstrap_code:
+    file: ${F402_LOCAL_DIR:-./.local}/lab/secrets/operator_bootstrap_code
   postgres_superuser_password:
     file: ${F402_LOCAL_DIR:-./.local}/lab/secrets/postgres_superuser_password
   db_migrator_password:

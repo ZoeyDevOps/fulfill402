@@ -9,14 +9,15 @@ import { runFixed } from "./lib/run.ts";
  * lease the CLI refuses to act, so two buyers never run at once.
  */
 const COMMANDS = ["status", "purchase"] as const;
-const USAGE = "Usage: pnpm lab:buyer <status|purchase>\n";
+const USAGE = "Usage: pnpm lab:buyer status | purchase --run <run-id>\n";
 
 async function main(): Promise<number> {
   let command: (typeof COMMANDS)[number] | undefined;
+  let runId: string | undefined;
   try {
     const { values, positionals } = parseArgs({
       args: process.argv.slice(2),
-      options: { help: { type: "boolean", short: "h" } },
+      options: { help: { type: "boolean", short: "h" }, run: { type: "string" } },
       strict: true,
       allowPositionals: true,
     });
@@ -25,6 +26,8 @@ async function main(): Promise<number> {
       return 0;
     }
     command = positionals.length === 1 ? COMMANDS.find(candidate => candidate === positionals[0]) : undefined;
+    runId = values.run;
+    if (runId !== undefined && (command !== "purchase" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(runId))) command = undefined;
   } catch {
     command = undefined;
   }
@@ -33,7 +36,7 @@ async function main(): Promise<number> {
     return 2;
   }
   const paths = labPaths();
-  const result = await runFixed("docker", buyerCliArgs(paths, command), { env: composeEnv(paths), inherit: true });
+  const result = await runFixed("docker", buyerCliArgs(paths, command, runId), { env: composeEnv(paths), inherit: true });
   if (result.failure === "not_found") {
     process.stderr.write("lab:buyer: Docker CLI not found\n");
     return 1;

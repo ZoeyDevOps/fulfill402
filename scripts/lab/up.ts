@@ -88,7 +88,7 @@ async function main(): Promise<number> {
   process.stdout.write(
     [
       `Fulfill402 lab is ready at http://127.0.0.1:${settings.port}`,
-      "Payments: SIMULATED PAYMENTS. Purchases are not implemented in M1.",
+      "Payments: SIMULATED PAYMENTS. M2 admits one journaled purchase; report execution remains unavailable.",
       `Buyer daemon: ${headless ? "not running (headless)" : "running"}`,
       "Stop with pnpm lab:down; databases and buyer state are kept.",
       "",

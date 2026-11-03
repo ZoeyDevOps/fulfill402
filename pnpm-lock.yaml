@@ -174,6 +174,9 @@ importers:
       '@fulfill402/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@fulfill402/payments':
+        specifier: workspace:*
+        version: link:../../packages/payments
       '@fulfill402/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
@@ -208,6 +211,9 @@ importers:
       '@fulfill402/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@fulfill402/payments':
+        specifier: workspace:*
+        version: link:../../packages/payments
       '@fulfill402/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime
@@ -324,6 +330,46 @@ importers:
       typescript:
         specifier: 7.0.2
         version: 7.0.2
+      vite:
+        specifier: 8.3.4
+        version: 8.3.4(@types/node@24.19.2)
+      vitest:
+        specifier: 5.0.5
+        version: 5.0.5(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(vite@8.3.4(@types/node@24.19.2))
+
+  packages/payments:
+    dependencies:
+      '@fulfill402/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@fulfill402/report':
+        specifier: workspace:*
+        version: link:../report
+      '@x402/core':
+        specifier: 2.28.0
+        version: 2.28.0
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@fulfill402/db':
+        specifier: workspace:*
+        version: link:../db
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+      '@x402/evm':
+        specifier: 2.28.0
+        version: 2.28.0(typescript@7.0.2)
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      viem:
+        specifier: 2.57.7
+        version: 2.57.7(typescript@7.0.2)(zod@3.25.76)
       vite:
         specifier: 8.3.4
         version: 8.3.4(@types/node@24.19.2)

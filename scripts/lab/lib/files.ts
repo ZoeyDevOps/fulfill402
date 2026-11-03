@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { chmodSync, closeSync, fsyncSync, linkSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync, writeSync } from "node:fs";
+import { chmodSync, closeSync, fsyncSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync, writeSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -25,9 +25,19 @@ export const SECRET_SPECS: readonly SecretSpec[] = [
   { name: "postgres_superuser_password", purpose: "PostgreSQL administrative role (migration step only)", generate: () => hex(32), pattern: /^[0-9a-f]{64}$/, mountedInContainers: true },
   { name: "db_migrator_password", purpose: "migration role", generate: () => hex(32), pattern: /^[0-9a-f]{64}$/, mountedInContainers: true },
   { name: "db_runtime_password", purpose: "runtime role used by the API and worker", generate: () => hex(32), pattern: /^[0-9a-f]{64}$/, mountedInContainers: true },
-  { name: "operator_bootstrap_code", purpose: "local operator login (used from a later milestone)", generate: () => hex(16), pattern: /^[0-9a-f]{32}$/, mountedInContainers: false },
-  { name: "buyer_api_token", purpose: "buyer bearer credential (used from a later milestone)", generate: () => `f402_buyer_${hex(32)}`, pattern: /^f402_buyer_[0-9a-f]{64}$/, mountedInContainers: false },
+  { name: "operator_bootstrap_code", purpose: "local operator login", generate: () => hex(16), pattern: /^[0-9a-f]{32}$/, mountedInContainers: true },
+  { name: "buyer_api_token", purpose: "buyer bearer credential", generate: () => `f402_buyer_${hex(32)}`, pattern: /^f402_buyer_[0-9a-f]{64}$/, mountedInContainers: true },
 ];
+
+/** M2 mounts existing auth credentials too. Preserve bytes; upgrade only their contained file mode. */
+export function prepareMountedSecret(path: string): boolean {
+  try {
+    const entry = lstatSync(path);
+    if (!entry.isFile() || entry.isSymbolicLink() || entry.nlink !== 1) return false;
+    if (process.platform !== "win32") chmodSync(path, 0o644);
+    return true;
+  } catch { return false; }
+}
 
 export const DEFAULT_HOST_PORT = 3402;
 

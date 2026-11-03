@@ -2,7 +2,7 @@
 
 **A crash-recovery playground for paid AI-agent jobs over x402.**
 
-**Status: repository bootstrap prepared — application implementation has not started.**
+**Status: in development. A local lab with simulated payments runs; report execution and recovery scenarios do not exist yet.**
 Maintained by [zoeydevops](https://github.com/zoeydevops). Licensed under MIT.
 
 Fulfill402 will demonstrate a deterministic buyer purchasing one CSV analysis report, losing its connection, surviving worker failure, and recovering the same purchase.
@@ -17,7 +17,7 @@ The default local payment mode is explicitly simulated. The optional real integr
 
 ## Current contents
 
-The implementation specification, architecture, build playbook, launch checklist, task-branch and owner-integration policy, repository templates, and a synthetic fixture are included. No application commands or CI badges are advertised as working yet.
+The implementation specification, architecture, build playbook, launch checklist, task-branch and owner-integration policy, repository templates, and a synthetic fixture are included, together with the milestones built so far: a TypeScript workspace, the PostgreSQL schema and roles, the deterministic report generator, a local Compose lab, and one idempotent purchase admitted with simulated payments. Report execution, the four recovery scenarios, the dashboard timeline, the replay walkthrough and funded testnet payments are not implemented. What each milestone delivers, and what was and was not verified, is recorded in [M0](M0_STATUS.md), [M1](M1_STATUS.md) and [M2](M2_STATUS.md). No CI badges are advertised.
 
 ## What v1 will demonstrate
 

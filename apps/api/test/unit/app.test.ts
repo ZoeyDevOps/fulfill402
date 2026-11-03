@@ -17,7 +17,7 @@ writeFileSync(join(dist, ".env"), "SECRET=1");
 const body: HealthResponse = {
   service: "fulfill402-api",
   status: "ready",
-  milestone: "M1",
+  milestone: "M2",
   paymentMode: "simulated",
   paymentsLabel: "SIMULATED PAYMENTS",
   capabilities: { purchases: "not_implemented", execution: "not_implemented" },

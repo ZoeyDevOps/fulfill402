@@ -1,11 +1,11 @@
 /** The milestone this build implements. Health and UI report it so nothing implies later behavior. */
-export const MILESTONE = "M1";
+export const MILESTONE = "M2";
 
 /** Payment modes the schema and contracts know about. */
 export const PAYMENT_MODES = ["simulated", "base-sepolia"] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
-/** Modes this build can run. Base Sepolia arrives with the official SDK adapter in M2. */
+/** Funded runtime remains disabled until external metadata, support and confirmation checks pass. */
 export const AVAILABLE_PAYMENT_MODES: readonly PaymentMode[] = ["simulated"];
 
 export const SIMULATED_PAYMENTS_LABEL = "SIMULATED PAYMENTS";

@@ -1,16 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { SIMULATED_PAYMENTS_LABEL, type HealthResponse } from "@fulfill402/contracts";
+import { CAPABILITY_NOTICE, SIMULATED_PAYMENTS_LABEL, type HealthResponse } from "@fulfill402/contracts";
 import { StatusView } from "../../src/App.tsx";
 import { fetchHealth } from "../../src/health.ts";
 
 const health: HealthResponse = {
   service: "fulfill402-api",
   status: "ready",
-  milestone: "M1",
+  milestone: "M2",
   paymentMode: "simulated",
   paymentsLabel: "SIMULATED PAYMENTS",
-  capabilities: { purchases: "not_implemented", execution: "not_implemented" },
+  capabilities: { purchases: "simulated_admission", execution: "not_implemented" },
   database: "ok",
   schema: { compatible: true, version: 1, queue: "compatible" },
   checkedAt: "2026-10-20T12:00:00.000Z",
@@ -19,11 +19,13 @@ const health: HealthResponse = {
 const respond = (body: unknown, status = 200) => async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 describe("status page", () => {
-  it("always shows the simulated-payments label and the M1 capability notice", () => {
+  it("always shows the simulated-payments label and the M2 capability notice", () => {
     for (const state of [{ kind: "loading" } as const, { kind: "failed", reason: "unreachable" } as const, { kind: "loaded", health } as const]) {
       const html = renderToStaticMarkup(<StatusView state={state} />);
       expect(html).toContain(SIMULATED_PAYMENTS_LABEL);
-      expect(html).toContain("Purchases are not implemented in M1");
+      expect(html).toContain(CAPABILITY_NOTICE);
+      expect(html).toContain("Report execution and funded payments remain unavailable");
+      expect(html).not.toContain("not implemented in M1");
       expect(html).toContain("no simulated value is a transaction");
     }
   });
@@ -49,6 +51,8 @@ describe("health client", () => {
     expect(await fetchHealth(respond({ ...health, status: "unavailable", database: "unreachable" }, 503) as typeof fetch)).toMatchObject({ kind: "loaded" });
     expect(await fetchHealth(respond({ ...health, databaseUrl: "postgres://x" }) as typeof fetch)).toEqual({ kind: "failed", reason: "unexpected_response" });
     expect(await fetchHealth(respond({ ...health, paymentMode: "mainnet" }) as typeof fetch)).toEqual({ kind: "failed", reason: "unexpected_response" });
+    expect(await fetchHealth(respond({ ...health, milestone: "M1" }) as typeof fetch)).toEqual({ kind: "failed", reason: "unexpected_response" });
+    expect(await fetchHealth(respond({ ...health, capabilities: { ...health.capabilities, purchases: "funded" } }) as typeof fetch)).toEqual({ kind: "failed", reason: "unexpected_response" });
     expect(await fetchHealth((async () => new Response("<html>")) as typeof fetch)).toEqual({ kind: "failed", reason: "unexpected_response" });
     expect(await fetchHealth((async () => Promise.reject(new TypeError("offline"))) as typeof fetch)).toEqual({ kind: "failed", reason: "unreachable" });
   });

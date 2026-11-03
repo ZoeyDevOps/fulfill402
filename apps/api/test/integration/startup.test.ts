@@ -36,6 +36,9 @@ function apiEnv(target: TestDatabase, port: number, overrides: Record<string, st
     DB_PASSWORD_FILE: secrets.path(`${target.database}_runtime`),
     API_HOST: "127.0.0.1",
     API_PORT: String(port),
+    API_PUBLIC_ORIGIN: `http://127.0.0.1:${port}`,
+    BUYER_API_TOKEN_FILE: secrets.path("buyer_token"),
+    OPERATOR_BOOTSTRAP_CODE_FILE: secrets.path("operator_code"),
     LOG_LEVEL: "info",
     ...overrides,
   };
@@ -62,6 +65,8 @@ beforeAll(async () => {
     [`${db.database}_runtime`]: db.runtime.password,
     [`${db.database}_migrator`]: db.migrator.password,
     wrong_password: "0123456789abcdef0123456789abcdef",
+    buyer_token: `f402_buyer_${"3a".repeat(32)}`,
+    operator_code: "4b".repeat(16),
   });
 });
 
@@ -77,7 +82,7 @@ describe("API process", () => {
     const port = await freePort();
     const api = start(apiEnv(db, port));
     const ready = await api.waitForEvent("api_ready");
-    expect(ready).toMatchObject({ paymentMode: "simulated", schemaVersion: 1, purchases: "not_implemented", host: "127.0.0.1" });
+    expect(ready).toMatchObject({ paymentMode: "simulated", schemaVersion: 1, purchases: "simulated_admission", host: "127.0.0.1" });
 
     const response = await fetch(`http://127.0.0.1:${port}/api/health`);
     expect(response.status).toBe(200);
@@ -89,7 +94,7 @@ describe("API process", () => {
     expect(script).toBeDefined();
     const bundle = await (await fetch(`http://127.0.0.1:${port}${script}`)).text();
     expect(bundle).toContain("SIMULATED PAYMENTS");
-    expect(bundle).toContain("Purchases are not implemented in M1");
+    expect(bundle).toContain("Report execution");
     const built = readFileSync(join(DEFAULT_WEB_DIST_DIR, script!.slice(1)), "utf8");
     expect(bundle).toBe(built);
 

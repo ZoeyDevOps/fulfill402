@@ -43,6 +43,7 @@ export function runningServicesArgs(paths: LabPaths): string[] {
 }
 
 /** One run of the buyer client as a CLI on the daemon's state volume, without starting other services. */
-export function buyerCliArgs(paths: LabPaths, command: "status" | "purchase"): string[] {
-  return [...composeBase(paths), "--profile", BUYER_CLI_PROFILE, "run", "--rm", "--no-deps", "buyer-cli", command];
+export function buyerCliArgs(paths: LabPaths, command: "status" | "purchase", runId?: string): string[] {
+  return [...composeBase(paths), "--profile", BUYER_CLI_PROFILE, "run", "--rm", "--no-deps", "buyer-cli", command,
+    ...(runId ? ["--run", runId] : [])];
 }
