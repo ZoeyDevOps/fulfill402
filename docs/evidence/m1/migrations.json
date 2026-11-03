@@ -1,0 +1,56 @@
+{
+  "suite": "migrations",
+  "recordedAt": "2026-10-25T18:41:35.574Z",
+  "node": "v24.22.0",
+  "platform": "linux-x64",
+  "entries": [
+    {
+      "check": "fresh_and_repeat",
+      "observed": {
+        "serverMajor": 17,
+        "firstApplied": [
+          1
+        ],
+        "repeatApplied": [],
+        "historyUnchanged": true,
+        "runtimeCompatible": true
+      }
+    },
+    {
+      "check": "concurrent_migrators",
+      "observed": {
+        "secondObservedWaiting": true,
+        "firstApplied": [
+          1
+        ],
+        "secondApplied": [],
+        "historyRows": 1
+      }
+    },
+    {
+      "check": "incompatible_schema",
+      "observed": {
+        "alteredMigration": "schema_checksum_mismatch",
+        "pendingMigration": "schema_not_migrated",
+        "databaseAheadOfCode": "schema_ahead_of_code",
+        "upgradeApplied": [
+          2
+        ]
+      }
+    },
+    {
+      "check": "startup_checks",
+      "observed": {
+        "unmigrated": "schema_not_migrated",
+        "migrationRoleAsService": "runtime_role_too_privileged",
+        "queueDrift": "queue_schema_incompatible",
+        "disabledTrigger": "schema_drift",
+        "droppedCheck": "schema_drift",
+        "runnerOnDriftedSchema": "schema_drift",
+        "extraPrivilege": "runtime_role_too_privileged",
+        "roleMembership": "runtime_role_too_privileged",
+        "missingGrant": "runtime_access_missing"
+      }
+    }
+  ]
+}

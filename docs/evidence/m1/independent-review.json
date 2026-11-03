@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M1",
+  "reviewDate": "2026-10-28",
+  "summaryDocumentedDate": "2026-10-29",
+  "candidate": "0b24d7c64cbc07e4a25f91d8635e056ba5a19df9",
+  "base": "be4ff43412c6cf64350ac825dcb0c6ab5c59ee90",
+  "technicalGate": "passed",
+  "pins": {
+    "node": "24.22.0",
+    "pnpm": "12.14.0",
+    "postgres": "17.11"
+  },
+  "linux": {
+    "revision": "0b24d7c64cbc07e4a25f91d8635e056ba5a19df9",
+    "frozenInstall": "passed",
+    "strictTypecheckAndBuild": "passed",
+    "unit": {
+      "passed": 158,
+      "skipped": 4,
+      "reason": "Compose configuration checks require a Docker CLI, absent from the disposable test image; these checks passed on Windows and actual Compose was verified separately."
+    },
+    "integration": { "database": 39, "api": 5, "worker": 3, "passed": 47 },
+    "m0Regression": { "guard": 29, "sdk": 17, "boundary": 11, "queue": 6, "passed": 63 }
+  },
+  "windows": {
+    "buildAndUnitRevision": "2342844848d487fab0cb777c7ab104406a0106f7",
+    "frozenInstall": "passed",
+    "strictTypecheckAndBuild": "passed",
+    "unit": {
+      "passed": 156,
+      "skipped": 6,
+      "reason": "Three image-stage rehearsal tests and three buyer cases requiring symbolic links or graceful termination."
+    },
+    "integration": {
+      "databasePassed": 39,
+      "apiPassed": 5,
+      "databaseAndApiRevision": "2342844848d487fab0cb777c7ab104406a0106f7",
+      "workerPassed": 3,
+      "workerRevision": "0b24d7c64cbc07e4a25f91d8635e056ba5a19df9",
+      "finalChangeScope": "Worker signal assertion and documentation only; the remaining tested sources are unchanged."
+    },
+    "m0Regression": "Not accepted natively: the unchanged Unix 0600 journal-mode assertion is not portable to Windows. Canonical acceptance uses the Linux run."
+  },
+  "report": {
+    "bytes": 574,
+    "sha256": "345bffa8eed15f8253fb77cd5fc8b90a9eef316885879fa281b0b2f6f044316f",
+    "trailingNewline": false,
+    "unchangedGoldenMatch": true,
+    "changedInputsMatchIndependentOracle": true,
+    "changedInputsDifferFromGolden": true
+  },
+  "compose": {
+    "freshNoCacheBuildRevision": "ebf246def8103e610dc3efe875d6f53c820a87c6",
+    "finalRebuildAndStartupRevision": "0b24d7c64cbc07e4a25f91d8635e056ba5a19df9",
+    "engine": "29.9.2",
+    "version": "5.6.1",
+    "freshInitializationAndDoctor": "passed",
+    "repeatInitPreservesCredentialAndJournalBytes": true,
+    "apiPostgresWorkerBuyerHealthy": true,
+    "migrationExitCode": 0,
+    "servedProductionBundleExactMatch": true,
+    "nonRootReadOnlyApplicationContainers": true,
+    "privilegedContainers": false,
+    "postgresPublishedPort": false,
+    "apiHostBinding": "loopback only",
+    "daemonExcludesPurchaseCliExitCode": 4,
+    "headlessStopsBuyerDaemon": true,
+    "headlessPurchaseNotImplementedExitCode": 3,
+    "downUpRetainsDatabaseAndBuyerState": true,
+    "finalDownUpRetainsDatabaseAndJournalBytes": true,
+    "runtimeRolesWithoutElevatedFlags": true,
+    "createdOrdersIntentsPaymentsAdmissionsResults": 0,
+    "disposableCredentialsFoundInApplicationLogs": false,
+    "ownershipVerifiedDisposableResourcesRemoved": true
+  },
+  "closedFindings": ["M1-R1", "M1-R2", "M1-R3", "M1-R4", "M1-R5"],
+  "limitations": [
+    "Native macOS was not verified.",
+    "The buyer lock assumes one host clock and local atomic filesystem operations; it does not fence a delayed external side effect.",
+    "M1 implements no purchase, settlement or job execution."
+  ],
+  "deferredProof": [
+    "Funded Base Sepolia settlement",
+    "Live facilitator support",
+    "On-chain token metadata",
+    "Confirmation-depth proof"
+  ],
+  "ownerIntegration": "pending; technical acceptance does not imply merge or release"
+}

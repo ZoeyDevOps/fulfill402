@@ -1,0 +1,30 @@
+{
+  "name": "@fulfill402/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Ordered SQL migrations, role provisioning, runtime access, queue setup, run transactions and events.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run test/unit",
+    "test:integration": "vitest run test/integration"
+  },
+  "dependencies": {
+    "@fulfill402/contracts": "workspace:*",
+    "@fulfill402/runtime": "workspace:*",
+    "pg": "8.23.1",
+    "pg-boss": "12.38.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}

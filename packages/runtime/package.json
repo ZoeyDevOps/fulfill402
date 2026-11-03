@@ -1,0 +1,26 @@
+{
+  "name": "@fulfill402/runtime",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Server-only runtime support: configuration with secret files, redacting logger, fixture check.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run test/unit"
+  },
+  "dependencies": {
+    "@fulfill402/contracts": "workspace:*",
+    "pino": "10.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}

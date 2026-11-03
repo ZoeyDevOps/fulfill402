@@ -1,0 +1,28 @@
+# Keep credentials, local state, version-control history, hidden tool settings and build output
+# out of the build context. The Dockerfile copies only the paths it names; the M0 spike and lab
+# script manifests stay in the context because the frozen lockfile lists those workspace projects.
+.*
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/coverage
+**/*.log
+# Never sent even when present but ignored by Git (the image-stage rehearsal sees only Git's files).
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.sqlite
+**/*.sqlite-*
+**/*.trace.raw.json
+**/*.raw.trace.json
+docs
+scripts/m0
+scripts/lab/*.ts
+scripts/lab/lib
+scripts/lab/test
+spikes/m0/src
+spikes/m0/test
+spikes/m0/*.ts
+spikes/m0/tsconfig.json

@@ -1,0 +1,46 @@
+{
+  "suite": "report",
+  "recordedAt": "2026-10-25T18:41:05.232Z",
+  "node": "v24.22.0",
+  "platform": "linux-x64",
+  "entries": [
+    {
+      "check": "golden_report",
+      "observed": {
+        "bytesIdentical": true,
+        "byteLength": 574,
+        "sha256": "345bffa8eed15f8253fb77cd5fc8b90a9eef316885879fa281b0b2f6f044316f",
+        "sha256MatchesGoldenFile": true,
+        "datasetSha256": "48f6aad2f7b4249d827d3611281c2cfe6ec89b8e71a01b48f6cebd95472abc83",
+        "trailingNewline": false
+      }
+    },
+    {
+      "check": "changed_inputs",
+      "observed": {
+        "fixtureMatchesOracle": true,
+        "fixtureMatchesGolden": true,
+        "revenueChangedMatchesOracle": true,
+        "revenueChangedMatchesGolden": false,
+        "newCategoryMatchesOracle": true,
+        "newCategoryMatchesGolden": false,
+        "reorderedMatchesOracle": true,
+        "reorderedMatchesGolden": false
+      }
+    },
+    {
+      "check": "report_size_limit",
+      "observed": {
+        "limitBytes": 65536,
+        "oversizedRejected": true
+      }
+    },
+    {
+      "check": "independent_computation",
+      "observed": {
+        "generatorReadsGolden": false,
+        "generatorEmbedsTotals": false
+      }
+    }
+  ]
+}

@@ -28,3 +28,22 @@ Notes:
 - The `@x402/*` npm tarballs contain no LICENSE or NOTICE file; their `license` field is Apache-2.0. The upstream repository (x402-foundation/x402, commit `6b6ee91f`) carries a NOTICE reading "Copyright 2026 x402 Foundation" with the Apache-2.0 grant. Reproduce it with any distributed bundle that includes x402 code.
 - siwe, siwe-parser, apg-js, tweetnacl, and fast-uri enter only through `@x402/express` (via `@x402/extensions`); @opentelemetry/api is a pg-boss optional peer, and temporal-spec and type-fest come from pg-boss dependencies. ADR-017 removes `@x402/express` from the application, so the M1 graph should drop the first group; re-run the inventory then.
 - MPL-2.0 lightningcss is a build tool and is not shipped in output today; recheck if the static replay bundles it.
+
+## M1 dependency inventory (20 October 2026)
+Generated with `pnpm licenses list --json` from `pnpm-lock.yaml`: `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard bundle. The lab image and the built dashboard are local artifacts; nothing is published or redistributed yet. Regenerate this whenever the lockfile changes.
+
+| License | Whole workspace (185) | Service image production graph (101) | Dashboard bundle (4) |
+| --- | --- | --- | --- |
+| MIT | 157 | 91 | 4: react, react-dom, scheduler, zod |
+| Apache-2.0 | 13 | 2: @opentelemetry/api 1.9.1, temporal-spec 1.0.1 | 0 |
+| ISC | 7 | 6: inherits, once, pg-int8, setprototypeof, split2, wrappy | 0 |
+| BSD-3-Clause | 3 | 1: qs 6.16.1 | 0 |
+| BSD-2-Clause | 1 | 0 | 0 |
+| Unlicense | 1 | 0 | 0 |
+| MIT OR CC0-1.0 | 1 | 1: type-fest 5.10.0 | 0 |
+| MPL-2.0 | 2 | 0 | 0 |
+
+Notes:
+- Compared with the M0 inventory, the whole workspace adds 18 MIT packages (React, Pino, Zod and their dependencies); every non-MIT package is one already listed for M0.
+- The service image contains no `@x402/*` package and none of the siwe, apg-js, tweetnacl or fast-uri packages that `@x402/express` brings into the M0 spike. When M2 adds `@x402/core` and `@x402/evm` to the application, reproduce the upstream x402 NOTICE described above with any distributed bundle.
+- MPL-2.0 lightningcss remains a build tool only; the dashboard bundle does not contain it.

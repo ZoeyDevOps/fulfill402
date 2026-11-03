@@ -1,0 +1,119 @@
+{
+  "suite": "buyer-lock",
+  "recordedAt": "2026-10-25T18:41:11.898Z",
+  "node": "v24.22.0",
+  "platform": "linux-x64",
+  "entries": [
+    {
+      "check": "r2_paused_after_create",
+      "observed": {
+        "firstAcquired": false,
+        "secondAcquired": true,
+        "holder": "second"
+      }
+    },
+    {
+      "check": "r2_paused_after_publish",
+      "observed": {
+        "firstAcquired": true,
+        "secondAcquired": false
+      }
+    },
+    {
+      "check": "simultaneous_publication",
+      "observed": {
+        "starters": 4,
+        "acquired": 1
+      }
+    },
+    {
+      "check": "incomplete_lock_not_stale",
+      "observed": {
+        "emptyOwnerFile": "held until stale",
+        "emptyDirectory": "settling until stale"
+      }
+    },
+    {
+      "check": "stale_empty_publication",
+      "observed": {
+        "starters": 3,
+        "acquired": 1
+      }
+    },
+    {
+      "check": "two_takers",
+      "observed": {
+        "acquired": 1
+      }
+    },
+    {
+      "check": "stalled_reclaimer",
+      "observed": {
+        "liveLockDisplaced": false
+      }
+    },
+    {
+      "check": "late_renewal_barrier",
+      "observed": {
+        "reclaimerAcquired": false,
+        "othersBlockedUntilStale": true,
+        "holderLostAfterBarrier": true
+      }
+    },
+    {
+      "check": "renewal_after_fence",
+      "observed": {
+        "renewed": false,
+        "ownerFileTouched": false
+      }
+    },
+    {
+      "check": "stalled_renewal",
+      "observed": {
+        "holderGainedTime": false,
+        "recordedTimeIsCapturedTime": true
+      }
+    },
+    {
+      "check": "fence_by_either_clock",
+      "observed": {
+        "wallOnly": "lost",
+        "monotonicOnly": "lost"
+      }
+    },
+    {
+      "check": "daemon_health_window",
+      "observed": {
+        "healthyUntil": "fence",
+        "takeoverAfter": "stale"
+      }
+    },
+    {
+      "check": "release_after_takeover",
+      "observed": {
+        "newHolderKept": true
+      }
+    },
+    {
+      "check": "release_vs_publication",
+      "observed": {
+        "releaseRemovedNewLock": false
+      }
+    },
+    {
+      "check": "crash_recovery",
+      "observed": {
+        "holder": "after stale",
+        "midTakeover": "barrier reclaimed",
+        "midRelease": "after stale",
+        "midBuild": "not blocking"
+      }
+    },
+    {
+      "check": "unrecognized_contents",
+      "observed": {
+        "takenOver": false
+      }
+    }
+  ]
+}

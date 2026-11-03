@@ -1,0 +1,29 @@
+{
+  "name": "@fulfill402/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Express API. In M1: startup checks, the health probe and the built dashboard; no purchase routes.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run test/unit",
+    "test:integration": "vitest run test/integration"
+  },
+  "dependencies": {
+    "@fulfill402/contracts": "workspace:*",
+    "@fulfill402/db": "workspace:*",
+    "@fulfill402/runtime": "workspace:*",
+    "express": "5.3.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}

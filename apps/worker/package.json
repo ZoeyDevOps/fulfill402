@@ -1,0 +1,24 @@
+{
+  "name": "@fulfill402/worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Worker host. In M1 it checks the schema and supervises one fixed, idle child; execution arrives in M3.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:integration": "vitest run test/integration"
+  },
+  "dependencies": {
+    "@fulfill402/contracts": "workspace:*",
+    "@fulfill402/db": "workspace:*",
+    "@fulfill402/runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}

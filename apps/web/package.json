@@ -1,0 +1,27 @@
+{
+  "name": "@fulfill402/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Local dashboard. In M1 it shows the lab's honest status: simulated payments, purchases not implemented.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run test/unit"
+  },
+  "dependencies": {
+    "@fulfill402/contracts": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.4",
+    "vitest": "5.0.5"
+  }
+}
