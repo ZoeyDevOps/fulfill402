@@ -14,7 +14,7 @@ export const healthResponseSchema = z
     paymentsLabel: z.literal(SIMULATED_PAYMENTS_LABEL),
     capabilities: z
       .object({
-        purchases: z.literal("not_implemented"),
+        purchases: z.enum(["not_implemented", "simulated_admission"]),
         execution: z.literal("not_implemented"),
       })
       .strict(),
@@ -35,3 +35,6 @@ export type HealthResponse = z.infer<typeof healthResponseSchema>;
 /** Plain-language capability notice shown by the UI and the buyer. */
 export const M1_CAPABILITY_NOTICE =
   "Purchases are not implemented in M1: no order, payment authorization, settlement or job can be created yet.";
+
+export const CAPABILITY_NOTICE =
+  "M2 supports simulated paid admission. Report execution and funded payments remain unavailable.";

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fulfill402/contracts": "workspace:*",
+    "@fulfill402/payments": "workspace:*",
     "@fulfill402/runtime": "workspace:*"
   },
   "devDependencies": {

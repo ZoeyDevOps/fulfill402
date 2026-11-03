@@ -54,6 +54,17 @@ M1 passed independent technical review at `0b24d7c64cbc07e4a25f91d8635e056ba5a19
 | F402-006 | Implemented: golden report bytes and SHA-256 reproduced by independent computation | `report.json` |
 | F402-007 | Implemented: database-allocated per-run sequence; delayed, rolled-back and concurrent transactions lose no event | `events.json` |
 
+## Status — 3 November 2026 (M2)
+M2 is implemented on task branch `task/m2-purchase`, based on `main` at `e141aa9`; its runtime was validated at `fbd3835`, independently on Windows and with real Docker Compose, and awaits owner integration. Evidence: [M2 evidence](evidence/m2/README.md).
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| F402-008 | Implemented: buyer-authenticated intents; 20 concurrent creates give one order (T01); changed input under a key conflicts before payment (T02) | §2, §3 |
+| F402-009 | Implemented: the authorization identity is looked up before verification and bound with the order locked before settlement; reuse under another order or key is refused (T03) | §2, §3 |
+| F402-010 | Implemented: private phased buyer journal; lost responses, restarts and an API stopped mid-dispatch recover without a new authorization (T14) | §2, §3, §4 |
+| F402-011 | Implemented: independently committed simulated settlement journal; a lost admission recovers once (T04), labeled simulated throughout | §2, §3 |
+| F402-012 | Compiled and tested against the official SDK with local stubs, not wired: real policy and receipt evidence enforced, trusted payee and origin checked before signing (T16); `base-sepolia` stays refused; funded proof deferred | §2, ADR-040 |
+
 ## Issue body template
 Problem; scope; dependencies; files likely changed; acceptance criteria; required tests; evidence artifact; exclusions. Avoid large “build everything” issues.
 

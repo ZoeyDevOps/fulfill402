@@ -21,6 +21,7 @@
     "lab:up": "node scripts/lab/up.ts",
     "lab:down": "node scripts/lab/down.ts",
     "lab:buyer": "node scripts/lab/buyer.ts",
+    "lab:run": "node scripts/lab/run.ts",
     "m0:guard": "pnpm --filter @fulfill402/spike-m0 run guard",
     "m0:sdk": "pnpm --filter @fulfill402/spike-m0 run sdk",
     "m0:boundary": "pnpm --filter @fulfill402/spike-m0 run boundary",

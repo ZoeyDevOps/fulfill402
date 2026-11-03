@@ -113,9 +113,11 @@ describe.skipIf(!dockerCli)("resolved compose.yaml (static, no daemon)", () => {
     const secretsOf = (name: string) => (model.services[name]!.secrets ?? []).map(secret => secret.source).sort();
     expect(secretsOf("postgres")).toEqual(["postgres_superuser_password"]);
     expect(secretsOf("migrate")).toEqual(["db_migrator_password", "db_runtime_password", "postgres_superuser_password"]);
-    expect(secretsOf("api")).toEqual(["db_runtime_password"]);
+    // The API checks the buyer's bearer credential and the operator bootstrap code; the buyer holds its own credential only.
+    expect(secretsOf("api")).toEqual(["buyer_api_token", "db_runtime_password", "operator_bootstrap_code"]);
     expect(secretsOf("worker")).toEqual(["db_runtime_password"]);
-    expect(secretsOf("buyer")).toEqual([]);
+    expect(secretsOf("buyer")).toEqual(["buyer_api_token"]);
+    expect(secretsOf("buyer-cli")).toEqual(["buyer_api_token"]);
     // Compose reports normalized paths (forward slashes on Windows), so compare resolved paths.
     const secretRoot = resolve(scratch, "lab", "secrets");
     for (const secret of Object.values(model.secrets)) {
@@ -127,7 +129,7 @@ describe.skipIf(!dockerCli)("resolved compose.yaml (static, no daemon)", () => {
   });
 
   it("puts no credential value in the environment of any service", () => {
-    const values = ["postgres_superuser_password", "db_migrator_password", "db_runtime_password"].map(name =>
+    const values = ["postgres_superuser_password", "db_migrator_password", "db_runtime_password", "buyer_api_token", "operator_bootstrap_code"].map(name =>
       readFileSync(join(scratch, "lab", "secrets", name), "utf8").trim(),
     );
     const environments = JSON.stringify(Object.values(model.services).map(service => service.environment ?? {}));

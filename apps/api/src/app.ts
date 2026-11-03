@@ -3,6 +3,7 @@ import { extname, join } from "node:path";
 import express, { type ErrorRequestHandler, type RequestHandler } from "express";
 import { SafeError, type HealthResponse } from "@fulfill402/contracts";
 import { errorFields, type Logger } from "@fulfill402/runtime";
+import { createPurchaseRouter, type PurchaseSurface } from "./routes.ts";
 
 export interface HealthProbe {
   (): Promise<{ status: number; body: HealthResponse }>;
@@ -12,6 +13,8 @@ export interface AppOptions {
   health: HealthProbe;
   webDistDir: string;
   logger: Logger;
+  /** Omitted only by isolated tests of the static/health surface. Production always supplies it. */
+  purchase?: PurchaseSurface;
 }
 
 const CONTENT_SECURITY_POLICY = [
@@ -44,8 +47,7 @@ export function assertUiAssets(webDistDir: string): void {
 }
 
 /**
- * The M1 surface: a health probe and the built dashboard. No other API route exists yet; anything
- * else under /api answers 404 without touching the database.
+ * Health and built assets are public; the optional purchase surface enforces local authentication.
  */
 export function createApp(options: AppOptions): express.Express {
   assertUiAssets(options.webDistDir);
@@ -66,6 +68,7 @@ export function createApp(options: AppOptions): express.Express {
   app.all("/api/health", (_req, res) => {
     res.status(405).setHeader("Allow", "GET, HEAD").json({ error: "method_not_allowed" });
   });
+  if (options.purchase) app.use("/api", createPurchaseRouter(options.purchase));
   app.use("/api", (_req, res) => {
     res.status(404).setHeader("Cache-Control", "no-store").json({ error: "not_found" });
   });

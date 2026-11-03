@@ -6,6 +6,7 @@ import {
   ensurePrivateDir,
   parseComposeEnv,
   profileProblem,
+  prepareMountedSecret,
   readSecret,
   SECRET_SPECS,
   writeIfAbsent,
@@ -49,7 +50,7 @@ function main(): number {
     const state = readSecret(paths.secrets, spec);
     if (state === "missing" && writeIfAbsent(path, `${spec.generate()}\n`, spec.mountedInContainers ? 0o644 : 0o600) === "created") {
       lines.push(`created  ${display(path)}  (${spec.purpose})`);
-    } else if (readSecret(paths.secrets, spec) === "valid") {
+    } else if (readSecret(paths.secrets, spec) === "valid" && (!spec.mountedInContainers || prepareMountedSecret(path))) {
       lines.push(`kept     ${display(path)}`);
     } else {
       problems += 1;

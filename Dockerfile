@@ -16,6 +16,7 @@ COPY apps/web/package.json apps/web/
 COPY apps/worker/package.json apps/worker/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/db/package.json packages/db/
+COPY packages/payments/package.json packages/payments/
 COPY packages/report/package.json packages/report/
 COPY packages/runtime/package.json packages/runtime/
 COPY scripts/lab/package.json scripts/lab/
@@ -40,6 +41,7 @@ COPY --from=prod-deps /app /app
 COPY packages/contracts/src packages/contracts/src
 COPY packages/db/src packages/db/src
 COPY packages/db/migrations packages/db/migrations
+COPY packages/payments/src packages/payments/src
 COPY packages/report/src packages/report/src
 COPY packages/runtime/src packages/runtime/src
 COPY apps/api/src apps/api/src

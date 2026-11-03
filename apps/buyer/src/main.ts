@@ -1,5 +1,6 @@
-import { isSafeError, M1_CAPABILITY_NOTICE, MILESTONE, SIMULATED_PAYMENTS_LABEL } from "@fulfill402/contracts";
-import { createLogger, errorFields, loadBuyerConfig, logLevelFromEnv, onShutdown, type BuyerConfig } from "@fulfill402/runtime";
+import { CAPABILITY_NOTICE, isSafeError, MILESTONE, SafeError, SIMULATED_PAYMENTS_LABEL } from "@fulfill402/contracts";
+import { createLogger, errorFields, loadBuyerConfig, logLevelFromEnv, onShutdown, readSecretFile, type BuyerConfig } from "@fulfill402/runtime";
+import { purchase as submitPurchase } from "./purchase-client.ts";
 import { checkApi } from "./api.ts";
 import { parseCommand, USAGE } from "./cli.ts";
 import {
@@ -16,7 +17,7 @@ import {
 } from "./state.ts";
 
 /** Exit codes: 0 ok, 1 error, 2 usage, 3 not implemented in this milestone, 4 another buyer is active. */
-const EXIT = { ok: 0, error: 1, usage: 2, notImplemented: 3, busy: 4 } as const;
+const EXIT = { ok: 0, error: 1, usage: 2, busy: 4 } as const;
 
 const BUSY: Record<BusyReason, string> = {
   held: "Another buyer (the daemon or another CLI run) holds the buyer lock. Stop the daemon (pnpm lab:up --headless) before using the buyer CLI; two buyers must never run at once.",
@@ -35,7 +36,7 @@ async function status(config: BuyerConfig): Promise<number> {
   print([
     `Fulfill402 buyer (${MILESTONE})`,
     `Payment mode: ${config.paymentMode} (${SIMULATED_PAYMENTS_LABEL})`,
-    "Purchases: not implemented in M1",
+    "Purchases: simulated admission; report execution is not implemented",
     `Buyer daemon: ${daemonHoldsLock(config.stateDir) ? "running" : "not running"}`,
     `Buyer lock: ${describeLock(config.stateDir)}`,
     `Journal entries: ${journalEntryCount(config.stateDir)}`,
@@ -45,30 +46,22 @@ async function status(config: BuyerConfig): Promise<number> {
 }
 
 /** The CLI holds the lock while it acts, so a daemon cannot start beside it (and vice versa). */
-function purchase(config: BuyerConfig): number {
-  ensureStateDir(config.stateDir);
-  let lease: BuyerLease;
-  try {
-    lease = acquireLease(config.stateDir, "cli");
-  } catch (error) {
-    if (!(error instanceof BuyerBusyError)) throw error;
-    print([BUSY[error.reason]]);
-    return EXIT.busy;
+async function purchase(config: BuyerConfig, runId: string | undefined): Promise<number> {
+  if (!runId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(runId)) {
+    print(["buyer purchase requires --run with the active simulated run; create or show it with pnpm lab:run"]);
+    return EXIT.usage;
   }
+  const tokenFile = process.env["BUYER_API_TOKEN_FILE"];
+  if (!tokenFile) throw new SafeError("invalid_config", "BUYER_API_TOKEN_FILE is required");
   try {
-    lease.assertHeld();
-    print([
-      "Purchasing is not implemented in M1.",
-      "No order, payment authorization, settlement or job was created, and no journal entry was written.",
-      `Payment mode: ${config.paymentMode} (${SIMULATED_PAYMENTS_LABEL}).`,
-    ]);
-    return EXIT.notImplemented;
+    const result = await submitPurchase({ stateDir: config.stateDir, apiBaseUrl: config.apiBaseUrl,
+      publicOrigin: process.env["BUYER_PUBLIC_ORIGIN"] ?? config.apiBaseUrl,
+      token: readSecretFile(tokenFile, "BUYER_API_TOKEN_FILE"), runId });
+    print([SIMULATED_PAYMENTS_LABEL, JSON.stringify(result), CAPABILITY_NOTICE]);
+    return EXIT.ok;
   } catch (error) {
-    if (!(error instanceof LeaseLostError)) throw error;
-    print([BUSY.settling]);
-    return EXIT.busy;
-  } finally {
-    lease.release();
+    if (error instanceof BuyerBusyError || error instanceof LeaseLostError) { print([BUSY.held]); return EXIT.busy; }
+    throw error;
   }
 }
 
@@ -78,7 +71,7 @@ function healthcheck(config: BuyerConfig): number {
   return healthy ? EXIT.ok : EXIT.error;
 }
 
-/** M1 daemon: holds the lock, renews it, and reports API health changes. It never purchases. */
+/** Idle daemon: holds the lock, renews it, and reports API health changes. It never purchases. */
 async function daemon(config: BuyerConfig): Promise<number> {
   const logger = createLogger("buyer", config.logLevel);
   ensureStateDir(config.stateDir);
@@ -119,8 +112,8 @@ async function daemon(config: BuyerConfig): Promise<number> {
   });
   await observeApi();
   logger.info(
-    { event: "buyer_daemon_idle", paymentMode: config.paymentMode, journalEntries: journalEntryCount(config.stateDir), purchases: "not_implemented" },
-    `buyer daemon idle. ${M1_CAPABILITY_NOTICE}`,
+    { event: "buyer_daemon_idle", paymentMode: config.paymentMode, journalEntries: journalEntryCount(config.stateDir), purchases: "manual_simulated_admission" },
+    `buyer daemon idle. ${CAPABILITY_NOTICE}`,
   );
   return new Promise<number>(() => undefined);
 }
@@ -140,7 +133,7 @@ async function main(): Promise<number> {
     case "status":
       return status(config);
     case "purchase":
-      return purchase(config);
+      return purchase(config, parsed.runId ?? process.env["BUYER_RUN_ID"]);
     case "healthcheck":
       return healthcheck(config);
     case "daemon":
