@@ -207,13 +207,18 @@ describe("M3b settlement reconciliation over bounded RPC reads", () => {
     expect(chain.calls[1]!.method).toBe("eth_chainId"); // the refused read, retried
     const ranges = logRanges(chain);
     expect(ranges.every(([from, to]) => from! >= 100 && to! - from! + 1 <= 4)).toBe(true);
-    expect((await stateOf(pool, late.orderId)).payment).toBe("UNRESOLVED");
+    // The startup pass has examined the second payment too and found nothing yet; only a later pass can admit it.
+    await waitFor(async () => (await stateOf(pool, late.orderId)).outcome === "settlement_not_observed", "the startup pass to examine the second payment");
+    const examined = await stateOf(pool, late.orderId);
+    expect(examined).toMatchObject({ payment: "UNRESOLVED", outbox: 0 });
 
     // The late transfer is mined after the first passes; only a later periodic pass can see it.
     chain.uses.push(late.use(109n));
     chain.head = 112n;
-    await waitFor(async () => (await stateOf(pool, late.orderId)).payment === "SETTLED", "a periodic pass to admit the later payment");
-    expect(await stateOf(pool, late.orderId)).toMatchObject({ order: "QUEUED", tx_hash: txHash(late.orderId), receipt_block_hash: blockHash(109n), outbox: 1 });
+    await waitFor(async () => (await stateOf(pool, late.orderId)).outcome === "admitted", "a periodic pass to admit the later payment");
+    const admittedLater = await stateOf(pool, late.orderId);
+    expect(admittedLater).toMatchObject({ order: "QUEUED", tx_hash: txHash(late.orderId), receipt_block_hash: blockHash(109n), outbox: 1 });
+    expect(admittedLater.checks!).toBeGreaterThan(examined.checks!);
     expect(logRanges(chain).every(([from, to]) => to! - from! + 1 <= 4)).toBe(true);
   });
 
@@ -480,7 +485,10 @@ describe("D1: the API process reconciles through its configured chain reader", (
     await waitFor(async () => (await stateOf(pool, early.orderId)).outcome === "admitted", "the API process's startup pass", 20_000);
     expect(await stateOf(pool, early.orderId)).toMatchObject({ order: "QUEUED", tx_hash: txHash(early.orderId), receipt_block_hash: blockHash(103n),
       outbox: 1, outcome: "admitted", checks: 1 });
-    expect((await stateOf(pool, late.orderId)).payment).toBe("UNRESOLVED");
+    // The startup pass has examined the second payment too and found nothing yet; only a later pass can admit it.
+    await waitFor(async () => (await stateOf(pool, late.orderId)).outcome === "settlement_not_observed", "the startup pass to examine the second payment", 20_000);
+    const examined = await stateOf(pool, late.orderId);
+    expect(examined).toMatchObject({ payment: "UNRESOLVED", outbox: 0 });
 
     // A transfer mined after the startup pass is found only by a later periodic pass of the same process.
     chain.uses.push(late.use(109n));
@@ -488,7 +496,7 @@ describe("D1: the API process reconciles through its configured chain reader", (
     await waitFor(async () => (await stateOf(pool, late.orderId)).outcome === "admitted", "a periodic pass of the API process", 40_000);
     const later = await stateOf(pool, late.orderId);
     expect(later).toMatchObject({ order: "QUEUED", tx_hash: txHash(late.orderId), receipt_block_hash: blockHash(109n), outbox: 1, outcome: "admitted" });
-    expect(later.checks).toBeGreaterThan(1);
+    expect(later.checks!).toBeGreaterThan(examined.checks!);
     expect(logRanges(chain).every(([from, to]) => from! >= 100 && to! - from! + 1 <= 2000)).toBe(true);
     expect(api.output()).not.toContain(url);
   }, 90_000);
