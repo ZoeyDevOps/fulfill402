@@ -2,9 +2,14 @@ import express, { type RequestHandler } from "express";
 import { DATASET_SHA256, LIMITS, orderInputSchema, SafeError } from "@fulfill402/contracts";
 import { createRun } from "@fulfill402/db";
 import { SESSION_COOKIE, type AuthService, type Principal } from "./auth.ts";
+import { dropAfterAdmission, type LabSurface } from "./lab.ts";
 import { PurchaseService, type PurchaseOptions, type PurchaseResponse } from "./purchase.ts";
 
-export interface PurchaseSurface extends PurchaseOptions { auth: AuthService }
+export interface PurchaseSurface extends PurchaseOptions {
+  auth: AuthService;
+  /** Present only when LAB_CONTROLS_ENABLED is set (M4, ADR-052). */
+  lab?: LabSurface;
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function handle(work: RequestHandler): RequestHandler {
@@ -91,7 +96,11 @@ export function createPurchaseRouter(options: PurchaseSurface): express.Router {
     const id = req.params["id"];
     const header = req.headers["payment-signature"];
     if (typeof id !== "string" || (header !== undefined && typeof header !== "string")) throw new SafeError("invalid_request", "the paid request is malformed");
-    respond(res, await service.purchase(id, parsed.data, header));
+    const result = await service.purchase(id, parsed.data, header);
+    // F1: only a paid request whose admission has committed can have its response dropped.
+    if (options.lab && header !== undefined && result.body.paymentState === "SETTLED"
+        && await dropAfterAdmission(options.lab, req, { runId: parsed.data.runId, orderId: id })) return;
+    respond(res, result);
   }));
   // Explicitly precede any GET routes: Express otherwise implements HEAD through GET.
   router.all("/orders/:id/purchase", noMethod("POST"));

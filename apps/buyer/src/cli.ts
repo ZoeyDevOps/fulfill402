@@ -14,16 +14,19 @@ Commands:
 Options:
   -h, --help   Show this help
   --run ID     Existing simulated run for purchase (or BUYER_RUN_ID)
+  --lab-duplicate
+               With purchase, in a lab-enabled runtime only: claim the operator's armed
+               duplicate submission and send the one journaled authorization twice at once
 `;
 
 /**
  * Parses a fixed command set. Errors never repeat the arguments, so a mistyped credential is not
  * echoed to the terminal or a log.
  */
-export function parseCommand(argv: readonly string[]): { command: Command; runId?: string } | { error: string } {
+export function parseCommand(argv: readonly string[]): { command: Command; runId?: string; labDuplicate?: true } | { error: string } {
   let parsed;
   try {
-    parsed = parseArgs({ args: [...argv], options: { help: { type: "boolean", short: "h" }, run: { type: "string" } }, allowPositionals: true, strict: true });
+    parsed = parseArgs({ args: [...argv], options: { help: { type: "boolean", short: "h" }, run: { type: "string" }, "lab-duplicate": { type: "boolean" } }, allowPositionals: true, strict: true });
   } catch {
     return { error: "unknown option" };
   }
@@ -33,5 +36,7 @@ export function parseCommand(argv: readonly string[]): { command: Command; runId
   if (!command) return { error: "unknown command" };
   const runId = parsed.values.run;
   if (runId !== undefined && (command !== "purchase" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(runId))) return { error: "invalid run option" };
-  return { command, ...(runId ? { runId } : {}) };
+  const labDuplicate = parsed.values["lab-duplicate"];
+  if (labDuplicate && command !== "purchase") return { error: "invalid lab option" };
+  return { command, ...(runId ? { runId } : {}), ...(labDuplicate ? { labDuplicate: true as const } : {}) };
 }

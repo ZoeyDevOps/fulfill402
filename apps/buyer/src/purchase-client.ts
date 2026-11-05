@@ -25,6 +25,11 @@ export interface PurchaseOptions {
   timeoutMs?: number;
   /** The default is explicitly synthetic. No automatic paying-fetch wrapper is used. */
   prepareAuthorization?: (quote: PaymentQuote) => string | Promise<string>;
+  /**
+   * F2 (M4, lab controls only): claim the operator's armed duplicate_purchase once, then send the
+   * one journaled authorization twice at the same time. Never creates a second authorization.
+   */
+  duplicate?: boolean;
 }
 
 export interface PurchaseResult {
@@ -33,6 +38,8 @@ export interface PurchaseResult {
   paymentState: string | null;
   executionState: string;
   recovered: boolean;
+  /** F2 only: what each concurrent copy observed. */
+  copies?: { orderId: string; paymentState: string | null; executionState: string }[];
 }
 
 type ReadyJournal = BuyerJournal & { order: OrderStatus };
@@ -231,9 +238,23 @@ export async function purchase(options: PurchaseOptions): Promise<PurchaseResult
     if (!authorizationWindowValid(retainedBinding, ready.order.quote)) {
       throw new SafeError("settlement_unresolved", "the retained authorization cannot be submitted safely; recover the same order without creating a replacement");
     }
+    if (options.duplicate) {
+      // The claim is one-shot on the server: without an armed control nothing is sent at all.
+      assertHeld();
+      const claim = await fetcher(`${apiOrigin}/api/lab/runs/${options.runId}/commands/duplicate-purchase/claim`, {
+        method: "POST", redirect: "error", signal: AbortSignal.timeout(timeoutMs), body: "{}",
+        headers: { Authorization: `Bearer ${options.token}`, "Content-Type": "application/json" } });
+      await claim.body?.cancel();
+      if (claim.status !== 202) throw new SafeError("invalid_request", "no duplicate submission is armed for this run");
+    }
     // This marker is durable before submission: it means a request may have reached the server.
     publishDispatch(options.stateDir, ready, lease);
     ready.dispatched = true;
+    if (options.duplicate) {
+      const header = ready.authorization;
+      const both = await Promise.all([submit(header), submit(header)]);
+      return { ...both[0], copies: both.map(copy => ({ orderId: copy.orderId, paymentState: copy.paymentState, executionState: copy.executionState })) };
+    }
     return await submit(ready.authorization);
   } catch (error) {
     if (error instanceof SafeError || error instanceof BuyerBusyError || error instanceof LeaseLostError) throw error;

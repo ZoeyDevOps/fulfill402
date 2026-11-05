@@ -26,6 +26,7 @@
     "m0:sdk": "pnpm --filter @fulfill402/spike-m0 run sdk",
     "m0:boundary": "pnpm --filter @fulfill402/spike-m0 run boundary",
     "m0:queue": "pnpm --filter @fulfill402/spike-m0 run queue",
-    "m0:check": "pnpm typecheck && pnpm m0:guard && pnpm m0:sdk && pnpm m0:boundary && pnpm m0:queue"
+    "m0:check": "pnpm typecheck && pnpm m0:guard && pnpm m0:sdk && pnpm m0:boundary && pnpm m0:queue",
+    "lab:scenarios": "node scripts/lab/scenarios.ts"
   }
 }

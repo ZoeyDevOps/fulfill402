@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  parseLabControls,
   parseApiSettings,
   parseBuyerSettings,
   parseMigrateSettings,
@@ -123,5 +124,19 @@ describe("service settings", () => {
     };
     expect(parseMigrateSettings(env).runtime.user).toBe("fulfill402_app");
     expect(failure(() => parseMigrateSettings({ ...env, DB_RUNTIME_USER: "fulfill402_migrator" })).code).toBe("invalid_config");
+  });
+});
+
+describe("M4 lab control settings", () => {
+  it("are off with a 30 s barrier timeout by default", () => {
+    expect(parseLabControls({})).toEqual({ enabled: false, barrierTimeoutMs: 30_000 });
+    expect(parseLabControls({ LAB_CONTROLS_ENABLED: "0" })).toEqual({ enabled: false, barrierTimeoutMs: 30_000 });
+    expect(parseLabControls({ LAB_CONTROLS_ENABLED: "true", LAB_BARRIER_TIMEOUT_MS: "500" })).toEqual({ enabled: true, barrierTimeoutMs: 500 });
+  });
+
+  it("refuse anything else by variable name only", () => {
+    for (const env of [{ LAB_CONTROLS_ENABLED: "yes" }, { LAB_BARRIER_TIMEOUT_MS: "99" }, { LAB_BARRIER_TIMEOUT_MS: "120001" }, { LAB_BARRIER_TIMEOUT_MS: "1.5" }]) {
+      expect(() => parseLabControls(env)).toThrow(/LAB_(CONTROLS_ENABLED|BARRIER_TIMEOUT_MS) is missing or invalid/);
+    }
   });
 });

@@ -46,7 +46,7 @@ async function status(config: BuyerConfig): Promise<number> {
 }
 
 /** The CLI holds the lock while it acts, so a daemon cannot start beside it (and vice versa). */
-async function purchase(config: BuyerConfig, runId: string | undefined): Promise<number> {
+async function purchase(config: BuyerConfig, runId: string | undefined, duplicate = false): Promise<number> {
   if (!runId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(runId)) {
     print(["buyer purchase requires --run with the active simulated run; create or show it with pnpm lab:run"]);
     return EXIT.usage;
@@ -56,7 +56,7 @@ async function purchase(config: BuyerConfig, runId: string | undefined): Promise
   try {
     const result = await submitPurchase({ stateDir: config.stateDir, apiBaseUrl: config.apiBaseUrl,
       publicOrigin: process.env["BUYER_PUBLIC_ORIGIN"] ?? config.apiBaseUrl,
-      token: readSecretFile(tokenFile, "BUYER_API_TOKEN_FILE"), runId });
+      token: readSecretFile(tokenFile, "BUYER_API_TOKEN_FILE"), runId, duplicate });
     print([SIMULATED_PAYMENTS_LABEL, JSON.stringify(result), CAPABILITY_NOTICE]);
     return EXIT.ok;
   } catch (error) {
@@ -133,7 +133,7 @@ async function main(): Promise<number> {
     case "status":
       return status(config);
     case "purchase":
-      return purchase(config, parsed.runId ?? process.env["BUYER_RUN_ID"]);
+      return purchase(config, parsed.runId ?? process.env["BUYER_RUN_ID"], parsed.labDuplicate === true);
     case "healthcheck":
       return healthcheck(config);
     case "daemon":

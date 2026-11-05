@@ -3,6 +3,7 @@ import { extname, join } from "node:path";
 import express, { type ErrorRequestHandler, type RequestHandler } from "express";
 import { SafeError, type HealthResponse } from "@fulfill402/contracts";
 import { errorFields, type Logger } from "@fulfill402/runtime";
+import { createLabRouter } from "./lab.ts";
 import { createPurchaseRouter, type PurchaseSurface } from "./routes.ts";
 
 export interface HealthProbe {
@@ -68,6 +69,8 @@ export function createApp(options: AppOptions): express.Express {
   app.all("/api/health", (_req, res) => {
     res.status(405).setHeader("Allow", "GET, HEAD").json({ error: "method_not_allowed" });
   });
+  // Lab controls exist only in a lab-enabled runtime; otherwise /api/lab is an unknown path (404).
+  if (options.purchase?.lab) app.use("/api/lab", createLabRouter(options.purchase.lab));
   if (options.purchase) app.use("/api", createPurchaseRouter(options.purchase));
   app.use("/api", (_req, res) => {
     res.status(404).setHeader("Cache-Control", "no-store").json({ error: "not_found" });

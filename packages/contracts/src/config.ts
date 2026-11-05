@@ -270,3 +270,23 @@ export function parseMigrateSettings(env: Env): MigrateSettings {
     runtime: { user: values.DB_RUNTIME_USER, passwordFile: values.DB_RUNTIME_PASSWORD_FILE },
   };
 }
+
+/** M4 scenario controls (ADR-052). Off unless explicitly enabled; simulated behaviour is unchanged when off. */
+export interface LabControlSettings {
+  enabled: boolean;
+  /** How long a parked barrier waits for its one release before releasing itself. */
+  barrierTimeoutMs: number;
+}
+
+export const LAB_CONTROL_DEFAULTS: LabControlSettings = { enabled: false, barrierTimeoutMs: 30_000 };
+
+export function parseLabControls(env: Env): LabControlSettings {
+  const flag = env["LAB_CONTROLS_ENABLED"];
+  const timeout = env["LAB_BARRIER_TIMEOUT_MS"];
+  const invalid: string[] = [];
+  if (flag !== undefined && flag !== "" && !["0", "1", "false", "true"].includes(flag)) invalid.push("LAB_CONTROLS_ENABLED");
+  const barrierTimeoutMs = timeout === undefined || timeout === "" ? LAB_CONTROL_DEFAULTS.barrierTimeoutMs : Number(timeout);
+  if (!Number.isInteger(barrierTimeoutMs) || barrierTimeoutMs < 100 || barrierTimeoutMs > 120_000) invalid.push("LAB_BARRIER_TIMEOUT_MS");
+  if (invalid.length > 0) throw new SafeError("invalid_config", `configuration variable ${invalid.join(", ")} is missing or invalid`);
+  return { enabled: flag === "1" || flag === "true", barrierTimeoutMs };
+}
