@@ -82,4 +82,46 @@ describe("receipt identity", () => {
     expect(await evidenceFor({ tx: txA, block: 6, hash: blockHash(5) })).toMatchObject({ state: "unresolved", code: "receipt_inconsistent" });
     expect(await evidenceFor({ tx: txA, block: 5, hash: blockHash(6) })).toMatchObject({ state: "unresolved", code: "receipt_inconsistent" });
   });
+
+  /** A receipt for transaction A carrying exactly the given logs, in order. */
+  function receiptWith(logs: Array<{ topics: string[]; data: string }>) {
+    const receipt = { transactionHash: txA, status: "0x1", blockNumber: "0x5", blockHash: blockHash(5),
+      logs: logs.map((entry, index) => ({ address: quote.asset, ...entry, blockNumber: "0x5", blockHash: blockHash(5),
+        transactionHash: txA, logIndex: `0x${index.toString(16)}`, removed: false })) };
+    const results: Record<string, unknown> = { eth_chainId: "0x14a34", eth_blockNumber: "0x9", eth_getTransactionReceipt: receipt,
+      eth_getBlockByNumber: { hash: blockHash(5), timestamp: "0x1" } };
+    const reader = createRpcChainReader({ url: "http://127.0.0.1:9/rpc", attempts: 1, fetch: async (_url, init) => {
+      const request = JSON.parse(String(init?.body)) as { id: number; method: string };
+      return Response.json({ jsonrpc: "2.0", id: request.id, result: results[request.method] ?? null });
+    } });
+    return collectChainEvidence(reader, { binding, quote, scanFromBlock: 0n, txHash: txA });
+  }
+
+  const authorizationLog = (consumedNonce: string) => ({ topics: [AUTHORIZATION_USED_TOPIC, pad32(payer), consumedNonce], data: "0x" });
+  const transferLog = (to: string, atomic = quote.amountAtomic) => ({
+    topics: [TRANSFER_TOPIC, pad32(payer), pad32(to)],
+    data: `0x${BigInt(atomic).toString(16).padStart(64, "0")}`,
+  });
+
+  it("does not confirm a receipt whose quoted transfer belongs to another authorization", async () => {
+    // The adversary's reproduction: nonce A consumes its authorization, a transfer for the quoted
+    // amount is emitted by a different authorization (nonce B), and the receipt must stay unresolved
+    // rather than credit this order.
+    const otherNonce = `0x${"cd".repeat(32)}`;
+    const stranger = `0x${"7e".repeat(20)}`;
+    const evidence = await receiptWith([
+      authorizationLog(nonce),
+      transferLog(stranger),
+      authorizationLog(otherNonce),
+      transferLog(quote.payTo),
+    ]);
+    expect(evidence).toMatchObject({ state: "unresolved" });
+  });
+
+  it("does not confirm when the quoted transfer is not the one this authorization used", async () => {
+    const evidence = await receiptWith([authorizationLog(nonce), transferLog(quote.payTo)]);
+    expect(evidence).toMatchObject({ state: "confirmed" });
+    const duplicated = await receiptWith([authorizationLog(nonce), transferLog(quote.payTo), transferLog(quote.payTo)]);
+    expect(duplicated).toMatchObject({ state: "unresolved", code: "ambiguous_authorization_use" });
+  });
 });

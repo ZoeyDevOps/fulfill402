@@ -74,6 +74,10 @@ export const BUYER_API_HOSTS = ["api", "127.0.0.1", "localhost", "[::1]"] as con
 // Variables that would hand a server process a signing key. The API never receives the buyer signer.
 const SIGNER_VARIABLE = /PRIVATE_KEY|MNEMONIC|SEED_PHRASE|SIGNER/i;
 // Real-chain endpoints that simulated mode must not accept.
+// Endpoints that could move money or settle a payment. Simulated mode refuses all four.
+// `RECONCILER_RPC_URL_FILE` is deliberately NOT here: it names a read-only chain reader used only
+// to settle an already-open real-mode payment (ADR-047), never to pay, and this build cannot
+// create such a payment. ADR-049 records the conductor's decision to keep that exception narrow.
 const REAL_ENDPOINT_VARIABLES = ["BASE_SEPOLIA_RPC_URL", "TESTNET_FACILITATOR_URL", "FACILITATOR_URL", "X402_FACILITATOR_URL"];
 
 function invalid(names: readonly PropertyKey[]): never {
@@ -116,7 +120,9 @@ export function parsePaymentMode(env: Env): PaymentMode {
   if (mode === "simulated") {
     const endpoint = REAL_ENDPOINT_VARIABLES.find(name => present(env, name));
     if (endpoint) {
-      throw new SafeError("unsupported_profile", `simulated mode does not accept a real facilitator or RPC endpoint; remove ${endpoint}`);
+      throw new SafeError("unsupported_profile",
+        `simulated mode does not accept a real facilitator or payment RPC endpoint; remove ${endpoint}`
+        + " (a read-only reconciliation endpoint is configured separately with RECONCILER_RPC_URL_FILE)");
     }
   }
   return mode;

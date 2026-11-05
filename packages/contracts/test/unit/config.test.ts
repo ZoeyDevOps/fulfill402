@@ -50,6 +50,16 @@ describe("payment mode", () => {
     expect(error.code).toBe("unsupported_profile");
     expect(error.message).toContain("TESTNET_FACILITATOR_URL");
     expect(error.message).not.toContain("facilitator.invalid");
+    expect(error.message).toContain("RECONCILER_RPC_URL_FILE");
+  });
+
+  it("accepts a read-only reconciliation endpoint in simulated mode (ADR-049)", () => {
+    // The exception is narrow on purpose: one variable, read-only, and only for settling an
+    // already-open real-mode payment, which this build cannot create.
+    expect(parsePaymentMode({ RECONCILER_RPC_URL_FILE: "/run/secrets/reconciler_rpc_url" })).toBe("simulated");
+    for (const name of ["BASE_SEPOLIA_RPC_URL", "TESTNET_FACILITATOR_URL", "FACILITATOR_URL", "X402_FACILITATOR_URL"]) {
+      expect(failure(() => parsePaymentMode({ [name]: "https://endpoint.invalid/" })).code).toBe("unsupported_profile");
+    }
   });
 });
 

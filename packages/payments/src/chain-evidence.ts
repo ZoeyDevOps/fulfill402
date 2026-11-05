@@ -112,11 +112,25 @@ async function verifyReceipt(reader: ChainReader, request: EvidenceRequest, txHa
     || lower(log.blockHash) !== lower(receipt.blockHash))) return open("receipt_inconsistent");
   const asset = lower(quote.asset);
   const own = receipt.logs.filter(log => lower(log.address) === asset && !log.removed && lower(log.blockHash) === lower(receipt.blockHash));
-  const used = own.filter(log => usesAuthorization(log, asset, binding));
   const amount = `0x${BigInt(quote.amountAtomic).toString(16).padStart(64, "0")}`;
-  const transfers = own.filter(log => log.topics[0] === TRANSFER_TOPIC && lower(log.topics[1] ?? "") === pad32(binding.payer)
-    && lower(log.topics[2] ?? "") === pad32(quote.payTo) && lower(log.data) === amount);
-  if (used.length !== 1 || transfers.length !== 1) return open("evidence_mismatch");
+
+  // A receipt may consume several authorizations, and an unrelated transfer can match the quoted
+  // payer, payee and amount. Counting the two independently would then "confirm" a payment whose own
+  // authorization went somewhere else, which would credit the wrong order. So the evidence must be an
+  // association, not two coincidences: exactly one AuthorizationUsed for this payer and nonce, and the
+  // transfer it authorizes immediately after it in the same receipt (EIP-3009 emits them in that order).
+  const authorized = own.findIndex(log => usesAuthorization(log, asset, binding));
+  if (authorized === -1) return open("evidence_mismatch");
+  if (own.filter(log => usesAuthorization(log, asset, binding)).length !== 1) return open("ambiguous_authorization_use");
+  const isQuotedTransfer = (log: ChainLog): boolean => log.topics[0] === TRANSFER_TOPIC
+    && lower(log.topics[1] ?? "") === pad32(binding.payer) && lower(log.topics[2] ?? "") === pad32(quote.payTo)
+    && lower(log.data) === amount;
+  const matchingTransfers = own.filter(isQuotedTransfer);
+  // No quoted transfer at all is a plain mismatch; more than one is genuine ambiguity.
+  if (matchingTransfers.length === 0) return open("evidence_mismatch");
+  if (matchingTransfers.length > 1) return open("ambiguous_authorization_use");
+  const after = own[authorized + 1];
+  if (!after || after !== matchingTransfers[0]) return open("evidence_mismatch");
   const canonical = await reader.canonicalBlockHash(receipt.blockNumber);
   if (canonical === null || lower(canonical) !== lower(receipt.blockHash)) return open("block_not_canonical");
   const head = await reader.latestBlock();

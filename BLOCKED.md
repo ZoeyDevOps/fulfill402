@@ -29,16 +29,19 @@ No supported runtime path can carry a chain reader unless one of those rules cha
   - A later periodic pass admits one mined afterwards.
   - The endpoint never appears in the process output.
 
-## Decision needed (one of)
-- **A. Authorize `RECONCILER_RPC_URL_FILE` as an opt-in, read-only setting of the simulated build** (the branch state). M1's rule then reads: no real endpoint for payments; an explicitly configured read-only reconciliation endpoint is allowed.
-- **B. Accept the endpoint only with `PAYMENTS_MODE=base-sepolia`.**
-  - This needs the real profile made available: the M7 funded-runtime gate, outside M3b.
-  - The wiring would be unreachable in this build.
-- **C. Leave the API without a reader until M7.**
-  - Remove the `RECONCILER_RPC_URL_FILE` lines from `main.ts` and the process test.
-  - D1 then keeps only the in-process proof.
+## Conductor decision — 2026-11-05: option A (authorized)
 
-**Recommendation: A.** It changes nothing by default, and it contacts the endpoint only for real payments, which this build cannot create. It is the entry point the review asked for.
+**`RECONCILER_RPC_URL_FILE` is an authorized, opt-in, read-only setting of the simulated build.**
+
+Reasoning: the M1 rule exists so a simulated lab cannot reach a settling endpoint. This variable names a
+*reader*, never a payer, and the API contacts it only while an open real-mode payment exists — which this
+build cannot create, because purchases are simulated only. Option B would make the wiring unreachable and
+move D1 to the M7 funded gate; option C would leave the reconciler unproven. A is the only option that keeps
+the rule's intent and makes the evidence path testable.
+
+The contract is aligned rather than merely overwritten (`packages/contracts/src/config.ts`): the four
+settling endpoints stay refused in simulated mode, the refusal message names the exception, and a test asserts
+both halves. Recorded as ADR-050.
 
 ## Resolved earlier (kept for the record)
 
