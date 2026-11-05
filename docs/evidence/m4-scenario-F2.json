@@ -1,0 +1,34 @@
+{
+  "schema": "fulfill402.scenario.v1",
+  "scenario": "F2",
+  "title": "Concurrent duplicate submission of one buyer intent and authorization",
+  "paymentMode": "simulated",
+  "outcome": "passed",
+  "generatedAt": "2026-11-05T22:15:00.797Z",
+  "ids": {
+    "runId": "8f8f8ae4-f7e1-4479-ac74-47a87c23ecd2",
+    "orderId": "f37c365c-0305-44f6-97ca-850101fd4daa",
+    "paymentId": "f2655177-b6f3-4928-ac82-78d54f5666a7"
+  },
+  "durationsMs": {
+    "purchaseToCompleted": 1562
+  },
+  "observed": {
+    "copyPaymentStates": [
+      "SETTLED",
+      "SETTLED"
+    ],
+    "unarmedClaimStatus": 409,
+    "secondClaimStatus": 409,
+    "resultStatus": 200,
+    "attempts": "1:SUCCEEDED"
+  },
+  "checks": {
+    "unarmed_claim_refused": true,
+    "two_copies_sent": true,
+    "same_order": true,
+    "one_payment_binding": true,
+    "one_published_report": true,
+    "claim_consumed_once": true
+  }
+}

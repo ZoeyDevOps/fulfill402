@@ -1,3 +1,5 @@
+> Resolved: the conductor chose option A (ADR-050, M3b, merged in `bbf379d`). Kept as the historical record; M4 has no blocker.
+
 # BLOCKED — conductor decision needed: an RPC endpoint in the simulated-only build (M3b review round 1, finding 1)
 
 Task: FULFILL402-M3b, branch `agent/fulfill402-m3b-1734`.

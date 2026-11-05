@@ -1,12 +1,12 @@
 # Fulfill402 — handoff
 
-## Current state — 5 November 2026
-- M0, M1, M2 and M3a are merged into `main` (`da10d7f`); see [M0](M0_STATUS.md), [M1](M1_STATUS.md), [M2](M2_STATUS.md).
-- **M3b** (settlement reconciler wired to bounded RPC chain reads, migration `0003_payment_reconciliation`, result reads, T11 process restart, T20 retained-data upgrade; D1–D3, D7, D8) is delivered on `agent/fulfill402-m3b-1734`, base `da10d7f`. Commands, results and open risks: [M3_STATUS.md](M3_STATUS.md). Decisions: ADR-047 to ADR-049 in [docs/M3_DECISIONS.md](docs/M3_DECISIONS.md). Captured output: [docs/evidence/m3b-integration-70b6ca8.md](docs/evidence/m3b-integration-70b6ca8.md) (review round 1).
-- Checks run on Node 24.19.0, below the required 24.22.0: typecheck, build and `test:integration` (90 on `70b6ca8`) exit 0. `pnpm test` exits 1, only from `doctor.test.ts`, whose Node-version check fails on this host (environment, not a pass). Not run: Compose/`lab:up`, Playwright, Node 24.22, funded Base Sepolia.
-- Review round 1 (Codex): the three blocking findings are fixed in `c8ca49a` and `70b6ca8`. Finding 1's API wiring (`RECONCILER_RPC_URL_FILE`) relaxes M1's simulated-mode endpoint rule and awaits the conductor's decision in [BLOCKED.md](BLOCKED.md).
-- Next task: that decision, then Codex re-review and owner integration. M4 is not started.
-- Suggested integration commit message: "Add wired settlement reconciliation, chain evidence, result reads and restart/upgrade proofs (M3b)".
+## Current state — 5 November 2026 (M4)
+- M0–M3 are merged into `main` (`bbf379d`). [BLOCKED.md](BLOCKED.md) is the resolved M3b record (ADR-050); M4 has no blocker.
+- **M4** (four deterministic scenario controls) is delivered on `agent/fulfill402-m4-2254`, base `bbf379d`, code revision `00f1bee`. Status, risks and commands: [M4_STATUS.md](M4_STATUS.md). Decisions: ADR-051 to ADR-055 in [docs/M4_DECISIONS.md](docs/M4_DECISIONS.md). Evidence: [docs/evidence/m4-scenarios.md](docs/evidence/m4-scenarios.md), the five `docs/evidence/m4-scenario-*.json` summaries and [docs/evidence/m4-integration-00f1bee.md](docs/evidence/m4-integration-00f1bee.md).
+- Paths: `packages/db/src/lab.ts`, `apps/api/src/lab.ts` (+ `app.ts`, `routes.ts`, `main.ts`), `apps/worker/src/{main,child}.ts`, `apps/buyer/src/{cli,main,purchase-client}.ts`, `packages/contracts/src/{config,events,constants}.ts`, `apps/api/test/integration/scenarios.test.ts`, `scripts/lab/scenarios.ts`, root `lab:scenarios` script. No migration (schema version 3).
+- Checks on Node 24.19.0 (below the required 24.22.0) with a disposable PostgreSQL 17: typecheck, build, `test:integration` (94) and `lab:scenarios` (4) exit 0. `pnpm test` exits 1, only from `doctor.test.ts`'s Node-version check (environment, not a pass). Not run: Compose/`lab:up`, Playwright, Node 24.22, Linux, funded Base Sepolia.
+- Next task: Codex review of M4, then owner integration. M5 is not started.
+- Suggested integration commit message: "Add the four deterministic scenario controls with persisted barriers, a fixed supervisor and headless F1-F4 evidence (M4)".
 
 ## Bootstrap record — 19 October 2026 (historical)
 - Bootstrap prepared for Claude Code cloud; **M0 is the next implementation assignment, not completed**.
