@@ -107,6 +107,9 @@ async function verifyReceipt(reader: ChainReader, request: EvidenceRequest, txHa
   if (!receipt) return open("receipt_not_found");
   if (lower(receipt.transactionHash) !== lower(txHash)) return open("evidence_mismatch");
   if (receipt.status !== "success") return open("receipt_reverted");
+  // Every log of a receipt belongs to that transaction and block; an answer that says otherwise is not evidence.
+  if (receipt.logs.some(log => lower(log.transactionHash) !== lower(receipt.transactionHash) || log.blockNumber !== receipt.blockNumber
+    || lower(log.blockHash) !== lower(receipt.blockHash))) return open("receipt_inconsistent");
   const asset = lower(quote.asset);
   const own = receipt.logs.filter(log => lower(log.address) === asset && !log.removed && lower(log.blockHash) === lower(receipt.blockHash));
   const used = own.filter(log => usesAuthorization(log, asset, binding));

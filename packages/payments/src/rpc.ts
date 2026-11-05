@@ -20,6 +20,19 @@ export interface RpcReaderOptions {
 
 export const DEFAULT_RPC_LIMITS = { timeoutMs: 5000, attempts: 3, backoffMs: 250, maxBackoffMs: 2000 } as const;
 
+/** Validates a private RPC endpoint read from a secret file. The error names the variable, never the value. */
+export function parseRpcEndpoint(raw: string, variable: string): string {
+  const value = raw.trim();
+  let url: URL | undefined;
+  try {
+    url = new URL(value);
+  } catch {
+    url = undefined;
+  }
+  if (!url || (url.protocol !== "https:" && url.protocol !== "http:")) throw new SafeError("invalid_config", `the ${variable} configuration is invalid`);
+  return value;
+}
+
 const QUANTITY = /^0x[0-9a-fA-F]{1,64}$/;
 const HASH = /^0x[0-9a-fA-F]{64}$/;
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;

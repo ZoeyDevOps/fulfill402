@@ -69,6 +69,8 @@ export class Reconciler {
       } catch (error) {
         this.#onError(error);
         outcome = "reconcile_failed";
+        // A failed examination is rescheduled like any other outcome; otherwise it keeps its place at the head of every pass.
+        await this.#record(due.payment_id, outcome, {}).catch((recordError: unknown) => this.#onError(recordError));
       }
       outcomes.push({ paymentId: due.payment_id, orderId: due.order_id, outcome });
     }
@@ -109,19 +111,21 @@ export class Reconciler {
     } catch (error) {
       // payments_credited_transaction: this transfer already funds another order; it can never fund this one too.
       if (sqlState(error) === "23505") return this.#schedule(row, "transaction_already_credited", progress);
-      throw error;
+      // Any other admission failure keeps the evidence already found and backs the payment off like an open outcome.
+      this.#onError(error);
+      return this.#schedule(row, "admission_failed", progress);
     }
-    await this.#record(row, "admitted", progress);
+    await this.#record(row.payment_id, "admitted", progress);
     return "admitted";
   }
 
   async #schedule(row: OrderRow, code: string, progress: Progress): Promise<string> {
-    await this.#record(row, code, progress);
+    await this.#record(row.payment_id, code, progress);
     return code;
   }
 
   /** One short statement: the schedule moves back, the cursor only forward, a found candidate is kept. */
-  async #record(row: OrderRow, code: string, progress: Progress): Promise<void> {
+  async #record(paymentId: string | null, code: string, progress: Progress): Promise<void> {
     await this.#service.pool.query(
       `INSERT INTO app.payment_reconciliation AS r (payment_id, checks, next_check_at, last_outcome, scan_cursor, candidate_tx_hash)
        VALUES ($1, 1, clock_timestamp() + make_interval(secs => $2::float8 / 1000), $4, $5, $6)
@@ -132,7 +136,7 @@ export class Reconciler {
          scan_cursor = GREATEST(r.scan_cursor, EXCLUDED.scan_cursor),
          candidate_tx_hash = COALESCE(r.candidate_tx_hash, EXCLUDED.candidate_tx_hash),
          updated_at = clock_timestamp()`,
-      [row.payment_id, this.#backoff.baseMs, this.#backoff.maxMs, code,
+      [paymentId, this.#backoff.baseMs, this.#backoff.maxMs, code,
         progress.resumeFrom === undefined ? null : progress.resumeFrom.toString(), progress.candidateTxHash ?? null],
     );
   }

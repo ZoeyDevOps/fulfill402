@@ -2,7 +2,7 @@ import { once } from "node:events";
 import type { Server } from "node:http";
 import { SafeError } from "@fulfill402/contracts";
 import { createPool, waitForSchemaCompatibility } from "@fulfill402/db";
-import { createSimulatedAdapter } from "@fulfill402/payments";
+import { createRpcChainReader, createSimulatedAdapter, parseRpcEndpoint } from "@fulfill402/payments";
 import {
   createLogger,
   DEFAULT_WEB_DIST_DIR,
@@ -35,6 +35,13 @@ await runService(logger, async () => {
   const publicOrigin = required("API_PUBLIC_ORIGIN");
   const buyerToken = readSecretFile(required("BUYER_API_TOKEN_FILE"), "BUYER_API_TOKEN_FILE");
   const operatorBootstrapCode = readSecretFile(required("OPERATOR_BOOTSTRAP_CODE_FILE"), "OPERATOR_BOOTSTRAP_CODE_FILE");
+  // Read-only chain evidence for real payments (ADR-047): an optional private endpoint, read from a
+  // secret file and never logged. Unset (the lab default), a real payment stays open as
+  // `chain_reader_unavailable`; simulated payments never use it.
+  const rpcFile = process.env["RECONCILER_RPC_URL_FILE"];
+  const chain = rpcFile
+    ? createRpcChainReader({ url: parseRpcEndpoint(readSecretFile(rpcFile, "RECONCILER_RPC_URL_FILE"), "RECONCILER_RPC_URL_FILE") })
+    : undefined;
   const webDistDir = config.webDistDir ?? DEFAULT_WEB_DIST_DIR;
   assertUiAssets(webDistDir);
   loadDatasetFixture(config.fixtureDir);
@@ -48,11 +55,11 @@ await runService(logger, async () => {
   const adapter = createSimulatedAdapter(pool);
   const app = createApp({ health: createHealthProbe(pool, schema, config.paymentMode), webDistDir, logger,
     purchase: { pool, publicOrigin, auth, adapter } });
-  // Startup and periodic settlement reconciliation (ADR-047). This build runs the simulated profile
-  // only, which refuses any RPC endpoint, so no chain reader is configured here: a real payment in
-  // the database would stay open as `chain_reader_unavailable`, never be treated as unpaid.
+  // Startup and periodic settlement reconciliation (ADR-047): the simulator journal for simulated
+  // payments, the configured chain reader (if any) for real ones.
   const reconciler = new Reconciler({
     service: new PurchaseService({ pool, adapter, publicOrigin }),
+    ...(chain ? { chain } : {}),
     onError: error => logger.warn({ event: "reconcile_failed", reason: error instanceof SafeError ? error.code : "internal" }, "settlement reconciliation pass failed"),
   });
   const server = app.listen(config.port, config.host);
@@ -71,6 +78,7 @@ await runService(logger, async () => {
       paymentMode: config.paymentMode,
       schemaVersion: schema.schemaVersion,
       purchases: "simulated_admission",
+      chainReconciliation: chain ? "configured" : "not_configured",
     },
     "API ready: simulated paid admission, settlement reconciliation and result reads",
   );

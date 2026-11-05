@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { DATASET_SHA256, type OrderInput } from "@fulfill402/contracts";
 import {
@@ -14,6 +15,7 @@ import {
   createSimulatedAuthorization, hashOrderInput, TRANSFER_TOPIC, type EvidenceLimits,
 } from "@fulfill402/payments";
 import { loadDatasetFixture } from "@fulfill402/runtime";
+import { secretFiles, startService } from "@fulfill402/runtime/testing";
 import { startConsumer } from "../../../worker/src/consumer.ts";
 import { dispatchOutbox } from "../../../worker/src/dispatcher.ts";
 import { LOCAL_BUYER_ID } from "../../src/auth.ts";
@@ -195,7 +197,7 @@ describe("M3b settlement reconciliation over bounded RPC reads", () => {
 
     reconciler.start();
     stops.push(() => reconciler.stop());
-    await waitFor(async () => (await stateOf(pool, early.orderId)).payment === "SETTLED", "the startup pass to admit the payment");
+    await waitFor(async () => (await stateOf(pool, early.orderId)).outcome === "admitted", "the startup pass to admit the payment");
     const admitted = await stateOf(pool, early.orderId);
     expect(admitted).toMatchObject({ order: "QUEUED", payment: "SETTLED", tx_hash: txHash(early.orderId), receipt_block_hash: blockHash(103n),
       confirmed: true, outbox: 1, attempts: 0, outcome: "admitted" });
@@ -310,6 +312,51 @@ describe("M3b settlement reconciliation over bounded RPC reads", () => {
     expect(schedule.rows.every(row => row.checks === 1 && row.due_later && row.last_outcome === "settlement_not_observed")).toBe(true);
     for (const orderId of stuck) expect(await stateOf(pool, orderId)).toMatchObject({ order: "PAYMENT_UNRESOLVED", outbox: 0, attempts: 0 });
   });
+
+  it("D3: twenty payments whose admission keeps failing are backed off and cannot starve a recoverable one", async () => {
+    const { pool } = await database();
+    const run = await createRun(pool, { paymentMode: "simulated", fixtureHash: DATASET_SHA256 });
+    const input = inputFor(run.runId);
+    const hooks: PurchaseHooks = {};
+    const failing = new Set<string>();
+    // Real Postgres throughout; only the admission of the chosen orders fails, every time it is tried.
+    class FailingAdmission extends PurchaseService {
+      override async admit(...args: Parameters<PurchaseService["admit"]>): Promise<void> {
+        if (failing.has(args[0].id)) throw new Error("the admission transaction failed for this order");
+        return super.admit(...args);
+      }
+    }
+    const service = new FailingAdmission({ pool, adapter: createSimulatedAdapter(pool), publicOrigin: ORIGIN, hooks });
+    const lostAdmission = async (key: string): Promise<string> => {
+      const order = (await service.create(input, key)).body;
+      hooks.beforeAdmissionCommit = () => { throw new Error("the admission write failed after settlement"); };
+      try {
+        await service.purchase(order.orderId, input, createSimulatedAuthorization(order.quote));
+      } finally {
+        delete hooks.beforeAdmissionCommit;
+      }
+      return order.orderId;
+    };
+    const stuck: string[] = [];
+    for (let i = 0; i < 20; i += 1) stuck.push(await lostAdmission(`d3-failing-admission-${String(i).padStart(4, "0")}`));
+    const recoverable = await lostAdmission("d3-recoverable-admission-0001");
+    stuck.forEach(orderId => failing.add(orderId));
+    expect((await pool.query("SELECT 1 FROM app.simulated_settlements")).rowCount).toBe(21);
+
+    const errors: unknown[] = [];
+    const reconciler = new Reconciler({ service, batch: 20, backoff: { baseMs: 60_000, maxMs: 60_000 }, onError: error => errors.push(error) });
+    const first = await reconciler.pass();
+    expect(first.map(item => item.orderId)).toEqual(stuck);
+    const second = await reconciler.pass();
+    expect(second.map(item => [item.orderId, item.outcome])).toEqual([[recoverable, "admitted"]]);
+    expect(new Set(first.map(item => item.outcome))).toEqual(new Set(["admission_failed"]));
+    expect(errors).toHaveLength(20);
+    expect(await reconciler.pass()).toEqual([]);
+    expect(await stateOf(pool, recoverable)).toMatchObject({ order: "QUEUED", payment: "SETTLED", outbox: 1 });
+    for (const orderId of stuck) {
+      expect(await stateOf(pool, orderId)).toMatchObject({ order: "PAYMENT_UNRESOLVED", payment: "UNRESOLVED", outbox: 0, outcome: "admission_failed", checks: 1 });
+    }
+  });
 });
 
 describe("T20/D8: upgrading a populated M2 database", () => {
@@ -398,4 +445,51 @@ describe("T20/D8: upgrading a populated M2 database", () => {
     expect(after.events.slice(0, trace.events.length)).toEqual(trace.events);
     expect(after.events[trace.events.length]!.seq).toBe(trace.events.at(-1)!.seq + 1);
   }, 60_000);
+});
+
+describe("D1: the API process reconciles through its configured chain reader", () => {
+  const API_MAIN = fileURLToPath(new URL("../../src/main.ts", import.meta.url));
+
+  it("admits a lost-hash payment in the process's startup pass and a later one in a periodic pass, and never prints the endpoint", async () => {
+    const { db, pool } = await database();
+    const run = await createRun(pool, { paymentMode: "base-sepolia", fixtureHash: DATASET_SHA256 });
+    const { chain, url } = await startChain(108n);
+    const early = await realPayment(pool, run.runId, 100n);
+    const late = await realPayment(pool, run.runId, 100n);
+    chain.uses.push(early.use(103n));
+    const probe = createServer();
+    probe.listen(0, "127.0.0.1");
+    await once(probe, "listening");
+    const port = (probe.address() as { port: number }).port;
+    await new Promise<void>(resolve => probe.close(() => resolve()));
+    const secrets = secretFiles({ runtime: db.runtime.password, buyer_token: `f402_buyer_${"3a".repeat(32)}`, operator_code: "4b".repeat(16), rpc_url: url });
+    const api = startService(API_MAIN, {
+      DB_HOST: db.runtime.host, DB_PORT: String(db.runtime.port), DB_NAME: db.database, DB_USER: db.runtime.user, DB_PASSWORD_FILE: secrets.path("runtime"),
+      API_HOST: "127.0.0.1", API_PORT: String(port), API_PUBLIC_ORIGIN: `http://127.0.0.1:${port}`,
+      BUYER_API_TOKEN_FILE: secrets.path("buyer_token"), OPERATOR_BOOTSTRAP_CODE_FILE: secrets.path("operator_code"),
+      RECONCILER_RPC_URL_FILE: secrets.path("rpc_url"), LOG_LEVEL: "info",
+    });
+    stops.push(async () => {
+      if (api.child.exitCode === null && api.child.signalCode === null) await api.stop("SIGKILL");
+      secrets.remove();
+    });
+    expect(await api.waitForEvent("api_ready", 30_000)).toMatchObject({ paymentMode: "simulated", chainReconciliation: "configured" });
+
+    // The first pass of the new process admits the payment whose transfer is already confirmed: one check, then admitted.
+    // The schedule row is written right after the admission commits; wait for both.
+    await waitFor(async () => (await stateOf(pool, early.orderId)).outcome === "admitted", "the API process's startup pass", 20_000);
+    expect(await stateOf(pool, early.orderId)).toMatchObject({ order: "QUEUED", tx_hash: txHash(early.orderId), receipt_block_hash: blockHash(103n),
+      outbox: 1, outcome: "admitted", checks: 1 });
+    expect((await stateOf(pool, late.orderId)).payment).toBe("UNRESOLVED");
+
+    // A transfer mined after the startup pass is found only by a later periodic pass of the same process.
+    chain.uses.push(late.use(109n));
+    chain.head = 112n;
+    await waitFor(async () => (await stateOf(pool, late.orderId)).outcome === "admitted", "a periodic pass of the API process", 40_000);
+    const later = await stateOf(pool, late.orderId);
+    expect(later).toMatchObject({ order: "QUEUED", tx_hash: txHash(late.orderId), receipt_block_hash: blockHash(109n), outbox: 1, outcome: "admitted" });
+    expect(later.checks).toBeGreaterThan(1);
+    expect(logRanges(chain).every(([from, to]) => from! >= 100 && to! - from! + 1 <= 2000)).toBe(true);
+    expect(api.output()).not.toContain(url);
+  }, 90_000);
 });
