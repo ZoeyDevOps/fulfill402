@@ -2,9 +2,10 @@
 
 ## Current state — 5 November 2026
 - M0, M1, M2 and M3a are merged into `main` (`da10d7f`); see [M0](M0_STATUS.md), [M1](M1_STATUS.md), [M2](M2_STATUS.md).
-- **M3b** (settlement reconciler wired to bounded RPC chain reads, migration `0003_payment_reconciliation`, result reads, T11 process restart, T20 retained-data upgrade; D1–D3, D7, D8) is delivered on `agent/fulfill402-m3b-1734`, base `da10d7f`. Commands, results and open risks: [M3_STATUS.md](M3_STATUS.md). Decisions: ADR-047 to ADR-049 in [docs/M3_DECISIONS.md](docs/M3_DECISIONS.md). Captured output: [docs/evidence/m3b-integration.md](docs/evidence/m3b-integration.md).
-- Checks run on Node 24.19.0, below the required 24.22.0: typecheck, build and `test:integration` (88) exit 0. `pnpm test` exits 1, only from `doctor.test.ts`, whose Node-version check fails on this host (environment, not a pass). Not run: Compose/`lab:up`, Playwright, Node 24.22, funded Base Sepolia.
-- Next task: Codex adversarial review of M3b; then owner integration. M4 is not started.
+- **M3b** (settlement reconciler wired to bounded RPC chain reads, migration `0003_payment_reconciliation`, result reads, T11 process restart, T20 retained-data upgrade; D1–D3, D7, D8) is delivered on `agent/fulfill402-m3b-1734`, base `da10d7f`. Commands, results and open risks: [M3_STATUS.md](M3_STATUS.md). Decisions: ADR-047 to ADR-049 in [docs/M3_DECISIONS.md](docs/M3_DECISIONS.md). Captured output: [docs/evidence/m3b-integration-70b6ca8.md](docs/evidence/m3b-integration-70b6ca8.md) (review round 1).
+- Checks run on Node 24.19.0, below the required 24.22.0: typecheck, build and `test:integration` (90 on `70b6ca8`) exit 0. `pnpm test` exits 1, only from `doctor.test.ts`, whose Node-version check fails on this host (environment, not a pass). Not run: Compose/`lab:up`, Playwright, Node 24.22, funded Base Sepolia.
+- Review round 1 (Codex): the three blocking findings are fixed in `c8ca49a` and `70b6ca8`. Finding 1's API wiring (`RECONCILER_RPC_URL_FILE`) relaxes M1's simulated-mode endpoint rule and awaits the conductor's decision in [BLOCKED.md](BLOCKED.md).
+- Next task: that decision, then Codex re-review and owner integration. M4 is not started.
 - Suggested integration commit message: "Add wired settlement reconciliation, chain evidence, result reads and restart/upgrade proofs (M3b)".
 
 ## Bootstrap record — 19 October 2026 (historical)

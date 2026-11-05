@@ -72,6 +72,7 @@ Services read environment variables; secrets come only from files named by `*_FI
 | --- | --- | --- |
 | `PAYMENTS_MODE` | all services | `simulated` (default). `base-sepolia` is refused until M2; any other value, including mainnet names, is refused |
 | `BASE_SEPOLIA_RPC_URL`, `TESTNET_FACILITATOR_URL`, `FACILITATOR_URL`, `X402_FACILITATOR_URL` | all services | Refused in simulated mode |
+| `RECONCILER_RPC_URL_FILE` | api | Optional (M3b): a secret file with an http(s) JSON-RPC endpoint for read-only reconciliation of real payments; never logged; unset in the lab. Authorization pending in BLOCKED.md |
 | `LOG_LEVEL` | all services | `fatal`, `error`, `warn`, `info` (default) or `debug` |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD_FILE` | api, worker | Runtime-role connection |
 | `DB_ADMIN_USER`, `DB_ADMIN_PASSWORD_FILE`, `DB_MIGRATOR_USER`, `DB_MIGRATOR_PASSWORD_FILE`, `DB_RUNTIME_USER`, `DB_RUNTIME_PASSWORD_FILE` | migration step | Three distinct roles on the same database |
