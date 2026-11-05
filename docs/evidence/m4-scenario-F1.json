@@ -4,14 +4,14 @@
   "title": "Response dropped after committed admission",
   "paymentMode": "simulated",
   "outcome": "passed",
-  "generatedAt": "2026-11-05T22:14:58.163Z",
+  "generatedAt": "2026-11-05T22:36:28.487Z",
   "ids": {
-    "runId": "c0d9a5da-b0f9-42bc-84bc-fd5fc53a49e6",
-    "orderId": "d3847c75-2b90-4e60-8f33-2de10a740827",
-    "paymentId": "196ea029-a724-47ff-9f01-208551a3038f"
+    "runId": "e78fd55b-cce9-45e3-9da4-595e40de8bda",
+    "orderId": "17e54d1a-877b-4aec-bc3d-903ce767f3c8",
+    "paymentId": "b8bc5dac-bca1-415c-94bd-259bca300e68"
   },
   "durationsMs": {
-    "purchaseToCompleted": 954
+    "purchaseToCompleted": 1487
   },
   "observed": {
     "orderStateAtBarrier": "QUEUED",

@@ -4,24 +4,24 @@
   "title": "Full API and worker restart with retained volumes",
   "paymentMode": "simulated",
   "outcome": "passed",
-  "generatedAt": "2026-11-05T22:15:32.615Z",
+  "generatedAt": "2026-11-05T22:37:02.386Z",
   "ids": {
-    "runId": "eee21e10-388f-40e7-b9fd-215f920d7409",
-    "orderId": "b2c9d02d-bd5d-446f-8ae5-5e0efa2726e2",
-    "paymentId": "92434a8e-3820-4143-84ff-76f198f2f26d"
+    "runId": "552ac5ec-3eca-4c33-9d41-5d000413b6ec",
+    "orderId": "fc8ff13b-62a8-45ca-9137-3911a2bc1dc0",
+    "paymentId": "2ddd62ac-0c36-462e-8319-6bddb2bf7967"
   },
   "durationsMs": {
     "killToPublished": 12041,
     "recoveryBound": 56000
   },
   "observed": {
-    "killedChildPid": 64236,
+    "killedChildPid": 33184,
     "exitCode": null,
     "exitSignal": "SIGKILL",
-    "firstApiPid": 28236,
-    "secondApiPid": 40964,
-    "firstWorkerPid": 44976,
-    "secondWorkerPid": 39904,
+    "firstApiPid": 46524,
+    "secondApiPid": 22572,
+    "firstWorkerPid": 35024,
+    "secondWorkerPid": 28976,
     "publishedGeneration": 2,
     "attempts": "1:ABANDONED,2:SUCCEEDED"
   },

@@ -4,15 +4,15 @@
   "title": "Worker child killed at worker_after_claim",
   "paymentMode": "simulated",
   "outcome": "passed",
-  "generatedAt": "2026-11-05T22:15:02.947Z",
+  "generatedAt": "2026-11-05T22:36:32.716Z",
   "ids": {
-    "runId": "28609262-3b0e-47b2-8570-303b79af181f",
-    "orderId": "488d8d17-93d2-434a-b4e5-5024b642fcdb",
-    "paymentId": "35968b86-26c9-4fb6-95d1-1add19295984"
+    "runId": "eba2762a-8d8e-4460-9362-ec2e16f77142",
+    "orderId": "0b3e423c-6036-4554-bf1f-fb171b507a18",
+    "paymentId": "dd4410a3-c399-4f3c-9ab2-0fd3b7605c70"
   },
   "durationsMs": {},
   "observed": {
-    "childPid": 41168,
+    "childPid": 38316,
     "childSequence": 1,
     "generation": 1,
     "exitCode": null,
