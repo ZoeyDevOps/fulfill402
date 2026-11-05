@@ -35,7 +35,9 @@ Windows 11, Node **24.19.0** (the repository requires 24.22.0), pnpm 12.14.0, Po
 Updated existing assertions (no test removed or loosened): schema version 1 → 2 and the migration list/history/applied counts (migration and CLI suites now cover both files; the "ahead of code"/"broken"/"gap" fixtures moved to versions 3–4), milestone `M3a`, `execution: "durable"` and the new notice text.
 
 ## Open risks (probe these)
-- **Migration 0002 awaits a conductor decision** ([BLOCKED.md](BLOCKED.md)): authorize it in M3a (recommended) or make D4 depend on M3b.
+- **Migration 0002 — authorized (conductor, 2026-11-05).** The transition is M3a work; the retained-data
+  upgrade proof stays M3b's (D8/T20). See [BLOCKED.md](BLOCKED.md) and the independent harness in
+  [docs/evidence/m3a-integration-4073b3a.md](docs/evidence/m3a-integration-4073b3a.md).
 - **Why D6 first failed (resolved).** Its first three runs timed out with the job `completed`, the order `QUEUED` and no attempt. The cause was the consumer defect above: the test child passed no observer, so nothing executed. I then added an observer to the child for diagnosis, which hid the defect, and called it unexplained. The production child always passed one. Fixed, with a regression test.
 - The upgrade of retained 0001 data through `0002` is not proven here (M3b, D8/T20); the existing migration suites pass.
 - A `failed` job whose order a pending duplicate notification could still have completed is failed anyway (ADR-045). A `missing` job (purged by pg-boss retention) leaves the order as it is.

@@ -31,3 +31,19 @@ The error is SQLSTATE `F4003`, raised by `app.raise_transition` from `app.guard_
 - **C. Considered and not recommended:** failing the order inside 0001's rules through a synthetic claim (QUEUED → RUNNING → FAILED in one transaction). It records an attempt that no delivery made, and generation 1 is never a real claim.
 
 **Recommendation: A.** The change is one transition and touches no data, and the D4 test proves it against a real pg-boss job. Until the decision is made, the branch keeps `0002` so that D4 and its tests stay green. Nothing else in M3a depends on it.
+
+## Conductor decision — 2026-11-05
+
+**Authorized. Keep `packages/db/migrations/0002_pre_claim_failure.sql` in M3a.**
+
+The conflict was in the assignment, not in the implementation: D4 cannot be closed without that transition,
+and the same brief reserved "migration work" for M3b. Resolved as follows:
+
+1. The one-line transition (`QUEUED -> FAILED`, no other rule or row changed) is M3a work and stays.
+2. The retained-data upgrade proof (D8/T20) remains M3b's, as ADR-045 already says.
+3. No further migration is added in M3a. The reconciler's `payment_reconciliation` table stays on the
+   unmerged pass-2 branch until M3b assigns it.
+4. Independent evidence for review round 2 finding 2 is in
+   `docs/evidence/m3a-integration-4073b3a.md` (81 integration tests passing at revision `4073b3a`).
+
+This file records a resolved decision; it is not an open blocker.
