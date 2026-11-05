@@ -87,7 +87,7 @@ describe("schema setup against PostgreSQL 17", () => {
     const db = await freshDatabase(false);
     const first = await setupDatabase({ admin: db.admin, migrator: db.migrator, runtime: db.runtime });
     expect(first.serverVersion).toMatch(/^17\./);
-    expect(first.applied).toEqual([1]);
+    expect(first.applied).toEqual([1, 2]);
     expect(first.alreadyApplied).toBe(0);
     expect(first.createdRoles).toEqual([db.migrator.user, db.runtime.user]);
     const before = await history(db.migrator);
@@ -95,12 +95,12 @@ describe("schema setup against PostgreSQL 17", () => {
 
     const second = await setupDatabase({ admin: db.admin, migrator: db.migrator, runtime: db.runtime });
     expect(second.applied).toEqual([]);
-    expect(second.alreadyApplied).toBe(1);
+    expect(second.alreadyApplied).toBe(2);
     expect(second.createdRoles).toEqual([]);
     expect(await history(db.migrator)).toEqual(before);
 
     const status = await compat(db);
-    expect(status).toMatchObject({ schemaVersion: 1, queue: "compatible" });
+    expect(status).toMatchObject({ schemaVersion: 2, queue: "compatible" });
     evidence.record("fresh_and_repeat", {
       serverMajor: Number(first.serverVersion.split(".")[0]),
       firstApplied: first.applied,
@@ -140,10 +140,10 @@ describe("schema setup against PostgreSQL 17", () => {
     }
     release.open();
     const [a, b] = await Promise.all([first, second]);
-    expect(a.applied).toEqual([1]);
+    expect(a.applied).toEqual([1, 2]);
     expect(b.applied).toEqual([]);
-    expect(b.alreadyApplied).toBe(1);
-    expect((await history(db.migrator)).map(row => row.version)).toEqual([1]);
+    expect(b.alreadyApplied).toBe(2);
+    expect((await history(db.migrator)).map(row => row.version)).toEqual([1, 2]);
     evidence.record("concurrent_migrators", { secondObservedWaiting: true, firstApplied: a.applied, secondApplied: b.applied, historyRows: 1 });
   });
 
@@ -157,25 +157,25 @@ describe("schema setup against PostgreSQL 17", () => {
     expect(await codeOf(compat(db, loadMigrations(altered)))).toBe("schema_checksum_mismatch");
 
     const ahead = migrationsCopy();
-    writeFileSync(join(ahead, "0002_later.sql"), "CREATE TABLE app.later_feature (id integer PRIMARY KEY);\n");
+    writeFileSync(join(ahead, "0003_later.sql"), "CREATE TABLE app.later_feature (id integer PRIMARY KEY);\n");
     expect(await codeOf(compat(db, loadMigrations(ahead)))).toBe("schema_not_migrated");
     // Upgrade path: the pending migration applies, and then a build without it is behind the database.
-    expect((await runMigrations(db.migrator, { migrations: loadMigrations(ahead) })).applied).toEqual([2]);
+    expect((await runMigrations(db.migrator, { migrations: loadMigrations(ahead) })).applied).toEqual([3]);
     expect(await codeOf(compat(db))).toBe("schema_ahead_of_code");
     evidence.record("incompatible_schema", {
       alteredMigration: "schema_checksum_mismatch",
       pendingMigration: "schema_not_migrated",
       databaseAheadOfCode: "schema_ahead_of_code",
-      upgradeApplied: [2],
+      upgradeApplied: [3],
     });
   });
 
   it("rolls back a failing migration with its history row", async () => {
     const db = await freshDatabase();
     const broken = migrationsCopy();
-    writeFileSync(join(broken, "0002_broken.sql"), "CREATE TABLE app.half_done (id integer);\nSELECT * FROM app.does_not_exist;\n");
+    writeFileSync(join(broken, "0003_broken.sql"), "CREATE TABLE app.half_done (id integer);\nSELECT * FROM app.does_not_exist;\n");
     expect(await codeOf(runMigrations(db.migrator, { migrations: loadMigrations(broken) }))).toBe("migration_files_invalid");
-    expect((await history(db.migrator)).map(row => row.version)).toEqual([1]);
+    expect((await history(db.migrator)).map(row => row.version)).toEqual([1, 2]);
     const client = await connectClient(db.migrator, "test-check");
     try {
       const { rows } = await client.query<{ exists: boolean }>("SELECT to_regclass('app.half_done') IS NOT NULL AS exists");
@@ -187,7 +187,7 @@ describe("schema setup against PostgreSQL 17", () => {
 
   it("rejects malformed migration sets before touching the database", () => {
     const gap = migrationsCopy();
-    writeFileSync(join(gap, "0003_gap.sql"), "SELECT 1;\n");
+    writeFileSync(join(gap, "0004_gap.sql"), "SELECT 1;\n");
     expect(() => loadMigrations(gap)).toThrow(SafeError);
     const badName = migrationsCopy();
     writeFileSync(join(badName, "2_Bad.sql"), "SELECT 1;\n");
@@ -224,7 +224,7 @@ describe("schema setup against PostgreSQL 17", () => {
     await migrator.query(
       "ALTER TABLE app.results ADD CONSTRAINT results_hash_matches_bytes CHECK (sha256 = encode(sha256(convert_to(canonical_json_text, 'UTF8')), 'hex'))",
     );
-    expect((await compat(db)).schemaVersion).toBe(1);
+    expect((await compat(db)).schemaVersion).toBe(2);
 
     // Privileges beyond the policy, and membership in another role, are refused; a missing grant too.
     await migrator.query(`GRANT TRUNCATE ON app.events TO ${db.runtime.user}`);

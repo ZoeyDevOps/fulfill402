@@ -2,7 +2,7 @@
   "name": "@fulfill402/worker",
   "version": "0.0.0",
   "private": true,
-  "description": "Worker host. In M1 it checks the schema and supervises one fixed, idle child; execution arrives in M3.",
+  "description": "Worker host. Dispatches the admission outbox to the queue and supervises one fixed child that executes fenced report jobs.",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -13,6 +13,7 @@
   "dependencies": {
     "@fulfill402/contracts": "workspace:*",
     "@fulfill402/db": "workspace:*",
+    "@fulfill402/report": "workspace:*",
     "@fulfill402/runtime": "workspace:*"
   },
   "devDependencies": {

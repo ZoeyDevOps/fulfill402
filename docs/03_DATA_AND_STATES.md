@@ -42,6 +42,7 @@ stateDiagram-v2
     QUEUED --> RUNNING: worker generation claimed
     RUNNING --> RETRYING: retryable attempt failure
     RETRYING --> RUNNING: next attempt claimed
+    QUEUED --> FAILED: queue job exhausted before any claim committed
     RUNNING --> COMPLETED: fenced result committed
     RUNNING --> FAILED: attempts exhausted
     RETRYING --> FAILED: attempts exhausted
@@ -49,7 +50,7 @@ stateDiagram-v2
 
 A dead worker may leave RUNNING until queue recovery or startup reconciliation determines the attempt expired. Do not invent an immediate WORKER_FAILED event when the process cannot report its own death; the supervisor can report PROCESS_EXITED and the queue can later establish a retry.
 
-QUEUED implies payment is confirmed according to the configured profile. FAILED describes execution; it does not reverse a settled payment. COMPLETED and the result are terminal and immutable.
+QUEUED implies payment is confirmed according to the configured profile. A QUEUED order fails only when its own queue notification ended failed before any delivery committed a claim (M3a, ADR-045); it stays at generation 0. FAILED describes execution; it does not reverse a settled payment. COMPLETED and the result are terminal and immutable.
 
 ## Payment state
 

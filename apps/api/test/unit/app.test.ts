@@ -17,12 +17,12 @@ writeFileSync(join(dist, ".env"), "SECRET=1");
 const body: HealthResponse = {
   service: "fulfill402-api",
   status: "ready",
-  milestone: "M2",
+  milestone: "M3a",
   paymentMode: "simulated",
   paymentsLabel: "SIMULATED PAYMENTS",
   capabilities: { purchases: "not_implemented", execution: "not_implemented" },
   database: "ok",
-  schema: { compatible: true, version: 1, queue: "compatible" },
+  schema: { compatible: true, version: 2, queue: "compatible" },
   checkedAt: new Date().toISOString(),
 };
 

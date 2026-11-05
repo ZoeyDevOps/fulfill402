@@ -15,7 +15,7 @@ export const healthResponseSchema = z
     capabilities: z
       .object({
         purchases: z.enum(["not_implemented", "simulated_admission"]),
-        execution: z.literal("not_implemented"),
+        execution: z.enum(["not_implemented", "durable"]),
       })
       .strict(),
     database: z.enum(["ok", "unreachable"]),
@@ -37,4 +37,4 @@ export const M1_CAPABILITY_NOTICE =
   "Purchases are not implemented in M1: no order, payment authorization, settlement or job can be created yet.";
 
 export const CAPABILITY_NOTICE =
-  "M2 supports simulated paid admission. Report execution and funded payments remain unavailable.";
+  "M3a supports simulated paid admission and durable report execution in the worker. Result retrieval, settlement reconciliation and funded payments remain unavailable.";

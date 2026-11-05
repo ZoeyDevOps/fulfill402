@@ -76,11 +76,11 @@ describe("worker host", () => {
     const statusFile = join(scratch, "a", "status.json");
     const worker = start(env(db, statusFile));
     const ready = await worker.waitForEvent("worker_ready");
-    expect(ready).toMatchObject({ schemaVersion: 1, execution: "not_implemented" });
+    expect(ready).toMatchObject({ schemaVersion: 2, execution: "durable" });
     const childPid = ready["childPid"] as number;
     expect(alive(childPid)).toBe(true);
     expect(childPid).not.toBe(worker.child.pid);
-    expect(readStatus(statusFile)).toMatchObject({ state: "idle", childState: "ready", childPid, execution: "not_implemented" });
+    expect(readStatus(statusFile)).toMatchObject({ state: "idle", childState: "ready", childPid, execution: "durable" });
     expect(healthcheck(statusFile)).toBe(0);
     expect(worker.output()).not.toContain(db.runtime.password);
 
