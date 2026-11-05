@@ -13,7 +13,7 @@ function handle(work: RequestHandler): RequestHandler {
     catch (error) {
       if (!(error instanceof SafeError)) { next(error); return; }
       const status = ({ not_found: 404, run_not_found: 404, unauthorized: 401, active_run_exists: 409,
-        idempotency_conflict: 409, authorization_bound_elsewhere: 409, quote_expired: 410,
+        idempotency_conflict: 409, authorization_bound_elsewhere: 409, execution_failed: 409, quote_expired: 410,
         invalid_request: 400, payment_policy_rejected: 400, unsupported_profile: 400 } as Record<string, number>)[error.code];
       if (!status) { next(error); return; }
       res.status(status).json({ error: error.code });
@@ -107,8 +107,16 @@ export function createPurchaseRouter(options: PurchaseSurface): express.Router {
     const id = req.params["id"];
     if (typeof id !== "string") throw new SafeError("not_found", "the order does not exist");
     const principal = res.locals["principal"] as Principal;
-    await service.load(id, principal.role === "operator");
-    res.status(202).json({ error: "result_not_ready", execution: "not_implemented" });
+    const result = await service.result(id, principal.role === "operator");
+    if ("pending" in result) {
+      res.status(202).json({ error: "result_not_ready", orderId: result.pending.orderId,
+        paymentState: result.pending.paymentState, executionState: result.pending.executionState });
+      return;
+    }
+    // The exact stored canonical bytes; the strong validator is their SHA-256.
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("ETag", `"sha256-${result.sha256}"`);
+    res.status(200).type("application/json; charset=utf-8").send(Buffer.from(result.text, "utf8"));
   }));
   return router;
 }

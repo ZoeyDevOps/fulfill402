@@ -36,12 +36,12 @@ describe("migration step command", () => {
     try {
       const first = startService(CLI, env(db, files));
       expect((await first.exited).code).toBe(0);
-      expect(first.logs().find(line => line["event"] === "schema_step_applied")).toMatchObject({ appliedMigrations: [1, 2], createdRoles: 2 });
-      expect(first.logs().find(line => line["event"] === "schema_verified")).toMatchObject({ schemaVersion: 2, queue: "compatible" });
+      expect(first.logs().find(line => line["event"] === "schema_step_applied")).toMatchObject({ appliedMigrations: [1, 2, 3], createdRoles: 2 });
+      expect(first.logs().find(line => line["event"] === "schema_verified")).toMatchObject({ schemaVersion: 3, queue: "compatible" });
 
       const second = startService(CLI, env(db, files));
       expect((await second.exited).code).toBe(0);
-      expect(second.logs().find(line => line["event"] === "schema_step_applied")).toMatchObject({ appliedMigrations: [], alreadyApplied: 2 });
+      expect(second.logs().find(line => line["event"] === "schema_step_applied")).toMatchObject({ appliedMigrations: [], alreadyApplied: 3 });
 
       // A refused login fails at once with its own code instead of waiting for the database.
       const started = Date.now();

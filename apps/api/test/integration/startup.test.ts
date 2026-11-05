@@ -82,26 +82,26 @@ describe("API process", () => {
     const port = await freePort();
     const api = start(apiEnv(db, port));
     const ready = await api.waitForEvent("api_ready");
-    expect(ready).toMatchObject({ paymentMode: "simulated", schemaVersion: 2, purchases: "simulated_admission", host: "127.0.0.1" });
+    expect(ready).toMatchObject({ paymentMode: "simulated", schemaVersion: 3, purchases: "simulated_admission", host: "127.0.0.1" });
 
     const response = await fetch(`http://127.0.0.1:${port}/api/health`);
     expect(response.status).toBe(200);
     const health = healthResponseSchema.parse(await response.json());
-    expect(health).toMatchObject({ status: "ready", database: "ok", paymentsLabel: "SIMULATED PAYMENTS", schema: { version: 2, queue: "compatible" } });
+    expect(health).toMatchObject({ status: "ready", database: "ok", paymentsLabel: "SIMULATED PAYMENTS", schema: { version: 3, queue: "compatible" } });
 
     const shell = await (await fetch(`http://127.0.0.1:${port}/`)).text();
     const script = /src="(\/assets\/[^"]+\.js)"/.exec(shell)?.[1];
     expect(script).toBeDefined();
     const bundle = await (await fetch(`http://127.0.0.1:${port}${script}`)).text();
     expect(bundle).toContain("SIMULATED PAYMENTS");
-    expect(bundle).toContain("Result retrieval, settlement reconciliation");
+    expect(bundle).toContain("settlement reconciliation and authenticated result reads");
     const built = readFileSync(join(DEFAULT_WEB_DIST_DIR, script!.slice(1)), "utf8");
     expect(bundle).toBe(built);
 
     expect(api.output()).not.toContain(db.runtime.password);
     const stopped = await api.stop();
     if (GRACEFUL_STOP) expect(stopped.code).toBe(0);
-    evidence.record("ready", { healthStatus: 200, schemaVersion: 2, builtUiServed: true, labelInBundle: true, connectionValuesInLogs: false, cleanShutdown: GRACEFUL_STOP });
+    evidence.record("ready", { healthStatus: 200, schemaVersion: 3, builtUiServed: true, labelInBundle: true, connectionValuesInLogs: false, cleanShutdown: GRACEFUL_STOP });
   });
 
   it("keeps runs and events across a restart against the same database", async () => {
