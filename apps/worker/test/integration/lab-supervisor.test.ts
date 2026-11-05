@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { DATASET_SHA256 } from "@fulfill402/contracts";
-import { armControl, createPool, createRun, reachBarrier, recordExit } from "@fulfill402/db";
+import { armControl, claimKill, createPool, createRun, reachBarrier, recordExit } from "@fulfill402/db";
 import { createMigratedTestDatabase, waitFor, type TestDatabase } from "@fulfill402/db/testing";
 import { LabSupervisor, type SupervisedChild } from "../../src/lab-supervisor.ts";
 
@@ -66,6 +66,51 @@ describe("M4 supervisor crash control", () => {
     const supervisor = new LabSupervisor({ pool, current: () => undefined, startChild: () => Promise.reject(new Error("unused")) });
     expect(await supervisor.reconcileStartup()).toBe(1);
     expect(await snapshot()).toMatchObject({ commands: ["crash_worker:CANCELLED"], released: true, exits: [] });
+  });
+
+  it("still kills the child when the claim committed but its acknowledgement was lost", async () => {
+    const { pool, runId, park, snapshot } = await lab();
+    const target = start("wlostack00000-1");
+    await armControl(pool, runId, "crash_worker", "worker_after_claim");
+    await park(target.owner);
+    let claims = 0;
+    const supervisor = new LabSupervisor({
+      pool,
+      current: () => target,
+      startChild: () => Promise.reject(new Error("no restart expected")),
+      // Commit the claim, then fail the way a dropped connection does: the caller never learns it applied.
+      claimKill: async (...args) => { claims += 1; await claimKill(...args); throw new Error("injected lost acknowledgement"); },
+    });
+    await supervisor.pass();
+    // The injected claim must actually be the one used, or this test proves nothing.
+    expect(claims).toBe(1);
+    const state = await snapshot();
+    expect(state.commands).toEqual(["crash_worker:APPLIED"]);
+    expect(state.released).toBe(true);
+    expect(state.exits).toHaveLength(1);
+    expect(alive(target)).toBe(false);
+  });
+
+  it("records the instant the exit was observed, not when the row was written", async () => {
+    const { pool, runId, park } = await lab();
+    const target = start("wobserved000-1");
+    await armControl(pool, runId, "crash_worker", "worker_after_claim");
+    await park(target.owner);
+    const supervisor = new LabSupervisor({
+      pool,
+      current: () => target,
+      startChild: () => Promise.reject(new Error("no restart expected")),
+      // A slow or retried insert must not move the measured start of recovery.
+      recordExit: async (...args) => { await new Promise(resolve => setTimeout(resolve, 350)); return recordExit(...args); },
+    });
+    await supervisor.pass();
+    const { rows } = await pool.query<{ observed_at: Date; occurred_at: Date; payload: string }>(
+      `SELECT (safe_payload->>'observedAt')::timestamptz AS observed_at, occurred_at, safe_payload::text AS payload
+         FROM app.events WHERE run_id = $1 AND event_type = 'worker.process_exited'`, [runId]);
+    expect(rows).toHaveLength(1);
+    const lag = rows[0]!.occurred_at.getTime() - rows[0]!.observed_at.getTime();
+    expect(lag).toBeGreaterThanOrEqual(300);
+    expect(rows[0]!.payload).toContain("observedAt");
   });
 
   it("keeps an exit whose record failed, and records it before applying any other command", async () => {

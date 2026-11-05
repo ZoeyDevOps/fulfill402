@@ -70,7 +70,8 @@ describe("M4 lab command lifecycle", () => {
     expect(parked.owner).toBe("wchild0000000-5");
     expect(await claimKill(pool, parked, { childPid: 4242, childSequence: 5, owner: parked.owner! })).toBe(true);
     expect(await releaseBarrier(pool, runId, "worker_after_claim", "operator")).toEqual({ released: false, reason: "checkpoint_claimed_by_kill" });
-    const exit = { childPid: 4242, childSequence: 5, owner: parked.owner!, exitCode: null, exitSignal: "SIGKILL" };
+    const observedAt = "2026-11-05T00:00:00.000Z";
+    const exit = { childPid: 4242, childSequence: 5, owner: parked.owner!, exitCode: null, exitSignal: "SIGKILL", observedAt };
     await recordExit(pool, parked, exit);
     await recordExit(pool, parked, exit);
     const exits = await pool.query("SELECT 1 FROM app.events WHERE run_id = $1 AND event_type = 'worker.process_exited'", [runId]);

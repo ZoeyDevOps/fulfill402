@@ -269,6 +269,21 @@ export interface ObservedExit {
   owner: string;
   exitCode: number | null;
   exitSignal: string | null;
+  /**
+   * When the supervisor *observed* the exit, ISO 8601, captured before any database work. Recovery is
+   * measured from this instant: a row timestamp would silently exclude a slow or retried insert and let
+   * a scenario pass a bound it actually exceeded.
+   */
+  observedAt: string;
+}
+
+/**
+ * Whether a control already committed its effect. Used when a claim's commit acknowledgement is lost:
+ * APPLIED means the kill happened in the database and must still be carried out, not abandoned.
+ */
+export async function controlApplied(pool: pg.Pool, commandId: string): Promise<boolean> {
+  const { rows } = await pool.query<{ state: string }>("SELECT state FROM app.lab_commands WHERE id = $1", [commandId]);
+  return rows[0]?.state === "APPLIED";
 }
 
 /**
@@ -285,6 +300,6 @@ export async function recordExit(pool: pg.Pool, parked: ParkedWorker, exit: Obse
     await tx.query("UPDATE app.lab_checkpoints SET released_at = clock_timestamp() WHERE id = $1 AND released_at IS NULL", [parked.barrierId]);
     await tx.appendEvent({ eventType: "worker.process_exited", entityType: "worker", entityId: exit.owner, correlationId: parked.orderId, actor: "supervisor",
       data: { checkpoint: parked.checkpoint, generation: parked.generation, childPid: exit.childPid, childSequence: exit.childSequence,
-        exitCode: exit.exitCode, exitSignal: exit.exitSignal } });
+        exitCode: exit.exitCode, exitSignal: exit.exitSignal, observedAt: exit.observedAt } });
   });
 }

@@ -303,7 +303,7 @@ describe("M4 scenario controls F1-F4 (real processes, real PostgreSQL)", () => {
       await waitFor(async () => (await lab.order(orderId)).state === "COMPLETED", "the recovered report", 60_000);
       const final = { order: await lab.order(orderId), totals: await lab.totals(), result: await lab.readResult(orderId), state: await lab.controls() };
       const started = await lab.services.worker.waitForEvent("lab_child_started", 5_000);
-      const recoveryMs = final.order.result_at!.getTime() - new Date(exit.occurredAt).getTime();
+      const recoveryMs = final.order.result_at!.getTime() - new Date(exit.data["observedAt"] as string).getTime();
       const newChild = (await lab.one<{ pid: number }>(
         "SELECT (safe_payload->>'childPid')::int AS pid FROM app.events WHERE run_id = $1 AND event_type = 'scenario.applied' AND safe_payload->>'control' = 'restart_recover'", [lab.runId])).pid;
       const f4: Checks = {
@@ -337,7 +337,7 @@ describe("M4 scenario controls F1-F4 (real processes, real PostgreSQL)", () => {
       await waitFor(async () => (await lab.order(crash.orderId)).state === "COMPLETED", "the recovered report after the restart", 60_000);
       const again = await lab.buy();
       const final = { order: await lab.order(crash.orderId), totals: await lab.totals(), result: await lab.readResult(crash.orderId) };
-      const recoveryMs = final.order.result_at!.getTime() - new Date(crash.exit.occurredAt).getTime();
+      const recoveryMs = final.order.result_at!.getTime() - new Date(crash.exit.data["observedAt"] as string).getTime();
       const checks: Checks = {
         killed_before_restart: crash.exit.data["checkpoint"] === "worker_after_claim" && crash.afterKill.totals.results === 0 && crash.afterKill.order.payment_state === "SETTLED",
         services_restarted: second.apiPid !== first.apiPid && second.workerPid !== first.workerPid && second.childPid !== first.childPid,

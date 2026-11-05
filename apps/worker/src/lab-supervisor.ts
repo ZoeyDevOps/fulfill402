@@ -4,6 +4,7 @@ import { once } from "node:events";
 import {
   cancelControl,
   claimKill,
+  controlApplied,
   consumeControl,
   parkedWorkers,
   pendingControls,
@@ -34,6 +35,8 @@ export interface LabSupervisorOptions {
   startChild(): Promise<SupervisedChild>;
   /** Replaceable so tests can make the exit record fail. */
   recordExit?: typeof recordExit;
+  /** Replaceable so tests can make a committed claim lose its acknowledgement. */
+  claimKill?: typeof claimKill;
   onKilled?(parked: ParkedWorker, exit: ObservedExit): void;
   onStarted?(child: SupervisedChild): void;
 }
@@ -52,12 +55,14 @@ function alive(child: SupervisedChild | undefined): child is SupervisedChild {
 export class LabSupervisor {
   readonly #options: LabSupervisorOptions;
   readonly #record: typeof recordExit;
+  readonly #claim: typeof claimKill;
   readonly #killed = new WeakSet<ChildProcess>();
   #unrecorded: { parked: ParkedWorker; exit: ObservedExit } | undefined;
 
   constructor(options: LabSupervisorOptions) {
     this.#options = options;
     this.#record = options.recordExit ?? recordExit;
+    this.#claim = options.claimKill ?? claimKill;
   }
 
   /** Whether this child's exit was caused by a crash_worker control (an expected exit). */
@@ -101,7 +106,17 @@ export class LabSupervisor {
   async #kill(child: SupervisedChild, parked: ParkedWorker): Promise<void> {
     const { pool } = this.#options;
     const pid = child.process.pid!;
-    if (!(await claimKill(pool, parked, { childPid: pid, childSequence: child.sequence, owner: child.owner }))) return;
+    let claimed: boolean;
+    try {
+      claimed = await this.#claim(pool, parked, { childPid: pid, childSequence: child.sequence, owner: child.owner });
+    } catch (error) {
+      // A lost commit acknowledgement is indistinguishable from a rollback at this point, so the command
+      // decides: APPLIED means the kill is committed and abandoning it would park this child for ever
+      // (no later pass selects APPLIED commands, and release and timeout both refuse it).
+      if (!(await controlApplied(pool, parked.commandId))) throw error;
+      claimed = true;
+    }
+    if (!claimed) return;
     this.#killed.add(child.process);
     const target = child.process;
     // The claim awaited the database: the exit may already have happened, in which case it is what is recorded.
@@ -110,7 +125,9 @@ export class LabSupervisor {
       : (once(target, "exit") as Promise<[number | null, NodeJS.Signals | null]>);
     target.kill("SIGKILL");
     const [exitCode, exitSignal] = await exited;
-    this.#unrecorded = { parked, exit: { childPid: pid, childSequence: child.sequence, owner: child.owner, exitCode, exitSignal } };
+    // Stamped here, before any database work: this is the instant recovery is measured from.
+    const observedAt = new Date().toISOString();
+    this.#unrecorded = { parked, exit: { childPid: pid, childSequence: child.sequence, owner: child.owner, exitCode, exitSignal, observedAt } };
     await this.#record(pool, parked, this.#unrecorded.exit);
     const recorded = this.#unrecorded;
     this.#unrecorded = undefined;
