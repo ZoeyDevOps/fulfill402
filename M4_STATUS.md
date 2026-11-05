@@ -39,3 +39,17 @@ The two nonblocking notes (a production-entrypoint test with controls off; F1's 
 - **Recovery timing depends on pg-boss heartbeat supervision** (10 s heartbeat, 5 s monitor). The bounds are asserted, not guaranteed under load.
 - Lab mode adds one run-locked transaction to every paid purchase (the barrier check). Off, nothing changes.
 - `scenario.*` and `worker.process_exited` events are in the run trace by design (docs/05); the export route and replay are M5/M6 and must allowlist them.
+
+## Conductor review, round 2 (2026-11-05)
+
+Two blocking findings were closed on top of this report, in `d4fe33c`:
+
+1. Recovery is now measured from the instant the exit was observed, not from the event row's insert time
+   (`apps/worker/src/lab-supervisor.ts`, `ObservedExit.observedAt`). A 350 ms injected recording delay is
+   excluded from the measurement, and a test fails if it is not.
+2. A kill whose claim committed but whose acknowledgement was lost is now carried out instead of abandoning
+   the child (`controlApplied()`). Without it, one transient database error parked a live worker for ever,
+   because later passes select only PENDING commands and release and timeout both refuse the barrier.
+
+`pnpm typecheck`, `pnpm build` and `pnpm test:integration` are exit 0 at `d4fe33c` with 104 integration tests
+passing, against a disposable PostgreSQL 17. Details: `docs/evidence/m4-integration-d4fe33c.md`.
