@@ -226,30 +226,49 @@ describe("M4 scenario controls F1-F4 (real processes, real PostgreSQL)", () => {
     const lab = await startLab("f2");
     try {
       await lab.startAll();
-      const unarmed = await fetch(`${lab.origin}/api/lab/runs/${lab.runId}/commands/duplicate-purchase/claim`, { method: "POST",
-        headers: { Authorization: `Bearer ${BUYER_TOKEN}`, "Content-Type": "application/json" }, body: "{}" });
+      // Every lab mutation is the operator's: the buyer bearer is refused on each (with or without
+      // Origin), so is the operator session without the local Origin; the old buyer claim path is gone.
+      const mutations = ["scenarios/drop-response", "scenarios/duplicate-purchase", "scenarios/crash-worker", "scenarios/restart-recover",
+        "commands/duplicate-purchase/consume", "checkpoints/worker_after_claim/release"];
+      const send = async (path: string, headers: Record<string, string>) => (await fetch(`${lab.origin}/api/lab/runs/${lab.runId}/${path}`,
+        { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: "{}" })).status;
+      const refusedMutations: Record<string, number[]> = {};
+      for (const path of mutations) {
+        refusedMutations[path.replace(/[^a-z]+(.)/g, (_m, c: string) => c.toUpperCase())] = [
+          await send(path, { Authorization: `Bearer ${BUYER_TOKEN}` }),
+          await send(path, { Authorization: `Bearer ${BUYER_TOKEN}`, Origin: lab.origin }),
+          await send(path, { Cookie: lab.cookie() }),
+        ];
+      }
+      const oldClaim = await send("commands/duplicate-purchase/claim", { Authorization: `Bearer ${BUYER_TOKEN}` });
+      const commandsAfterProbes = (await lab.controls()).commands.length;
+      const unarmed = await lab.control("commands/duplicate-purchase/consume");
       expect((await lab.control("scenarios/duplicate-purchase")).status).toBe(202);
+      const consumed = await lab.control("commands/duplicate-purchase/consume");
+      const reconsume = await lab.control("commands/duplicate-purchase/consume");
       const started = Date.now();
       const bought = await lab.buy(["--lab-duplicate"]);
       const copies = bought.result["copies"] as { orderId: string; paymentState: string | null }[];
       const orderId = bought.result["orderId"] as string;
       await waitFor(async () => (await lab.order(orderId)).state === "COMPLETED", "the report to complete", 60_000);
       const completedMs = Date.now() - started;
-      const reclaim = await fetch(`${lab.origin}/api/lab/runs/${lab.runId}/commands/duplicate-purchase/claim`, { method: "POST",
-        headers: { Authorization: `Bearer ${BUYER_TOKEN}`, "Content-Type": "application/json" }, body: "{}" });
       const final = { order: await lab.order(orderId), totals: await lab.totals(), result: await lab.readResult(orderId) };
       const bindings = await lab.one<{ n: number }>("SELECT count(DISTINCT (nonce, payer))::int AS n FROM app.payments");
       const checks: Checks = {
-        unarmed_claim_refused: unarmed.status === 409,
+        buyer_and_originless_mutations_refused: Object.values(refusedMutations).every(([bearer, bearerWithOrigin, noOrigin]) =>
+          bearer === 401 && bearerWithOrigin === 401 && noOrigin === 403) && commandsAfterProbes === 0,
+        buyer_claim_route_absent: oldClaim === 404,
+        unarmed_consume_refused: unarmed.status === 409 && unarmed.body["error"] === "control_not_armed",
+        operator_consumed_once: consumed.status === 202 && reconsume.status === 409 && (await lab.refusals("control_not_armed")) === 2,
         two_copies_sent: Array.isArray(copies) && copies.length === 2,
         same_order: copies.every(copy => copy.orderId === orderId) && final.totals.orders === 1,
         one_payment_binding: final.totals.payments === 1 && bindings.n === 1 && final.totals.settlements === 1,
         one_published_report: final.totals.results === 1 && final.totals.published === 1 && final.order.sha256 === GOLDEN_SHA,
-        claim_consumed_once: reclaim.status === 409 && (await lab.refusals("control_not_armed")) === 2,
       };
       const summary = exportSummary(lab, "F2", { title: "Concurrent duplicate submission of one buyer intent and authorization",
         ids: { runId: lab.runId, orderId, paymentId: final.order.payment_id }, durationsMs: { purchaseToCompleted: completedMs },
-        observed: { copyPaymentStates: copies.map(copy => copy.paymentState ?? "none"), unarmedClaimStatus: unarmed.status, secondClaimStatus: reclaim.status,
+        observed: { copyPaymentStates: copies.map(copy => copy.paymentState ?? "none"), refusedMutationStatuses: refusedMutations,
+          oldClaimStatus: oldClaim, unarmedConsumeStatus: unarmed.status, consumeStatus: consumed.status, secondConsumeStatus: reconsume.status,
           resultStatus: final.result.status, attempts: final.order.attempts }, checks });
       expect(checks).toEqual(Object.fromEntries(Object.keys(checks).map(key => [key, true])));
       expect(summary.outcome).toBe("passed");

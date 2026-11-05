@@ -15,8 +15,8 @@ Options:
   -h, --help   Show this help
   --run ID     Existing simulated run for purchase (or BUYER_RUN_ID)
   --lab-duplicate
-               With purchase, in a lab-enabled runtime only: claim the operator's armed
-               duplicate submission and send the one journaled authorization twice at once
+               With purchase, for the operator's F2 scenario: send the one journaled
+               authorization twice at once (never a second authorization)
 `;
 
 /**

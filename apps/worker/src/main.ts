@@ -2,19 +2,20 @@ import { fork, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import { isSafeError, parseLabControls } from "@fulfill402/contracts";
-import { cancelControl, consumeControl, createPool, openReportQueue, parkedForCrash, pendingControls, recordCrash, waitForSchemaCompatibility } from "@fulfill402/db";
+import { createPool, openReportQueue, waitForSchemaCompatibility } from "@fulfill402/db";
 import { createLogger, loadWorkerConfig, logLevelFromEnv, onShutdown, runService } from "@fulfill402/runtime";
 import { dispatchOutbox } from "./dispatcher.ts";
 import { ExhaustionSweeper } from "./executor.ts";
+import { LabSupervisor, newBootToken, type SupervisedChild } from "./lab-supervisor.ts";
 import { writeStatus, type WorkerStatus } from "./status.ts";
 
 /**
  * Worker host (supervisor). After the startup checks it runs the admission outbox dispatcher, the
  * exhausted-job sweep and pg-boss supervision (retry of expired and heartbeat-lost jobs), and it
  * starts the one fixed child that executes jobs. There is no command channel. With lab controls
- * enabled (M4, ADR-053) it also applies two fixed durable commands: crash_worker kills its own child
- * (SIGKILL) once that child has parked at the armed persisted barrier, and records the exit it
- * observed; restart_recover starts a new child from the same fixed entrypoint. It never accepts a
+ * enabled (M4, ADR-053) it also applies two fixed durable commands (`LabSupervisor`): crash_worker
+ * kills its own current child (SIGKILL) once that child has parked at the armed persisted barrier,
+ * and records the exit it observed; restart_recover starts a new child from the same fixed entrypoint. It never accepts a
  * command line, PID, path or URL, and it never touches any process but its own child.
  */
 const CHILD_ENTRYPOINT = fileURLToPath(new URL("./child.ts", import.meta.url));
@@ -41,28 +42,32 @@ await runService(logger, async () => {
   const lab = parseLabControls(process.env);
   let state: WorkerStatus["state"] = "starting";
   let childState: WorkerStatus["childState"] = "starting";
-  let child!: ChildProcess;
+  let current: SupervisedChild | undefined;
   let childSequence = 0;
   let stopping = false;
-  // The child this supervisor killed on a crash_worker control; its exit is expected and recorded.
-  let killedByControl: ChildProcess | undefined;
-  const report = () => writeStatus(config.statusFile, { state, childPid: child.pid ?? null, childState, schemaVersion: schema.schemaVersion });
+  const boot = newBootToken();
+  const report = () => writeStatus(config.statusFile, { state, childPid: current?.process.pid ?? null, childState, schemaVersion: schema.schemaVersion });
   const alive = (target: ChildProcess) => target.exitCode === null && target.signalCode === null;
 
-  // Fixed path, no arguments, no exec flags; only database, log and lab settings are passed on.
+  // Fixed path, no arguments, no exec flags; only database, log and lab settings, plus the child's
+  // own incarnation (set here, never taken from the environment), are passed on.
   const env: Record<string, string> = { NODE_ENV: process.env["NODE_ENV"] ?? "production" };
   for (const key of CHILD_ENV) {
     const value = process.env[key];
     if (value) env[key] = value;
   }
-  const startChild = async (): Promise<ChildProcess> => {
-    const started: ChildProcess = fork(CHILD_ENTRYPOINT, [], { execArgv: [], env, serialization: "json", stdio: ["ignore", "inherit", "inherit", "ipc"] });
-    child = started;
+  let supervisor: LabSupervisor | undefined;
+  const startChild = async (): Promise<SupervisedChild> => {
     childSequence += 1;
+    const owner = `${boot}-${childSequence}`;
+    const started: ChildProcess = fork(CHILD_ENTRYPOINT, [], { execArgv: [], env: { ...env, WORKER_CHILD_INCARNATION: owner },
+      serialization: "json", stdio: ["ignore", "inherit", "inherit", "ipc"] });
+    const supervised: SupervisedChild = { process: started, sequence: childSequence, owner };
+    current = supervised;
     childState = "starting";
     started.on("exit", (code, signal) => {
-      const expected = stopping || started === killedByControl;
-      if (started === child) childState = "exited";
+      const expected = stopping || supervisor?.killedByControl(started) === true;
+      if (current === supervised) childState = "exited";
       logger.warn({ event: "worker.process_exited", pid: started.pid, code, signal, expected }, "worker child exited");
       if (!expected) {
         state = "failed";
@@ -74,38 +79,28 @@ await runService(logger, async () => {
     const timeout = new Promise<boolean>(resolve => setTimeout(() => resolve(false), READY_TIMEOUT_MS).unref());
     if (!(await Promise.race([ready, timeout]))) throw new Error("worker child did not report ready");
     childState = "ready";
-    return started;
+    report();
+    return supervised;
   };
+  if (lab.enabled) {
+    supervisor = new LabSupervisor({
+      pool,
+      current: () => current,
+      startChild,
+      onKilled: (parked, exit) => {
+        report();
+        logger.warn({ event: "lab_child_killed", checkpoint: parked.checkpoint, generation: parked.generation, childSequence: exit.childSequence,
+          exitCode: exit.exitCode, exitSignal: exit.exitSignal }, "lab control killed the worker child at its barrier");
+      },
+      onStarted: started => logger.info({ event: "lab_child_started", childSequence: started.sequence }, "lab control started a new worker child"),
+    });
+    // Barriers left by a previous supervisor's children can never be used against the new child.
+    const retired = await supervisor.reconcileStartup();
+    if (retired > 0) logger.warn({ event: "lab_barriers_retired", retired }, "retired lab barriers left by an earlier worker child");
+  }
   await startChild();
   state = "idle";
   report();
-
-  /** One pass over the two fixed supervisor commands. */
-  const labPass = async () => {
-    const parked = await parkedForCrash(pool);
-    if (parked && alive(child)) {
-      const target = child;
-      const sequence = childSequence;
-      killedByControl = target;
-      const exited = once(target, "exit") as Promise<[number | null, NodeJS.Signals | null]>;
-      target.kill("SIGKILL");
-      const [exitCode, exitSignal] = await exited;
-      await recordCrash(pool, parked, { childPid: target.pid!, childSequence: sequence, exitCode, exitSignal });
-      report();
-      logger.warn({ event: "lab_child_killed", checkpoint: parked.checkpoint, generation: parked.generation, childSequence: sequence, exitCode, exitSignal },
-        "lab control killed the worker child at its barrier");
-    }
-    for (const { runId } of await pendingControls(pool, "restart_recover")) {
-      if (alive(child)) {
-        await cancelControl(pool, runId, "restart_recover", "supervisor", "child_running");
-        continue;
-      }
-      const started = await startChild();
-      report();
-      await consumeControl(pool, runId, "restart_recover", "supervisor", { childPid: started.pid!, childSequence });
-      logger.info({ event: "lab_child_started", childSequence }, "lab control started a new worker child");
-    }
-  };
 
   // Each periodic task runs one pass at a time; a failed pass is logged by its code and retried later.
   const every = (name: string, ms: number, work: () => Promise<unknown>) => {
@@ -124,13 +119,14 @@ await runService(logger, async () => {
     setInterval(report, HEARTBEAT_MS),
     every("dispatch", DISPATCH_INTERVAL_MS, () => dispatchOutbox({ pool, queue })),
     every("exhaustion_sweep", SWEEP_INTERVAL_MS, () => sweeper.pass()),
-    ...(lab.enabled ? [every("lab_controls", LAB_POLL_MS, labPass)] : []),
+    ...(supervisor ? [every("lab_controls", LAB_POLL_MS, () => supervisor.pass())] : []),
   ];
 
   onShutdown(logger, async () => {
     stopping = true;
     timers.forEach(timer => clearInterval(timer));
-    if (alive(child)) {
+    const child = current?.process;
+    if (child && alive(child)) {
       const exited = once(child, "exit");
       child.kill("SIGTERM");
       await exited;
@@ -140,5 +136,5 @@ await runService(logger, async () => {
     state = "stopped";
     report();
   });
-  logger.info({ event: "worker_ready", childPid: child.pid, schemaVersion: schema.schemaVersion, execution: "durable", labControls: lab.enabled ? "enabled" : "disabled" }, "worker host dispatching and executing");
+  logger.info({ event: "worker_ready", childPid: current?.process.pid, schemaVersion: schema.schemaVersion, execution: "durable", labControls: lab.enabled ? "enabled" : "disabled" }, "worker host dispatching and executing");
 });

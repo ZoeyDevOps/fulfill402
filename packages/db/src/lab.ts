@@ -8,7 +8,9 @@ import { withRunTransaction, type RunTransaction } from "./transaction.ts";
  * pair, never a command line, PID or path. `lab_commands` holds one PENDING row per pair and run,
  * consumed once (PENDING -> APPLIED or CANCELLED, enforced by its trigger); `lab_checkpoints` is the
  * persisted barrier: reached once per (run, actor, name, generation) and released at most once.
- * Every accepted control and every refusal is an event in the run's commit-ordered trace.
+ * Every accepted control and every refusal is an event in the run's commit-ordered trace. A command
+ * that can no longer apply (its barrier was released, timed out, already used, or became obsolete)
+ * is CANCELLED with a recorded reason; none is left PENDING for ever.
  */
 export type LabControl = "drop_response" | "duplicate_purchase" | "crash_worker" | "restart_recover";
 
@@ -26,12 +28,16 @@ async function refuse(tx: RunTransaction, actor: EventActor, control: string, re
   return { accepted: false, reason };
 }
 
-/** Records a refusal in its own short transaction (the work that found it may have rolled back). */
-export async function recordRefusal(pool: pg.Pool, runId: string, actor: EventActor, control: string, reason: string, extra: SafeObject = {}): Promise<ControlOutcome> {
-  return withRunTransaction(pool, runId, tx => refuse(tx, actor, control, reason, extra));
+/** Cancels the PENDING command for a control inside the caller's transaction and records why. */
+async function cancelPending(tx: RunTransaction, control: LabControl, actor: EventActor, reason: string, checkpoint?: CheckpointName, extra: SafeObject = {}): Promise<void> {
+  const cancelled = await tx.query(
+    `UPDATE app.lab_commands SET state = 'CANCELLED'
+      WHERE run_id = $1 AND target = $2 AND command = $3 AND state = 'PENDING' AND ($4::text IS NULL OR checkpoint = $4)`,
+    [tx.runId, TARGET[control], control, checkpoint ?? null]);
+  if (cancelled.rowCount) await refuse(tx, actor, control, reason, { ...(checkpoint ? { checkpoint } : {}), ...extra });
 }
 
-/** Arms one control for an ACTIVE run. A second arm while one is PENDING is refused, not queued. */
+/** Arms one control for an ACTIVE run. A second arm while one is PENDING, or an arm of an already-spent barrier, is refused, not queued. */
 export async function armControl(pool: pg.Pool, runId: string, control: LabControl, checkpoint: CheckpointName | null): Promise<ControlOutcome> {
   return withRunTransaction(pool, runId, async tx => {
     const run = await tx.query<{ state: string }>("SELECT state FROM app.demo_runs WHERE id = $1", [runId]);
@@ -39,6 +45,11 @@ export async function armControl(pool: pg.Pool, runId: string, control: LabContr
     const pending = await tx.query("SELECT 1 FROM app.lab_commands WHERE run_id = $1 AND target = $2 AND command = $3 AND state = 'PENDING'",
       [runId, TARGET[control], control]);
     if (pending.rowCount) return refuse(tx, "operator", control, "control_already_armed");
+    // The API barrier's key is (run, api, name, 0): once reached it can never be reached again.
+    if (control === "drop_response") {
+      const used = await tx.query("SELECT 1 FROM app.lab_checkpoints WHERE run_id = $1 AND actor = 'api' AND name = $2", [runId, checkpoint]);
+      if (used.rowCount) return refuse(tx, "operator", control, "checkpoint_already_used", { checkpoint: checkpoint! });
+    }
     const id = randomUUID();
     await tx.query("INSERT INTO app.lab_commands (id, run_id, target, command, checkpoint) VALUES ($1, $2, $3, $4, $5)",
       [id, runId, TARGET[control], control, checkpoint]);
@@ -49,8 +60,8 @@ export async function armControl(pool: pg.Pool, runId: string, control: LabContr
 }
 
 /**
- * Consumes a PENDING buyer or supervisor command that has no barrier (duplicate_purchase,
- * restart_recover). Exactly one caller wins; the others are refused and recorded.
+ * Consumes a PENDING command that has no barrier (duplicate_purchase by the operator,
+ * restart_recover by the supervisor). Exactly one caller wins; the others are refused and recorded.
  */
 export async function consumeControl(pool: pg.Pool, runId: string, control: "duplicate_purchase" | "restart_recover", actor: EventActor, data: SafeObject = {}): Promise<ControlOutcome> {
   return withRunTransaction(pool, runId, async tx => {
@@ -72,6 +83,11 @@ export async function pendingControls(pool: pg.Pool, control: LabControl): Promi
   return rows.map(row => ({ commandId: row.id, runId: row.run_id }));
 }
 
+/** Cancels a PENDING command that cannot apply now (for example restart_recover while the child runs); recorded as a refusal. */
+export async function cancelControl(pool: pg.Pool, runId: string, control: LabControl, actor: EventActor, reason: string): Promise<void> {
+  await withRunTransaction(pool, runId, tx => cancelPending(tx, control, actor, reason));
+}
+
 export interface BarrierPosition {
   runId: string;
   actor: "api" | "worker";
@@ -79,15 +95,18 @@ export interface BarrierPosition {
   generation: number;
   /** The control whose PENDING command arms this checkpoint. */
   control: "drop_response" | "crash_worker";
-  entity: { type: "order" | "attempt"; id: string };
   orderId: string;
+  /** Worker barriers: the parking child's incarnation, persisted with the barrier (ADR-053). */
+  owner?: string;
 }
 
 /**
  * Parks at a checkpoint only when a PENDING command arms it: records the barrier as reached
  * (durable state, not a sleep) and returns its id. Unarmed, it records nothing and returns null.
+ * The barrier's `scenario.applied` event (entity = barrier id) is written in the same transaction
+ * and carries the generation, the order (correlation) and, for a worker, the owning child.
  * drop_response is consumed here (the API applies it itself); crash_worker stays PENDING for the
- * supervisor, which consumes it when it kills the child.
+ * supervisor. A checkpoint key already used cancels the command instead of stranding it.
  */
 export async function reachBarrier(pool: pg.Pool, at: BarrierPosition): Promise<string | null> {
   return withRunTransaction(pool, at.runId, async tx => {
@@ -102,48 +121,59 @@ export async function reachBarrier(pool: pg.Pool, at: BarrierPosition): Promise<
        ON CONFLICT ON CONSTRAINT lab_checkpoints_once DO NOTHING`,
       [id, at.runId, at.actor, at.name, at.generation]);
     if (inserted.rowCount !== 1) {
-      // A barrier is reached once per (run, actor, name, generation); a repeat is not parked again.
-      await refuse(tx, at.actor, at.control, "checkpoint_already_used", { checkpoint: at.name, generation: at.generation });
+      await cancelPending(tx, at.control, at.actor, "checkpoint_already_used", at.name, { generation: at.generation });
       return null;
     }
     if (at.control === "drop_response") {
       await tx.query("UPDATE app.lab_commands SET state = 'APPLIED', applied_at = clock_timestamp() WHERE id = $1", [command.id]);
     }
-    await tx.appendEvent({ eventType: "scenario.applied", entityType: at.entity.type, entityId: at.entity.id, correlationId: at.orderId,
-      actor: at.actor, data: { control: "barrier_parked", checkpoint: at.name, generation: at.generation } });
+    await tx.appendEvent({ eventType: "scenario.applied", entityType: "scenario", entityId: id, correlationId: at.orderId, actor: at.actor,
+      data: { control: "barrier_parked", checkpoint: at.name, generation: at.generation, ...(at.owner ? { owner: at.owner } : {}) } });
     return id;
   });
 }
 
-export type ReleaseOutcome = { released: true } | { released: false; reason: "checkpoint_not_reached" | "checkpoint_already_released" };
+export type ReleaseOutcome =
+  | { released: true }
+  | { released: false; reason: "checkpoint_not_reached" | "checkpoint_already_released" | "checkpoint_claimed_by_kill" };
 
 /**
- * Releases the most recently reached barrier with this name, exactly once. A second release (or a
- * release after the supervisor consumed it with a kill) is refused and recorded as such.
+ * Releases the most recently reached barrier with this name, exactly once. A second release, or a
+ * release of a barrier the supervisor has claimed for a kill, is refused and recorded. Releasing a
+ * worker barrier (by the operator or by its timeout) disarms its crash_worker command, which is
+ * cancelled with the reason recorded.
  */
 export async function releaseBarrier(pool: pg.Pool, runId: string, name: CheckpointName, by: "operator" | "timeout"): Promise<ReleaseOutcome> {
   return withRunTransaction(pool, runId, async tx => {
-    const { rows } = await tx.query<{ id: string; generation: number; released_at: Date | null }>(
-      "SELECT id, generation, released_at FROM app.lab_checkpoints WHERE run_id = $1 AND name = $2 ORDER BY reached_at DESC, id LIMIT 1 FOR UPDATE",
+    const { rows } = await tx.query<{ id: string; actor: string; generation: number; released_at: Date | null; claimed: boolean }>(
+      `SELECT cp.id, cp.actor, cp.generation, cp.released_at,
+              EXISTS (SELECT 1 FROM app.lab_commands c WHERE c.run_id = cp.run_id AND c.command = 'crash_worker' AND c.checkpoint = cp.name
+                         AND c.state = 'APPLIED' AND c.applied_at >= cp.reached_at) AS claimed
+         FROM app.lab_checkpoints cp WHERE cp.run_id = $1 AND cp.name = $2 ORDER BY cp.reached_at DESC, cp.id LIMIT 1 FOR UPDATE OF cp`,
       [runId, name]);
     const barrier = rows[0];
-    const actor: EventActor = by === "operator" ? "operator" : "supervisor";
-    if (!barrier || barrier.released_at) {
-      const reason = barrier ? "checkpoint_already_released" : "checkpoint_not_reached";
+    const actor: EventActor = by === "operator" ? "operator" : barrier?.actor === "api" ? "api" : "worker";
+    const reason = !barrier ? "checkpoint_not_reached" : barrier.released_at ? "checkpoint_already_released"
+      : barrier.actor === "worker" && barrier.claimed ? "checkpoint_claimed_by_kill" : undefined;
+    if (reason) {
       await refuse(tx, actor, "release_checkpoint", reason, { checkpoint: name });
       return { released: false, reason };
     }
-    await tx.query("UPDATE app.lab_checkpoints SET released_at = clock_timestamp() WHERE id = $1", [barrier.id]);
-    await tx.appendEvent({ eventType: "scenario.applied", entityType: "scenario", entityId: barrier.id, actor,
-      data: { control: "release_checkpoint", checkpoint: name, generation: barrier.generation, releasedBy: by } });
+    await tx.query("UPDATE app.lab_checkpoints SET released_at = clock_timestamp() WHERE id = $1", [barrier!.id]);
+    await tx.appendEvent({ eventType: "scenario.applied", entityType: "scenario", entityId: barrier!.id, actor,
+      data: { control: "release_checkpoint", checkpoint: name, generation: barrier!.generation, releasedBy: by } });
+    if (barrier!.actor === "worker") {
+      await cancelPending(tx, "crash_worker", actor, by === "timeout" ? "barrier_timeout" : "barrier_released", name, { generation: barrier!.generation });
+    }
     return { released: true };
   });
 }
 
 /**
- * Waits at a reached barrier until it is released (by a control, or consumed by a kill). After
- * `timeoutMs` the barrier releases itself (recorded as `releasedBy: timeout`) so a forgotten control
- * cannot hold work for ever.
+ * Waits at a reached barrier until it is released. After `timeoutMs` the barrier releases itself
+ * (recorded as `releasedBy: timeout`) so a forgotten control cannot hold work for ever. A barrier
+ * the supervisor has claimed for a kill is not released: the child keeps waiting for the kill (and
+ * exits on its own if the supervisor disconnects).
  */
 export async function awaitRelease(pool: pg.Pool, runId: string, barrierId: string, name: CheckpointName, timeoutMs: number, pollMs = 50): Promise<"released" | "timeout"> {
   const deadline = Date.now() + timeoutMs;
@@ -152,7 +182,8 @@ export async function awaitRelease(pool: pg.Pool, runId: string, barrierId: stri
     if (rows[0]?.released) return "released";
     if (Date.now() >= deadline) {
       const outcome = await releaseBarrier(pool, runId, name, "timeout");
-      return outcome.released ? "timeout" : "released";
+      if (outcome.released) return "timeout";
+      if (outcome.reason !== "checkpoint_claimed_by_kill") return "released";
     }
     await new Promise(resolve => setTimeout(resolve, pollMs));
   }
@@ -165,56 +196,95 @@ export interface ParkedWorker {
   checkpoint: CheckpointName;
   generation: number;
   orderId: string | null;
-  attemptId: string | null;
+  /** The incarnation of the child that recorded the barrier; null for a barrier without one. */
+  owner: string | null;
 }
 
-/** A worker barrier armed by a PENDING crash_worker command, reached after the command was issued and not yet released. */
-export async function parkedForCrash(pool: pg.Pool): Promise<ParkedWorker | null> {
-  const { rows } = await pool.query<{ command_id: string; run_id: string; barrier_id: string; name: CheckpointName; generation: number; order_id: string | null; attempt_id: string | null }>(
-    `SELECT c.id AS command_id, c.run_id, cp.id AS barrier_id, cp.name, cp.generation, a.order_id, a.id AS attempt_id
+/** Unreleased worker barriers armed by a PENDING crash_worker command, with their persisted owner, oldest first. */
+export async function parkedWorkers(pool: pg.Pool): Promise<ParkedWorker[]> {
+  const { rows } = await pool.query<{ command_id: string; run_id: string; barrier_id: string; name: CheckpointName; generation: number; order_id: string | null; owner: string | null }>(
+    `SELECT c.id AS command_id, c.run_id, cp.id AS barrier_id, cp.name, cp.generation, e.correlation_id AS order_id, e.safe_payload->>'owner' AS owner
        FROM app.lab_commands c
        JOIN app.lab_checkpoints cp ON cp.run_id = c.run_id AND cp.actor = 'worker' AND cp.name = c.checkpoint
                                   AND cp.released_at IS NULL AND cp.reached_at >= c.issued_at
-       LEFT JOIN LATERAL (SELECT ja.id, ja.order_id FROM app.job_attempts ja JOIN app.orders o ON o.id = ja.order_id
-                           WHERE o.run_id = c.run_id AND ja.generation = cp.generation AND ja.state IN ('CLAIMED', 'RUNNING')
-                           ORDER BY ja.started_at DESC LIMIT 1) a ON true
+       LEFT JOIN app.events e ON e.run_id = cp.run_id AND e.event_type = 'scenario.applied' AND e.entity_type = 'scenario'
+                             AND e.entity_id = cp.id::text AND e.safe_payload->>'control' = 'barrier_parked'
       WHERE c.target = 'worker_supervisor' AND c.command = 'crash_worker' AND c.state = 'PENDING'
-      ORDER BY cp.reached_at LIMIT 1`);
-  const row = rows[0];
-  return row ? { commandId: row.command_id, runId: row.run_id, barrierId: row.barrier_id, checkpoint: row.name, generation: row.generation,
-    orderId: row.order_id, attemptId: row.attempt_id } : null;
+      ORDER BY cp.reached_at, cp.id`);
+  return rows.map(row => ({ commandId: row.command_id, runId: row.run_id, barrierId: row.barrier_id, checkpoint: row.name,
+    generation: row.generation, orderId: row.order_id, owner: row.owner }));
+}
+
+/**
+ * Releases every unreleased worker barrier not owned by `currentOwner` (all of them when null, as
+ * at supervisor startup before any child exists) and cancels the crash_worker commands that armed
+ * them. Such a barrier belongs to a child that no longer runs; it must never cause another child
+ * to be killed. Returns how many were retired.
+ */
+export async function retireObsoleteBarriers(pool: pg.Pool, currentOwner: string | null): Promise<number> {
+  const { rows } = await pool.query<{ id: string; run_id: string; name: CheckpointName; generation: number; owner: string | null }>(
+    `SELECT cp.id, cp.run_id, cp.name, cp.generation, e.safe_payload->>'owner' AS owner
+       FROM app.lab_checkpoints cp
+       LEFT JOIN app.events e ON e.run_id = cp.run_id AND e.event_type = 'scenario.applied' AND e.entity_type = 'scenario'
+                             AND e.entity_id = cp.id::text AND e.safe_payload->>'control' = 'barrier_parked'
+      WHERE cp.actor = 'worker' AND cp.released_at IS NULL`);
+  let retired = 0;
+  for (const barrier of rows) {
+    if (currentOwner !== null && barrier.owner === currentOwner) continue;
+    await withRunTransaction(pool, barrier.run_id, async tx => {
+      const released = await tx.query("UPDATE app.lab_checkpoints SET released_at = clock_timestamp() WHERE id = $1 AND released_at IS NULL", [barrier.id]);
+      if (released.rowCount !== 1) return;
+      retired += 1;
+      await tx.appendEvent({ eventType: "scenario.refused", entityType: "scenario", entityId: barrier.id, actor: "supervisor",
+        data: { control: "release_checkpoint", reason: "barrier_obsolete", checkpoint: barrier.name, generation: barrier.generation } });
+      await cancelPending(tx, "crash_worker", "supervisor", "barrier_obsolete", barrier.name, { generation: barrier.generation });
+    });
+  }
+  return retired;
+}
+
+/**
+ * Step 1 of a kill, before the signal: consumes the crash_worker command while its barrier is still
+ * reached and unreleased. The barrier stays unreleased (so the parked child keeps waiting) but can
+ * no longer be released by a control. False when the command or barrier changed meanwhile.
+ */
+export async function claimKill(pool: pg.Pool, parked: ParkedWorker, child: { childPid: number; childSequence: number; owner: string }): Promise<boolean> {
+  return withRunTransaction(pool, parked.runId, async tx => {
+    const barrier = await tx.query("SELECT 1 FROM app.lab_checkpoints WHERE id = $1 AND released_at IS NULL FOR UPDATE", [parked.barrierId]);
+    if (!barrier.rowCount) return false;
+    const applied = await tx.query(
+      "UPDATE app.lab_commands SET state = 'APPLIED', applied_at = clock_timestamp() WHERE id = $1 AND state = 'PENDING'", [parked.commandId]);
+    if (applied.rowCount !== 1) return false;
+    await tx.appendEvent({ eventType: "scenario.applied", entityType: "scenario", entityId: parked.commandId, correlationId: parked.orderId, actor: "supervisor",
+      data: { control: "crash_worker", checkpoint: parked.checkpoint, generation: parked.generation, childPid: child.childPid,
+        childSequence: child.childSequence, owner: child.owner } });
+    return true;
+  });
 }
 
 export interface ObservedExit {
   childPid: number;
   childSequence: number;
+  /** The killed child's incarnation: one exit record per incarnation. */
+  owner: string;
   exitCode: number | null;
   exitSignal: string | null;
 }
 
 /**
- * After the supervisor killed the parked child and observed its actual exit: the command is
- * consumed, the barrier is released by the kill (so a later release is refused), and the exit is
- * recorded as the supervisor saw it. Nothing is said on the dead process's behalf.
+ * Step 2, after the supervisor observed the actual exit: records it and releases the barrier by the
+ * kill (so a later release is refused). Idempotent per incarnation, so a supervisor whose first
+ * attempt failed (or whose commit acknowledgement was lost) can retry it safely. Nothing is said on
+ * the dead process's behalf.
  */
-export async function recordCrash(pool: pg.Pool, parked: ParkedWorker, exit: ObservedExit): Promise<void> {
+export async function recordExit(pool: pg.Pool, parked: ParkedWorker, exit: ObservedExit): Promise<void> {
   await withRunTransaction(pool, parked.runId, async tx => {
-    await tx.query("UPDATE app.lab_commands SET state = 'APPLIED', applied_at = clock_timestamp() WHERE id = $1 AND state = 'PENDING'", [parked.commandId]);
+    const recorded = await tx.query("SELECT 1 FROM app.events WHERE run_id = $1 AND event_type = 'worker.process_exited' AND entity_id = $2",
+      [parked.runId, exit.owner]);
+    if (recorded.rowCount) return;
     await tx.query("UPDATE app.lab_checkpoints SET released_at = clock_timestamp() WHERE id = $1 AND released_at IS NULL", [parked.barrierId]);
-    const data = { checkpoint: parked.checkpoint, generation: parked.generation, childPid: exit.childPid, childSequence: exit.childSequence,
-      exitCode: exit.exitCode, exitSignal: exit.exitSignal };
-    await tx.appendEvent({ eventType: "worker.process_exited", entityType: "worker", entityId: `child-${exit.childSequence}`,
-      correlationId: parked.orderId, actor: "supervisor", data });
-    await tx.appendEvent({ eventType: "scenario.applied", entityType: "scenario", entityId: parked.commandId, correlationId: parked.orderId,
-      actor: "supervisor", data: { control: "crash_worker", ...data } });
-  });
-}
-
-/** Cancels a PENDING command that cannot apply now (for example restart_recover while the child runs); recorded as a refusal. */
-export async function cancelControl(pool: pg.Pool, runId: string, control: LabControl, actor: EventActor, reason: string): Promise<void> {
-  await withRunTransaction(pool, runId, async tx => {
-    await tx.query("UPDATE app.lab_commands SET state = 'CANCELLED' WHERE run_id = $1 AND target = $2 AND command = $3 AND state = 'PENDING'",
-      [runId, TARGET[control], control]);
-    await refuse(tx, actor, control, reason);
+    await tx.appendEvent({ eventType: "worker.process_exited", entityType: "worker", entityId: exit.owner, correlationId: parked.orderId, actor: "supervisor",
+      data: { checkpoint: parked.checkpoint, generation: parked.generation, childPid: exit.childPid, childSequence: exit.childSequence,
+        exitCode: exit.exitCode, exitSignal: exit.exitSignal } });
   });
 }

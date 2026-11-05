@@ -9,7 +9,8 @@ import type { AuthService } from "./auth.ts";
  * M4 lab control routes (ADR-052). Mounted only when LAB_CONTROLS_ENABLED is set; absent otherwise
  * (404, like any unknown /api path) and never part of the web bundle or a replay. Every route is
  * loopback-only by peer address, Host- and Origin-checked, JSON-only with the API body limit, and
- * authenticated: the operator session for controls, the buyer bearer for its one duplicate claim.
+ * authenticated as the operator: every mutation needs the operator session and the local Origin; the
+ * buyer bearer credential is refused on every lab route.
  * Requests name a run and a fixed control; none carries a command, PID, path or URL.
  */
 export interface LabSurface {
@@ -101,10 +102,11 @@ export function createLabRouter(surface: LabSurface): express.Router {
     ]);
     res.json({ checkpoints: checkpoints.rows, commands: commands.rows, processExits: exits.rows });
   }));
-  // The buyer claims the armed duplicate submission once; a second claim is refused and recorded.
-  router.post("/runs/:runId/commands/duplicate-purchase/claim", auth.buyer, auth.jsonMutation, json, guarded(async (req, res) => {
+  // F2: the operator consumes the armed duplicate submission once (a second consume is refused and
+  // recorded), then instructs the local buyer to send its one journaled authorization twice.
+  router.post("/runs/:runId/commands/duplicate-purchase/consume", ...operator, guarded(async (req, res) => {
     if (!body(req, false)) { res.status(400).json({ error: "invalid_request" }); return; }
-    answer(res, await consumeControl(pool, runId(req)!, "duplicate_purchase", "buyer", { copies: 2 }));
+    answer(res, await consumeControl(pool, runId(req)!, "duplicate_purchase", "operator", { copies: 2 }));
   }));
   router.all("/{*path}", (_req, res) => { res.status(404).json({ error: "not_found" }); });
   return router;
@@ -118,12 +120,10 @@ export function createLabRouter(surface: LabSurface): express.Router {
  */
 export async function dropAfterAdmission(surface: LabSurface, req: Request, at: { runId: string; orderId: string }): Promise<boolean> {
   const name: CheckpointName = "after_admission_commit_before_http_response";
-  const barrier = await reachBarrier(surface.pool, { runId: at.runId, actor: "api", name, generation: 0, control: "drop_response",
-    entity: { type: "order", id: at.orderId }, orderId: at.orderId });
+  const barrier = await reachBarrier(surface.pool, { runId: at.runId, actor: "api", name, generation: 0, control: "drop_response", orderId: at.orderId });
   if (!barrier) return false;
   const released = await awaitRelease(surface.pool, at.runId, barrier, name, surface.settings.barrierTimeoutMs);
   req.socket.destroy();
   surface.logger.warn({ event: "lab_response_dropped", released }, "lab control dropped the HTTP response after committed admission");
   return true;
 }
-

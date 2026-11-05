@@ -20,11 +20,13 @@ if (!process.send) {
 const logger = createLogger("worker-child", logLevelFromEnv());
 const config = loadWorkerConfig();
 const lab = parseLabControls(process.env);
+// Set by the supervisor for this child only; persisted with its barriers so no other child is killed for them.
+const incarnation = process.env["WORKER_CHILD_INCARNATION"];
 const labPool = lab.enabled ? createPool(config.db, { applicationName: "fulfill402-worker-lab", max: 1 }) : undefined;
 const hooks: ExecutorHooks | undefined = labPool && {
   async atCheckpoint(name, claim) {
     const barrier = await reachBarrier(labPool, { runId: claim.runId, actor: "worker", name, generation: claim.generation,
-      control: "crash_worker", entity: { type: "attempt", id: claim.attemptId }, orderId: claim.orderId });
+      control: "crash_worker", orderId: claim.orderId, ...(incarnation ? { owner: incarnation } : {}) });
     if (!barrier) return;
     logger.info({ event: "lab_barrier_parked", checkpoint: name, generation: claim.generation }, "parked at a lab barrier");
     const outcome = await awaitRelease(labPool, claim.runId, barrier, name, lab.barrierTimeoutMs);
