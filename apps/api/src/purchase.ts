@@ -29,7 +29,7 @@ export interface PurchaseOptions {
   hooks?: PurchaseHooks;
 }
 
-interface OrderRow extends pg.QueryResultRow {
+export interface OrderRow extends pg.QueryResultRow {
   id: string; run_id: string; buyer_id: string; input_hash: string; state: string; run_state: string;
   mode: "simulated" | "base-sepolia";
   intent_id: string; network: string; asset: string; pay_to: string; amount_atomic: string;
@@ -37,18 +37,18 @@ interface OrderRow extends pg.QueryResultRow {
   payment_id: string | null; payment_state: string | null; payer: string | null; nonce: string | null;
   authorization_digest: string | null; valid_after: string | null; valid_before: string | null;
   simulated_receipt_id: string | null; tx_hash: string | null; receipt_block_hash: string | null;
-  dispatch_started_at: Date | null;
+  dispatch_started_at: Date | null; scan_from_block: string | null;
 }
 
 const SELECT_ORDER = `SELECT o.id, o.run_id, o.buyer_id, o.input_hash, o.state, r.state AS run_state, r.payment_mode AS mode,
   i.id AS intent_id, i.network, i.asset, i.pay_to, i.amount_atomic::text, i.scheme, i.resource_url,
   i.quote_expires_at, i.confirmation_depth, p.id AS payment_id, p.state AS payment_state,
   p.payer, p.nonce, p.authorization_digest, p.valid_after::text, p.valid_before::text,
-  p.simulated_receipt_id, p.tx_hash, p.receipt_block_hash, p.dispatch_started_at
+  p.simulated_receipt_id, p.tx_hash, p.receipt_block_hash, p.dispatch_started_at, p.scan_from_block::text
   FROM app.orders o JOIN app.demo_runs r ON r.id = o.run_id
   JOIN app.payment_intents i ON i.order_id = o.id LEFT JOIN app.payments p ON p.order_id = o.id`;
 
-function quoteOf(row: OrderRow): PaymentQuote {
+export function quoteOf(row: OrderRow): PaymentQuote {
   return {
     mode: row.mode, network: row.network, asset: row.asset, payTo: row.pay_to, amountAtomic: row.amount_atomic,
     scheme: row.scheme, resourceUrl: row.resource_url, quoteExpiresAt: row.quote_expires_at.toISOString(),
@@ -56,7 +56,7 @@ function quoteOf(row: OrderRow): PaymentQuote {
   };
 }
 
-function bindingOf(row: OrderRow): AuthorizationBinding {
+export function bindingOf(row: OrderRow): AuthorizationBinding {
   if (!row.payment_id || !row.payer || !row.nonce || !row.authorization_digest || row.valid_after === null || row.valid_before === null) {
     throw new SafeError("internal", "the payment binding is incomplete");
   }
@@ -231,13 +231,19 @@ export class PurchaseService {
       const payment = current.rows[0];
       if (!payment || payment.state === "SETTLED") return;
       if (!["SUBMITTING", "UNRESOLVED"].includes(payment.state)) throw new SafeError("internal", "the payment cannot be admitted");
+      // Simulated evidence is a journal receipt id; real evidence is the confirmed transaction and its block (schema-checked per mode).
       await tx.query(
-        "UPDATE app.payments SET state='SETTLED', simulated_receipt_id=$2, confirmed_at=now(), error_code=NULL WHERE id=$1",
-        [payment.id, outcome.simulatedReceiptId],
+        "UPDATE app.payments SET state='SETTLED', simulated_receipt_id=$2, tx_hash=$3, receipt_block_hash=$4, confirmed_at=now(), error_code=NULL WHERE id=$1",
+        [payment.id, outcome.simulatedReceiptId ?? null, outcome.txHash ?? null, outcome.receiptBlockHash ?? null],
       );
       await tx.query("UPDATE app.orders SET state='QUEUED' WHERE id=$1", [row.id]);
       await tx.query("INSERT INTO app.admission_outbox (id, order_id) VALUES ($1,$2) ON CONFLICT (order_id) DO NOTHING", [randomUUID(), row.id]);
-      await tx.appendEvent({ eventType: "payment.simulated_settlement", entityType: "payment", entityId: payment.id, actor: recovered ? "reconciler" : "api", data: { paymentState: "SETTLED", simulated: true } });
+      const actor = recovered ? "reconciler" : "api";
+      if (row.mode === "simulated") {
+        await tx.appendEvent({ eventType: "payment.simulated_settlement", entityType: "payment", entityId: payment.id, actor, data: { paymentState: "SETTLED", simulated: true } });
+      } else {
+        await tx.appendEvent({ eventType: "payment.chain_confirmed", entityType: "payment", entityId: payment.id, actor, data: { paymentState: "SETTLED" } });
+      }
       if (recovered) await tx.appendEvent({ eventType: "payment.reconciled", entityType: "payment", entityId: payment.id, actor: "reconciler", data: { paymentState: "SETTLED" } });
       await tx.appendEvent({ eventType: "order.admitted", entityType: "order", entityId: row.id, actor: "api", data: { executionState: "QUEUED" } });
       this.hooks.beforeAdmissionCommit?.();
@@ -265,6 +271,20 @@ export class PurchaseService {
 
   async status(orderId: string, operator = false): Promise<PurchaseResponse> {
     return this.response(await this.recover(await this.load(orderId, operator)));
+  }
+
+  /**
+   * The stored canonical report of an order the caller may read: the exact bytes and hash the
+   * fenced publication committed, never recomputed. A read changes nothing.
+   */
+  async result(orderId: string, operator = false): Promise<{ text: string; sha256: string } | { pending: OrderStatus }> {
+    const row = await this.load(orderId, operator);
+    if (row.state === "FAILED") throw new SafeError("execution_failed", "the paid job failed and needs manual resolution");
+    if (row.state !== "COMPLETED") return { pending: statusOf(row) };
+    const { rows } = await this.pool.query<{ canonical_json_text: string; sha256: string }>(
+      "SELECT canonical_json_text, sha256 FROM app.results WHERE order_id=$1", [row.id]);
+    if (!rows[0]) throw new SafeError("internal", "a completed order has no stored result");
+    return { text: rows[0].canonical_json_text, sha256: rows[0].sha256 };
   }
 
   async purchase(orderId: string, input: OrderInput, header: string | undefined): Promise<PurchaseResponse> {

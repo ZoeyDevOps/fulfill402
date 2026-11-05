@@ -141,8 +141,11 @@ async function main(): Promise<number> {
   }
 }
 
+// A completed command lets the event loop drain instead of calling process.exit(): on Windows an
+// exit racing fetch's closing connection handles aborts Node inside libuv (async.c, status
+// 0xC0000409) after the purchase already succeeded. Every timer the buyer starts is cleared or unref'd.
 main().then(
-  code => process.exit(code),
+  code => { process.exitCode = code; },
   error => {
     const fields = errorFields(error);
     if (isSafeError(error)) process.stderr.write(`buyer: ${error.code}: ${error.message}\n`);

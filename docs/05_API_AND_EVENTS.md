@@ -50,6 +50,8 @@ M0 result (ADR-020): the x402 v2 HTTP transport lists 200 for success and does n
 
 A still-unresolved request returns 202 with paymentState=UNRESOLVED and a retry/read hint, not another instruction to create a fresh authorization. A current terminal result is 200. HTTP status codes do not substitute for the separate payment state.
 
+A completed result is the stored canonical bytes with `ETag: "sha256-<hex>"` and `Cache-Control: no-store`; a pending one is 202 `result_not_ready`; a failed paid job is 409 `execution_failed`. Reads do not write events (M3b, ADR-049).
+
 Reject HEAD/OPTIONS for the purchase route without executing payment logic; browser preflight handling belongs outside the paid handler. GET status/result routes are free and authenticated.
 
 ## Errors

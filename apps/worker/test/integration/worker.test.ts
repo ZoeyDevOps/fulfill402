@@ -76,7 +76,7 @@ describe("worker host", () => {
     const statusFile = join(scratch, "a", "status.json");
     const worker = start(env(db, statusFile));
     const ready = await worker.waitForEvent("worker_ready");
-    expect(ready).toMatchObject({ schemaVersion: 2, execution: "durable" });
+    expect(ready).toMatchObject({ schemaVersion: 3, execution: "durable" });
     const childPid = ready["childPid"] as number;
     expect(alive(childPid)).toBe(true);
     expect(childPid).not.toBe(worker.child.pid);

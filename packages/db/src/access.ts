@@ -13,6 +13,7 @@ export const RUNTIME_TABLE_PRIVILEGES: Readonly<Record<string, readonly Privileg
   orders: ["SELECT", "INSERT", "UPDATE"],
   payment_intents: ["SELECT", "INSERT"],
   payments: ["SELECT", "INSERT", "UPDATE"],
+  payment_reconciliation: ["SELECT", "INSERT", "UPDATE"],
   simulated_settlements: ["SELECT", "INSERT"],
   admission_outbox: ["SELECT", "INSERT", "UPDATE"],
   job_attempts: ["SELECT", "INSERT", "UPDATE"],

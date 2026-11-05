@@ -1,9 +1,11 @@
 # Fulfill402 — handoff
 
 ## Current state — 5 November 2026
-- M0, M1 and M2 are merged into `main` (`d59d30a`); see [M0](M0_STATUS.md), [M1](M1_STATUS.md), [M2](M2_STATUS.md).
-- **M3a** (admission outbox dispatch, worker generations, fenced execution, exhaustion recovery; D4–D6) is delivered on `agent/fulfill402-m3a-0057`. It awaits the conductor's decision on migration 0002 ([BLOCKED.md](BLOCKED.md)), then review; commands, results and open risks are in [M3_STATUS.md](M3_STATUS.md), decisions in [docs/M3_DECISIONS.md](docs/M3_DECISIONS.md).
-- Next task: the conductor decides [BLOCKED.md](BLOCKED.md) (authorize 0002 in M3a, or make D4 depend on M3b); then Codex re-review of M3a and owner integration; afterwards assign **M3b** (reconciler, chain evidence, result reads, T11 restart and T20 upgrade proofs).
+- M0, M1, M2 and M3a are merged into `main` (`da10d7f`); see [M0](M0_STATUS.md), [M1](M1_STATUS.md), [M2](M2_STATUS.md).
+- **M3b** (settlement reconciler wired to bounded RPC chain reads, migration `0003_payment_reconciliation`, result reads, T11 process restart, T20 retained-data upgrade; D1–D3, D7, D8) is delivered on `agent/fulfill402-m3b-1734`, base `da10d7f`. Commands, results and open risks: [M3_STATUS.md](M3_STATUS.md). Decisions: ADR-047 to ADR-049 in [docs/M3_DECISIONS.md](docs/M3_DECISIONS.md). Captured output: [docs/evidence/m3b-integration.md](docs/evidence/m3b-integration.md).
+- Checks run on Node 24.19.0, below the required 24.22.0: typecheck, build and `test:integration` (88) exit 0. `pnpm test` exits 1, only from `doctor.test.ts`, whose Node-version check fails on this host (environment, not a pass). Not run: Compose/`lab:up`, Playwright, Node 24.22, funded Base Sepolia.
+- Next task: Codex adversarial review of M3b; then owner integration. M4 is not started.
+- Suggested integration commit message: "Add wired settlement reconciliation, chain evidence, result reads and restart/upgrade proofs (M3b)".
 
 ## Bootstrap record — 19 October 2026 (historical)
 - Bootstrap prepared for Claude Code cloud; **M0 is the next implementation assignment, not completed**.

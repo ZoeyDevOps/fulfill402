@@ -16,6 +16,8 @@ import {
 import { assertUiAssets, createApp } from "./app.ts";
 import { createHealthProbe } from "./health.ts";
 import { createAuth } from "./auth.ts";
+import { PurchaseService } from "./purchase.ts";
+import { Reconciler } from "./reconciler.ts";
 
 const logger = createLogger("api", logLevelFromEnv());
 
@@ -43,11 +45,21 @@ await runService(logger, async () => {
   });
 
   const auth = await createAuth(pool, { publicOrigin, buyerToken, operatorBootstrapCode, internalHost: process.env["API_INTERNAL_HOST"] ?? "api:3000" });
+  const adapter = createSimulatedAdapter(pool);
   const app = createApp({ health: createHealthProbe(pool, schema, config.paymentMode), webDistDir, logger,
-    purchase: { pool, publicOrigin, auth, adapter: createSimulatedAdapter(pool) } });
+    purchase: { pool, publicOrigin, auth, adapter } });
+  // Startup and periodic settlement reconciliation (ADR-047). This build runs the simulated profile
+  // only, which refuses any RPC endpoint, so no chain reader is configured here: a real payment in
+  // the database would stay open as `chain_reader_unavailable`, never be treated as unpaid.
+  const reconciler = new Reconciler({
+    service: new PurchaseService({ pool, adapter, publicOrigin }),
+    onError: error => logger.warn({ event: "reconcile_failed", reason: error instanceof SafeError ? error.code : "internal" }, "settlement reconciliation pass failed"),
+  });
   const server = app.listen(config.port, config.host);
   await once(server, "listening");
+  reconciler.start();
   onShutdown(logger, async () => {
+    await reconciler.stop();
     await close(server);
     await pool.end();
   });
@@ -60,6 +72,6 @@ await runService(logger, async () => {
       schemaVersion: schema.schemaVersion,
       purchases: "simulated_admission",
     },
-    "API ready: simulated paid admission; report execution remains unavailable",
+    "API ready: simulated paid admission, settlement reconciliation and result reads",
   );
 });

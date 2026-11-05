@@ -17,7 +17,7 @@ function code(run: () => unknown): string | undefined {
 describe("bundled migrations", () => {
   it("are ordered, contiguous and checksummed over their exact text", () => {
     const migrations = loadMigrations();
-    expect(migrations.map(m => [m.version, m.name])).toEqual([[1, "foundation"], [2, "pre_claim_failure"]]);
+    expect(migrations.map(m => [m.version, m.name])).toEqual([[1, "foundation"], [2, "pre_claim_failure"], [3, "payment_reconciliation"]]);
     for (const migration of migrations) {
       const text = readFileSync(join(MIGRATIONS_DIR, `${String(migration.version).padStart(4, "0")}_${migration.name}.sql`), "utf8");
       expect(text).not.toContain("\r");
@@ -40,13 +40,13 @@ describe("history comparison", () => {
 
   it("reports nothing pending for an identical history and everything for an empty one", () => {
     expect(compareHistory(applied, files).pending).toEqual([]);
-    expect(compareHistory([], files).pending.map(m => m.version)).toEqual([1, 2]);
+    expect(compareHistory([], files).pending.map(m => m.version)).toEqual([1, 2, 3]);
   });
 
   it("refuses a changed checksum or name, an unknown version, and gaps", () => {
     expect(code(() => compareHistory([{ ...applied[0]!, checksum: "0".repeat(64) }], files))).toBe("schema_checksum_mismatch");
     expect(code(() => compareHistory([{ ...applied[0]!, name: "renamed" }], files))).toBe("schema_checksum_mismatch");
-    expect(code(() => compareHistory([...applied, { version: 3, name: "later", checksum: "0".repeat(64) }], files))).toBe("schema_ahead_of_code");
+    expect(code(() => compareHistory([...applied, { version: 4, name: "later", checksum: "0".repeat(64) }], files))).toBe("schema_ahead_of_code");
   });
 });
 
