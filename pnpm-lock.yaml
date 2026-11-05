@@ -270,6 +270,9 @@ importers:
       '@fulfill402/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@fulfill402/report':
+        specifier: workspace:*
+        version: link:../../packages/report
       '@fulfill402/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime

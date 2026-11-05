@@ -1,6 +1,11 @@
 # Fulfill402 — handoff
 
-## Current state — 19 October 2026
+## Current state — 5 November 2026
+- M0, M1 and M2 are merged into `main` (`d59d30a`); see [M0](M0_STATUS.md), [M1](M1_STATUS.md), [M2](M2_STATUS.md).
+- **M3a** (admission outbox dispatch, worker generations, fenced execution, exhaustion recovery; D4–D6) is delivered on `agent/fulfill402-m3a-0057`. It awaits the conductor's decision on migration 0002 ([BLOCKED.md](BLOCKED.md)), then review; commands, results and open risks are in [M3_STATUS.md](M3_STATUS.md), decisions in [docs/M3_DECISIONS.md](docs/M3_DECISIONS.md).
+- Next task: the conductor decides [BLOCKED.md](BLOCKED.md) (authorize 0002 in M3a, or make D4 depend on M3b); then Codex re-review of M3a and owner integration; afterwards assign **M3b** (reconciler, chain evidence, result reads, T11 restart and T20 upgrade proofs).
+
+## Bootstrap record — 19 October 2026 (historical)
 - Bootstrap prepared for Claude Code cloud; **M0 is the next implementation assignment, not completed**.
 - Actual root: `C:\Users\Zoey\Projects\x402`. The 43-file planning package was relocated from `Fulfill402-Project-Kit\Fulfill402` into this root after checking paths, collisions, parent/nested Git state, and existing work. Its useful content, fixture bytes, and notices were retained.
 - The repository uses `main`; `origin` is `https://github.com/ZoeyDevOps/fulfill402.git`. Zoey explicitly authorized the initial commit and push after reviewing the bootstrap handoff. Git refs and remote metadata are the authoritative publication record.
@@ -8,7 +13,7 @@
 - No production application, package manifests/lockfile, Compose file, installed dependency set, tests, SDK compilation, queue run, Docker run, or funded testnet transaction exists from this bootstrap.
 - Shared policy is [AGENTS.md](AGENTS.md); [CLAUDE.md](CLAUDE.md) imports it. Claude implements one assigned milestone on its task branch; Codex reviews/verifies/troubleshoots; Zoey integrates into main, merges, and releases. The initial commit/push are a one-time explicit owner-authorized action; later implementation must stay on task branches.
 
-## Exact next task
+## Bootstrap next task (historical; completed)
 1. Confirm `main` is available on the private remote. The [initial publication procedure](docs/OWNER_SETUP.md) is owner-authorized; do not repeat the initial commit or request a personal email.
 2. Connect the private repository to Claude using [cloud setup](docs/CLAUDE_CLOUD.md).
 3. Paste [the complete M0 assignment](docs/tasks/M0_CLAUDE_TASK.md). Scope: SDK, database, and queue compatibility verification only, as defined in [M0](docs/08_BUILD_PLAYBOOK.md).

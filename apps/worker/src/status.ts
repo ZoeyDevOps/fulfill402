@@ -5,7 +5,7 @@ import { dirname } from "node:path";
 export interface WorkerStatus {
   service: "fulfill402-worker";
   state: "starting" | "idle" | "stopped" | "failed";
-  execution: "not_implemented";
+  execution: "durable";
   childPid: number | null;
   childState: "starting" | "ready" | "exited";
   schemaVersion: number | null;
@@ -17,7 +17,7 @@ export const STATUS_MAX_AGE_MS = 20_000;
 
 export function writeStatus(file: string, status: Omit<WorkerStatus, "service" | "execution" | "updatedAt">): void {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-  const document: WorkerStatus = { service: "fulfill402-worker", execution: "not_implemented", ...status, updatedAt: new Date().toISOString() };
+  const document: WorkerStatus = { service: "fulfill402-worker", execution: "durable", ...status, updatedAt: new Date().toISOString() };
   const temporary = `${file}.${process.pid}.tmp`;
   writeFileSync(temporary, `${JSON.stringify(document)}\n`, { mode: 0o600 });
   renameSync(temporary, file);

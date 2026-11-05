@@ -30,7 +30,7 @@ export function createHealthProbe(pool: pg.Pool, schema: SchemaStatus, paymentMo
         milestone: MILESTONE,
         paymentMode,
         paymentsLabel: SIMULATED_PAYMENTS_LABEL,
-        capabilities: { purchases: "simulated_admission", execution: "not_implemented" },
+        capabilities: { purchases: "simulated_admission", execution: "durable" },
         database: reachable ? "ok" : "unreachable",
         schema: { compatible: true, version: schema.schemaVersion, queue: schema.queue },
         checkedAt: new Date().toISOString(),

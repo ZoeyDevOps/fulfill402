@@ -7,24 +7,24 @@ import { fetchHealth } from "../../src/health.ts";
 const health: HealthResponse = {
   service: "fulfill402-api",
   status: "ready",
-  milestone: "M2",
+  milestone: "M3a",
   paymentMode: "simulated",
   paymentsLabel: "SIMULATED PAYMENTS",
-  capabilities: { purchases: "simulated_admission", execution: "not_implemented" },
+  capabilities: { purchases: "simulated_admission", execution: "durable" },
   database: "ok",
-  schema: { compatible: true, version: 1, queue: "compatible" },
+  schema: { compatible: true, version: 2, queue: "compatible" },
   checkedAt: "2026-10-20T12:00:00.000Z",
 };
 
 const respond = (body: unknown, status = 200) => async () => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 describe("status page", () => {
-  it("always shows the simulated-payments label and the M2 capability notice", () => {
+  it("always shows the simulated-payments label and the M3a capability notice", () => {
     for (const state of [{ kind: "loading" } as const, { kind: "failed", reason: "unreachable" } as const, { kind: "loaded", health } as const]) {
       const html = renderToStaticMarkup(<StatusView state={state} />);
       expect(html).toContain(SIMULATED_PAYMENTS_LABEL);
       expect(html).toContain(CAPABILITY_NOTICE);
-      expect(html).toContain("Report execution and funded payments remain unavailable");
+      expect(html).toContain("Result retrieval, settlement reconciliation and funded payments remain unavailable");
       expect(html).not.toContain("not implemented in M1");
       expect(html).toContain("no simulated value is a transaction");
     }
@@ -40,7 +40,7 @@ describe("status page", () => {
   it("renders the reported state", () => {
     const html = renderToStaticMarkup(<StatusView state={{ kind: "loaded", health }} />);
     expect(html).toContain("<dd>ready</dd>");
-    expect(html).toContain("<dd>version 1, compatible</dd>");
+    expect(html).toContain("<dd>version 2, compatible</dd>");
     expect(html).toContain("<dd>simulated</dd>");
   });
 });
