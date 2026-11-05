@@ -286,7 +286,8 @@ export function parseLabControls(env: Env): LabControlSettings {
   const invalid: string[] = [];
   if (flag !== undefined && flag !== "" && !["0", "1", "false", "true"].includes(flag)) invalid.push("LAB_CONTROLS_ENABLED");
   const barrierTimeoutMs = timeout === undefined || timeout === "" ? LAB_CONTROL_DEFAULTS.barrierTimeoutMs : Number(timeout);
-  if (!Number.isInteger(barrierTimeoutMs) || barrierTimeoutMs < 100 || barrierTimeoutMs > 120_000) invalid.push("LAB_BARRIER_TIMEOUT_MS");
+  // Below the queue's 60 s job expiry, so a parked job is never expired and redelivered while it waits.
+  if (!Number.isInteger(barrierTimeoutMs) || barrierTimeoutMs < 100 || barrierTimeoutMs > 50_000) invalid.push("LAB_BARRIER_TIMEOUT_MS");
   if (invalid.length > 0) throw new SafeError("invalid_config", `configuration variable ${invalid.join(", ")} is missing or invalid`);
   return { enabled: flag === "1" || flag === "true", barrierTimeoutMs };
 }

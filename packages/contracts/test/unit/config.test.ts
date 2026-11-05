@@ -135,7 +135,7 @@ describe("M4 lab control settings", () => {
   });
 
   it("refuse anything else by variable name only", () => {
-    for (const env of [{ LAB_CONTROLS_ENABLED: "yes" }, { LAB_BARRIER_TIMEOUT_MS: "99" }, { LAB_BARRIER_TIMEOUT_MS: "120001" }, { LAB_BARRIER_TIMEOUT_MS: "1.5" }]) {
+    for (const env of [{ LAB_CONTROLS_ENABLED: "yes" }, { LAB_BARRIER_TIMEOUT_MS: "99" }, { LAB_BARRIER_TIMEOUT_MS: "50001" }, { LAB_BARRIER_TIMEOUT_MS: "1.5" }]) {
       expect(() => parseLabControls(env)).toThrow(/LAB_(CONTROLS_ENABLED|BARRIER_TIMEOUT_MS) is missing or invalid/);
     }
   });
