@@ -13,6 +13,7 @@ import { createGate, createMigratedTestDatabase, waitFor, type TestDatabase } fr
 import { createSimulatedAdapter, createSimulatedAuthorization } from "@fulfill402/payments";
 import { loadDatasetFixture } from "@fulfill402/runtime";
 import { secretFiles } from "@fulfill402/runtime/testing";
+import { startConsumer } from "../../../worker/src/consumer.ts";
 import { dispatchOutbox } from "../../../worker/src/dispatcher.ts";
 import { Executor, ExhaustionSweeper, type ExecutorHooks } from "../../../worker/src/executor.ts";
 import { PurchaseService, type PurchaseHooks } from "../../src/purchase.ts";
@@ -32,6 +33,7 @@ let execHooks: ExecutorHooks;
 let queues: ReportQueue[];
 let children: ChildProcess[];
 let cleanups: (() => void)[];
+let stops: (() => Promise<void>)[];
 let keyCounter = 0;
 
 beforeEach(async () => {
@@ -42,12 +44,14 @@ beforeEach(async () => {
   queues = [];
   children = [];
   cleanups = [];
+  stops = [];
   service = new PurchaseService({ pool, adapter: createSimulatedAdapter(pool), publicOrigin: "http://127.0.0.1:3402", hooks: purchaseHooks });
   const run = await createRun(pool, { paymentMode: "simulated", fixtureHash: DATASET_SHA256 });
   input = { runId: run.runId, jobType: "csv-report-v1", datasetVersion: "synthetic-sales-v1", fixtureHash: DATASET_SHA256 };
 });
 afterEach(async () => {
   for (const child of children) if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+  for (const stop of stops) await stop();
   for (const queue of queues) await queue.stop();
   cleanups.forEach(cleanup => cleanup());
   await pool.end();
@@ -217,6 +221,20 @@ describe("generations and fenced publication", () => {
     expect(await snapshot(order.orderId)).toEqual(before);
     expect(await count("worker.attempt_claimed")).toBe(0);
   });
+
+  it("the worker consumer executes every delivery even when no outcome observer is passed", async () => {
+    const orderId = await admitted();
+    const id = await outboxOf(orderId);
+    const queue = await openQueue();
+    await dispatchOutbox({ pool, queue });
+    // The production consumer, started as a caller without an onOutcome observer would start it.
+    const consumer = await startConsumer({ db: db.runtime, dataset, applicationName: "m3a-consumer-test" });
+    stops.push(() => consumer.stop());
+    await waitFor(stateIs(queue, id, "completed"), "the notification to be handled", 20_000);
+    // A handled notification means an executed order: the job completes only after publication.
+    expect(await snapshot(orderId)).toMatchObject({ state: "COMPLETED", payment: "SETTLED", generation: 1, results: 1, attempts: "1:SUCCEEDED" });
+    expect(await resultOf(orderId)).toMatchObject({ generation: 1, canonical_json_text: GOLDEN, sha256: GOLDEN_SHA });
+  });
 });
 
 describe("exhaustion", () => {
@@ -314,6 +332,46 @@ describe("exhaustion", () => {
     expect(await snapshot(orderId)).toMatchObject({ state: "COMPLETED", payment: "SETTLED", generation: 2, results: 1, attempts: "1:ABANDONED,2:SUCCEEDED" });
     expect(await resultOf(orderId)).toMatchObject({ generation: 2, canonical_json_text: GOLDEN, sha256: GOLDEN_SHA });
     expect(await count("order.failed")).toBe(0);
+  });
+
+  it("pages through open orders by exact timestamps, so an exhausted order after a full batch of healthy ones is recovered", async () => {
+    // Two older orders whose notifications are delivered but whose jobs are not failed (here: absent).
+    const healthy = [await admitted(), await admitted()];
+    const healthyJobs = [await outboxOf(healthy[0]!), await outboxOf(healthy[1]!)];
+    expect(await dispatchOutbox({ pool, queue: { publish: async () => true } })).toEqual({ delivered: 2, failed: 0 });
+    // The newest order's real pg-boss job is exhausted before any claim commits.
+    const exhausted = await admitted();
+    const exhaustedJob = await outboxOf(exhausted);
+    const queue = await openQueue();
+    expect(await dispatchOutbox({ pool, queue })).toEqual({ delivered: 1, failed: 0 });
+    execHooks.beforeClaimCommit = () => {
+      throw new Error("claim transaction lost");
+    };
+    await consume(queue, executor());
+    await waitFor(stateIs(queue, exhaustedJob, "failed"), "the newest job to exhaust its retries", 30_000);
+    // The stored times carry sub-millisecond digits, which a millisecond cursor would drop.
+    expect(await one("SELECT bool_or(extract(microseconds FROM created_at)::bigint % 1000 <> 0) AS sub_ms FROM app.orders WHERE id = ANY($1::uuid[])", [healthy])).toEqual({ sub_ms: true });
+
+    const examined: string[] = [];
+    const sweeper = new ExhaustionSweeper({
+      pool,
+      batch: 1,
+      queue: {
+        notificationState: async id => {
+          examined.push(id);
+          return queue.notificationState(id);
+        },
+      },
+    });
+    expect(await sweeper.pass()).toEqual([]);
+    expect(await sweeper.pass()).toEqual([]);
+    expect(await sweeper.pass()).toEqual([{ orderId: exhausted, outcome: "failed_before_claim" }]);
+    expect(examined).toEqual([...healthyJobs, exhaustedJob]);
+    expect(await snapshot(exhausted)).toMatchObject({ state: "FAILED", payment: "SETTLED", generation: 0, results: 0 });
+    // Past the last open order the walk starts again from the oldest.
+    expect(await sweeper.pass()).toEqual([]);
+    expect(await sweeper.pass()).toEqual([]);
+    expect(examined).toEqual([...healthyJobs, exhaustedJob, healthyJobs[0]]);
   });
 });
 

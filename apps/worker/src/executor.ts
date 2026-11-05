@@ -249,7 +249,12 @@ export class ExhaustionSweeper {
   readonly #queue: Pick<ReportQueue, "notificationState">;
   readonly #batch: number;
   readonly #hooks: SweepHooks;
-  #after: { createdAt: Date; id: string } | null = null;
+  /**
+   * Keyset cursor. The time is kept as PostgreSQL's exact microseconds since the epoch (a decimal
+   * string): a JavaScript Date keeps only milliseconds, and a truncated key would select the same
+   * rows again on every pass.
+   */
+  #after: { createdUs: string; id: string } | null = null;
 
   constructor(options: SweepOptions) {
     this.#pool = options.pool;
@@ -259,19 +264,21 @@ export class ExhaustionSweeper {
   }
 
   async pass(): Promise<{ orderId: string; outcome: ExhaustionOutcome }[]> {
-    const { rows } = await this.#pool.query<{ order_id: string; run_id: string; state: ExhaustedCandidate["state"]; current_generation: number; created_at: Date; notification_id: string | null }>(
-      `SELECT o.id AS order_id, o.run_id, o.state, o.current_generation, o.created_at,
+    // timestamptz has microsecond resolution, so this key is exact and orders like created_at.
+    const { rows } = await this.#pool.query<{ order_id: string; run_id: string; state: ExhaustedCandidate["state"]; current_generation: number; created_us: string; notification_id: string | null }>(
+      `SELECT o.id AS order_id, o.run_id, o.state, o.current_generation,
+              ((extract(epoch FROM o.created_at) * 1000000)::bigint)::text AS created_us,
               CASE WHEN o.state = 'QUEUED' THEN b.id::text ELSE a.queue_job_id END AS notification_id
          FROM app.orders o
          JOIN app.admission_outbox b ON b.order_id = o.id
          LEFT JOIN app.job_attempts a ON a.order_id = o.id AND a.generation = o.current_generation
         WHERE ((o.state = 'QUEUED' AND b.state = 'DELIVERED') OR o.state IN ('RUNNING', 'RETRYING'))
-          AND ($2::timestamptz IS NULL OR (o.created_at, o.id) > ($2::timestamptz, $3::uuid))
+          AND ($2::bigint IS NULL OR ((extract(epoch FROM o.created_at) * 1000000)::bigint, o.id) > ($2::bigint, $3::uuid))
         ORDER BY o.created_at, o.id LIMIT $1`,
-      [this.#batch, this.#after?.createdAt ?? null, this.#after?.id ?? null],
+      [this.#batch, this.#after?.createdUs ?? null, this.#after?.id ?? null],
     );
     const last = rows.at(-1);
-    this.#after = rows.length < this.#batch || !last ? null : { createdAt: last.created_at, id: last.order_id };
+    this.#after = rows.length < this.#batch || !last ? null : { createdUs: last.created_us, id: last.order_id };
     const outcomes: { orderId: string; outcome: ExhaustionOutcome }[] = [];
     for (const row of rows) {
       if (!row.notification_id) continue;

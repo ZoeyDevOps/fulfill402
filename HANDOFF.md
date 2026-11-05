@@ -2,8 +2,8 @@
 
 ## Current state — 5 November 2026
 - M0, M1 and M2 are merged into `main` (`d59d30a`); see [M0](M0_STATUS.md), [M1](M1_STATUS.md), [M2](M2_STATUS.md).
-- **M3a** (admission outbox dispatch, worker generations, fenced execution, exhaustion recovery; D4–D6) is delivered on `agent/fulfill402-m3a-0057` and awaits review; commands, results and open risks are in [M3_STATUS.md](M3_STATUS.md), decisions in [docs/M3_DECISIONS.md](docs/M3_DECISIONS.md).
-- Next task: Codex review of M3a, then owner integration; afterwards assign **M3b** (reconciler, chain evidence, result reads, T11 restart and T20 upgrade proofs).
+- **M3a** (admission outbox dispatch, worker generations, fenced execution, exhaustion recovery; D4–D6) is delivered on `agent/fulfill402-m3a-0057`. It awaits the conductor's decision on migration 0002 ([BLOCKED.md](BLOCKED.md)), then review; commands, results and open risks are in [M3_STATUS.md](M3_STATUS.md), decisions in [docs/M3_DECISIONS.md](docs/M3_DECISIONS.md).
+- Next task: the conductor decides [BLOCKED.md](BLOCKED.md) (authorize 0002 in M3a, or make D4 depend on M3b); then Codex re-review of M3a and owner integration; afterwards assign **M3b** (reconciler, chain evidence, result reads, T11 restart and T20 upgrade proofs).
 
 ## Bootstrap record — 19 October 2026 (historical)
 - Bootstrap prepared for Claude Code cloud; **M0 is the next implementation assignment, not completed**.

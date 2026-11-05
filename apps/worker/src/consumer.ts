@@ -18,7 +18,9 @@ export async function startConsumer(options: ConsumerOptions): Promise<{ stop():
   const queue = await openReportQueue(options.db, options.applicationName);
   const executor = new Executor({ pool, dataset: options.dataset, ...(options.hooks ? { hooks: options.hooks } : {}) });
   await queue.consume(async delivery => {
-    options.onOutcome?.(delivery, await executor.deliver(delivery));
+    // Execute first, unconditionally: an optional call would skip evaluating its arguments.
+    const outcome = await executor.deliver(delivery);
+    options.onOutcome?.(delivery, outcome);
   });
   return {
     async stop() {
