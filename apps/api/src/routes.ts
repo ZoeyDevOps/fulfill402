@@ -2,6 +2,7 @@ import express, { type RequestHandler } from "express";
 import { DATASET_SHA256, LIMITS, orderInputSchema, SafeError } from "@fulfill402/contracts";
 import { createRun } from "@fulfill402/db";
 import { SESSION_COOKIE, type AuthService, type Principal } from "./auth.ts";
+import { mountDashboard } from "./dashboard.ts";
 import { dropAfterAdmission, type LabSurface } from "./lab.ts";
 import { PurchaseService, type PurchaseOptions, type PurchaseResponse } from "./purchase.ts";
 
@@ -9,6 +10,8 @@ export interface PurchaseSurface extends PurchaseOptions {
   auth: AuthService;
   /** Present only when LAB_CONTROLS_ENABLED is set (M4, ADR-052). */
   lab?: LabSurface;
+  /** Stream timing overrides for tests. */
+  dashboard?: { pollMs?: number; keepAliveMs?: number };
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -73,6 +76,8 @@ export function createPurchaseRouter(options: PurchaseSurface): express.Router {
       res.status(409).json({ error: "active_run_exists", ...(rows[0] ? { runId: rows[0].id } : {}) });
     }
   }));
+  // M5 operator reads: the dashboard snapshot and the run's event stream (operator session only).
+  mountDashboard(router, { pool: options.pool, auth, labEnabled: options.lab !== undefined, ...options.dashboard });
   router.head("/runs/:runId", noMethod("GET"));
   router.get("/runs/:runId", auth.either, handle(async (req, res) => {
     const runId = req.params["runId"];

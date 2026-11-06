@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
 import { CAPABILITY_NOTICE, MILESTONE, SIMULATED_PAYMENTS_LABEL } from "@fulfill402/contracts";
-import { fetchHealth, type HealthState } from "./health.ts";
+import { Dashboard } from "./Dashboard.tsx";
+import type { HealthState } from "./health.ts";
 
 const UNKNOWN = "unknown";
 
@@ -75,12 +75,8 @@ export function StatusView({ state, onRefresh }: { state: HealthState; onRefresh
   );
 }
 
+/** Live operator dashboard, or `?mode=recorded` for a read-only trace with every control disabled. */
 export function App() {
-  const [state, setState] = useState<HealthState>({ kind: "loading" });
-  const refresh = useCallback(() => {
-    setState({ kind: "loading" });
-    void fetchHealth().then(setState);
-  }, []);
-  useEffect(refresh, [refresh]);
-  return <StatusView state={state} onRefresh={refresh} />;
+  const recorded = new URLSearchParams(window.location.search).get("mode") === "recorded";
+  return <Dashboard mode={recorded ? "recorded" : "live"} />;
 }

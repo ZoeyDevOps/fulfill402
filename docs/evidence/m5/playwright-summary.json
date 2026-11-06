@@ -1,0 +1,99 @@
+{
+  "schema": "fulfill402.e2e-summary.v1",
+  "generatedAt": "2026-11-06T14:50:31.976Z",
+  "runner": {
+    "playwright": "1.64.1",
+    "browser": "chromium",
+    "node": "v24.19.0",
+    "platform": "win32"
+  },
+  "status": "passed",
+  "durationMs": 21217,
+  "totals": {
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0
+  },
+  "tests": [
+    {
+      "title": "dashboard.spec.ts › operator arms F3, sees the kill, restarts with F4 and watches the recovery to the published result",
+      "status": "passed",
+      "durationMs": 17844,
+      "attachments": {
+        "run": {
+          "endToEndMs": 17781,
+          "purchaseToRecordedKillVisibleMs": null,
+          "killVisibleToPublishedResultVisibleMs": 15072,
+          "events": 20,
+          "reconnectedFromSeq": 20,
+          "viewport": "1280x800",
+          "reducedMotion": true
+        }
+      }
+    },
+    {
+      "title": "dashboard.spec.ts › non-operators are refused on every control route, the snapshot and the stream",
+      "status": "passed",
+      "durationMs": 392,
+      "attachments": {
+        "denied-matrix": {
+          "matrix": {
+            "scenarios/drop-response": {
+              "buyerBearer": 401,
+              "buyerBearerWithOrigin": 401,
+              "noCredential": 401,
+              "operatorForeignOrigin": 403,
+              "operatorNoOrigin": 403
+            },
+            "scenarios/duplicate-purchase": {
+              "buyerBearer": 401,
+              "buyerBearerWithOrigin": 401,
+              "noCredential": 401,
+              "operatorForeignOrigin": 403,
+              "operatorNoOrigin": 403
+            },
+            "scenarios/crash-worker": {
+              "buyerBearer": 401,
+              "buyerBearerWithOrigin": 401,
+              "noCredential": 401,
+              "operatorForeignOrigin": 403,
+              "operatorNoOrigin": 403
+            },
+            "scenarios/restart-recover": {
+              "buyerBearer": 401,
+              "buyerBearerWithOrigin": 401,
+              "noCredential": 401,
+              "operatorForeignOrigin": 403,
+              "operatorNoOrigin": 403
+            },
+            "stream": {
+              "buyerBearer": 401,
+              "noCredential": 401,
+              "operatorForeignOrigin": 403,
+              "operator": 200
+            },
+            "dashboard": {
+              "buyerBearer": 401,
+              "noCredential": 401,
+              "operatorForeignOrigin": 403,
+              "operator": 200
+            }
+          },
+          "commandsCreatedByRefusedRequests": 0
+        }
+      }
+    },
+    {
+      "title": "dashboard.spec.ts › recorded mode is read only: every control disabled, no API request, narrow layout",
+      "status": "passed",
+      "durationMs": 217,
+      "attachments": {
+        "recorded": {
+          "events": 20,
+          "apiRequests": 0,
+          "viewport": "390x844"
+        }
+      }
+    }
+  ]
+}

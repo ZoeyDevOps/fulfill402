@@ -181,7 +181,9 @@ describe("M4 scenario controls F1-F4 (real processes, real PostgreSQL)", () => {
           sent.end("{}");
         }),
       };
-      const webBundle = readdirSync(join(DEFAULT_WEB_DIST_DIR, "assets")).map(file => readFileSync(join(DEFAULT_WEB_DIST_DIR, "assets", file), "utf8")).join("\n");
+      // M5 (ADR-059): the live dashboard calls the controls from one lazily loaded chunk; no other asset names them.
+      const withControls = readdirSync(join(DEFAULT_WEB_DIST_DIR, "assets"))
+        .filter(file => { const text = readFileSync(join(DEFAULT_WEB_DIST_DIR, "assets", file), "utf8"); return text.includes("/api/lab") || text.includes("drop-response"); });
       expect((await lab.control("scenarios/drop-response")).status).toBe(202);
       expect((await lab.control("scenarios/drop-response")).body).toEqual({ error: "control_already_armed" });
       const started = Date.now();
@@ -208,7 +210,7 @@ describe("M4 scenario controls F1-F4 (real processes, real PostgreSQL)", () => {
         buyer_paid_once: typeof lab.journal()?.authorization === "string" && final.totals.payments === 1,
         controls_guarded: guards.noSession === 401 && guards.buyerRole === 401 && guards.foreignOrigin === 403 && guards.notJson === 400
           && guards.unknownField === 400 && guards.oversized === 400 && guards.foreignHost === 400,
-        controls_absent_from_web_bundle: !webBundle.includes("/api/lab") && !webBundle.includes("drop-response"),
+        controls_only_in_live_lab_chunk: withControls.length === 1 && /^lab-controls-[A-Za-z0-9_-]+\.js$/.test(withControls[0]!),
         one_credited_settlement: final.totals.settlements === 1 && final.totals.orders === 1 && final.totals.results === 1,
       };
       const summary = exportSummary(lab, "F1", { title: "Response dropped after committed admission",
