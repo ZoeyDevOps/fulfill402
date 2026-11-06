@@ -1,6 +1,6 @@
 {
   "schema": "fulfill402.e2e-summary.v1",
-  "generatedAt": "2026-11-06T15:04:34.553Z",
+  "generatedAt": "2026-11-06T15:26:08.966Z",
   "runner": {
     "playwright": "1.64.1",
     "browser": "chromium",
@@ -8,7 +8,7 @@
     "platform": "win32"
   },
   "status": "passed",
-  "durationMs": 20790,
+  "durationMs": 23251,
   "totals": {
     "passed": 3,
     "failed": 0,
@@ -18,13 +18,16 @@
     {
       "title": "dashboard.spec.ts › operator arms F3, sees the kill, restarts with F4 and watches the recovery to the published result",
       "status": "passed",
-      "durationMs": 18063,
+      "durationMs": 19994,
       "attachments": {
         "run": {
-          "endToEndMs": 18006,
-          "killVisibleToPublishedResultVisibleMs": 15532,
-          "events": 20,
-          "reconnectedFromSeq": 20,
+          "endToEndMs": 19933,
+          "killVisibleToPublishedResultVisibleMs": 14856,
+          "events": 22,
+          "reconnectedFromSeq": 22,
+          "streamRequests": 3,
+          "reconnectsWithLastEventId": 2,
+          "purchaseThroughPage": true,
           "viewport": "1280x800",
           "reducedMotion": true
         }
@@ -33,10 +36,17 @@
     {
       "title": "dashboard.spec.ts › non-operators are refused on every control route, the snapshot and the stream",
       "status": "passed",
-      "durationMs": 393,
+      "durationMs": 521,
       "attachments": {
         "denied-matrix": {
           "matrix": {
+            "commands/purchase": {
+              "buyerBearer": 401,
+              "buyerBearerWithOrigin": 401,
+              "noCredential": 401,
+              "operatorForeignOrigin": 403,
+              "operatorNoOrigin": 403
+            },
             "scenarios/drop-response": {
               "buyerBearer": 401,
               "buyerBearerWithOrigin": 401,
@@ -76,6 +86,11 @@
               "noCredential": 401,
               "operatorForeignOrigin": 403,
               "operator": 200
+            },
+            "buyerInstruction": {
+              "noCredential": 401,
+              "operator": 401,
+              "buyerBearer": 200
             }
           },
           "commandsCreatedByRefusedRequests": 0
@@ -85,10 +100,10 @@
     {
       "title": "dashboard.spec.ts › recorded mode is read only: every control disabled, no API request, narrow layout",
       "status": "passed",
-      "durationMs": 211,
+      "durationMs": 242,
       "attachments": {
         "recorded": {
-          "events": 20,
+          "events": 22,
           "apiRequests": 0,
           "viewport": "390x844"
         }

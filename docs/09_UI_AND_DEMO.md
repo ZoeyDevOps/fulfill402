@@ -32,7 +32,7 @@ Every card reads `GET /api/dashboard` (operator only): one REPEATABLE READ snaps
 | Card | Row | Shown (by committed state) |
 | --- | --- | --- |
 | Buyer | Intent key | `…` + last 4 characters of the idempotency key; “no intent yet” |
-| Buyer | Current action | No order: “No purchase intent yet”. F1 barrier parked for this order and no result: **“Response lost; checking existing order.”** (amber; a request failure, not a payment state). No payment: “Intent created; payment requested (402)”. PREPARED/SUBMITTING: “Authorization submitted; waiting for settlement”. UNRESOLVED: “Payment outcome not established; reading the same order, no new authorization” (amber). REJECTED: “Payment rejected; the buyer stops”. SETTLED without result: “Paid; waiting for the report”. Result: “Result available to download” |
+| Buyer | Current action | No order: “No purchase intent yet”. F1, only as far as the API observed it, while there is no result: its barrier holds the paid response → “Paid; the API is holding the response at after_admission_commit_before_http_response (not sent yet)”; released but no drop recorded yet → “Held response released; the API has not recorded the drop yet”; the API recorded the drop → “Response lost: the API dropped it after admission committed; the order and payment stand” (all amber; a request failure, never a payment state). The buyer's own “Response lost; checking existing order.” is its CLI output, which the API does not observe, so the page does not claim it. No payment: “Intent created; payment requested (402)”. PREPARED/SUBMITTING: “Authorization submitted; waiting for settlement”. UNRESOLVED: “Payment outcome not established; reading the same order, no new authorization” (amber). REJECTED: “Payment rejected; the buyer stops”. SETTLED without result: “Paid; waiting for the report”. Result: “Result available to download” |
 | Buyer | Authorizations created (buyer journal) | Always “unknown — the buyer's journal is not reported to the API” (no buyer telemetry route exists yet) |
 | Buyer | Authorizations bound by the API | Count of payment bindings in the run |
 | Payment | Mode | Simulated: “Simulated payment — not a blockchain transaction”; Base Sepolia: “Base Sepolia testnet” |
@@ -60,12 +60,13 @@ Every card reads `GET /api/dashboard` (operator only): one REPEATABLE READ snaps
 
 | Control | Enabled when | Otherwise |
 | --- | --- | --- |
+| Start the sample purchase (BUY) | No PENDING `purchase` and no order in the run; the API refuses otherwise (`control_already_armed`, `order_exists`) | “Instructed: waiting for the local buyer (buyer follow) to request the order.” / “This run already has its order; the buyer recovers it instead of buying again.” |
 | F1 drop response | No PENDING `drop_response` and the API barrier was never reached in this run | “Armed: the next paid purchase's response will be dropped after admission commits.” / “Already used in this run: one response drop per run.” |
 | F2 duplicate purchase | No PENDING `duplicate_purchase` | “Armed: run the buyer with --lab-duplicate to send its one authorization twice.” |
 | F3 kill worker (arms `worker_after_claim`) | No PENDING `crash_worker`, no unreleased worker barrier, and the latest observation is not an exit or a claimed kill | “Armed: waiting for a worker child to park at worker_after_claim.” / “A worker child is parked at <name>; wait for its release or kill.” / “The worker child has exited; restart it with F4 first.” |
 | F4 restart and recover | The latest observation is a recorded `worker.process_exited` and no `restart_recover` is PENDING | “Restart requested; waiting for the supervisor.” / “Needs an exited worker child: arm F3 and let the supervisor record the child's exit first.” |
 
-**Connection line** (`role="status"`, `aria-live="polite"`): “Connecting to the event stream…”, “Connected; no events yet”, “Connected; last event N”, “Reconnecting from event N (attempt k)”, “Stream failed: operator sign-in required”, “Stream failed: run not found”, “Stream failed: gave up reconnecting” (after 30 attempts), “Recorded run — read only (N events)”, or “No event stream: no run to follow”.
+**Connection line** (`role="status"`, `aria-live="polite"`): “Connecting to the event stream…”, “Connected; no events yet”, “Connected; last event N”, “Reconnecting from event N (attempt k)”, “Stream failed: operator sign-in required”, “Stream failed: run not found”, “Stream failed: gave up reconnecting” (after 30 attempts), “Recorded run — read only (N events)”, or “No event stream: no run to follow”. The stream follows the last run a snapshot reported: a failed or signed-out snapshot read neither stops nor resets it, and any restart of the stream for the same run resumes after the last event the page holds (`Last-Event-ID`), never from 0.
 
 **Timeline and inspector.** Events are kept once per seq, in seq order. Each row is a button (number, type, source, time); the inspector shows event id (seq), type, source, timestamp, entity, correlation, payment mode and the safe payload exactly as the server projected it, plus how many fields the server withheld.
 
@@ -94,7 +95,7 @@ If the video mixes simulated and testnet footage, label each segment. Do not imp
 2. Initialize ignored local config.
 3. Start local services retaining named volumes.
 4. Authenticate the loopback dashboard with the generated bootstrap code.
-5. Start the deterministic sample purchase.
+5. Start the local buyer once (`buyer follow --run <id>`), then start the deterministic sample purchase from the dashboard; the page instructs the buyer and never holds its credential.
 6. Trigger F1–F4 in their documented order.
 7. Download the report and sanitized trace.
 8. Stop and restart services using the same volumes.
