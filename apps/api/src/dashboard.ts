@@ -68,7 +68,8 @@ export function mountDashboard(router: express.Router, surface: DashboardSurface
       return;
     }
     let open = true;
-    req.on("close", () => { open = false; });
+    // The response closes when the client disconnects (or the server ends it); stop polling then.
+    res.on("close", () => { open = false; });
     res.status(200);
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
