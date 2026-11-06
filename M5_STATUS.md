@@ -44,3 +44,16 @@ The nonblocking notes are left for a later round: the retry budget resets on eve
 - **Stale strings.** The capability notice text is still M3b's (`startup.test.ts` requires it), and `MILESTONE` is still `M4`.
 - **F3 after recovery.** F3 is enabled again after a recovery; a second kill in the same run is decided by the server (ADR-051).
 - **Coverage.** Only Windows and Chromium were exercised. The observed kill is `SIGKILL` with exit code null (Node on Windows).
+
+## Conductor review, round 2 (2026-11-06)
+
+Five blocking entries across the two reviewers; four unique findings, all closed in `c945e04`:
+
+1. F2 now reaches the buyer, so the UI-triggered scenario actually submits the one authorization twice.
+2. The instruction survives intent creation, is retried after a failure, resumes after a restart, and is
+   consumed only by a terminal purchase that names it.
+3. A client that disconnects during the run lookup no longer leaves a registered stream polling.
+4. The buyer card no longer claims a 402 that intent creation does not issue.
+
+Checks at `c945e04`: typecheck, build, 114 integration tests and 4 Playwright tests, all green on this host.
+Each fix has a red-green proof: `docs/evidence/m5-integration-c945e04.md`.
