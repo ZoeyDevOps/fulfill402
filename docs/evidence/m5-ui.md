@@ -1,13 +1,13 @@
-# M5 dashboard evidence — code revision f14cb17
+# M5 dashboard evidence — code revision 5dc1c7c
 
-- Branch `agent/fulfill402-m5-1538`, code revision `f14cb17` (the commits after it change only documentation and evidence).
+- Branch `agent/fulfill402-m5-1538`, code revision `5dc1c7c` (the commits after it change only documentation and evidence).
 - Host: Windows 11, Node **24.19.0** (the repository requires 24.22.0), pnpm 12.14.0, `@playwright/test` 1.64.1, Chrome Headless Shell 156.0.8078.4 (Playwright chromium-headless-shell v1248, downloaded on this host).
 - Database: a disposable `postgres:17` container (PostgreSQL 17.11) on 127.0.0.1:55434 with a fresh volume. Each suite creates and drops its own databases.
 
 ## What ran
 
 ```
-F402_TEST_ADMIN_URL=<disposable admin URL> pnpm test:e2e     exit 0, 3 passed, 20.9 s wall (Playwright)
+F402_TEST_ADMIN_URL=<disposable admin URL> pnpm test:e2e     exit 0, 3 passed, 20.8 s wall (Playwright)
 ```
 
 `pnpm test:e2e` runs `vite build`, then `playwright test` (Chromium only, one worker, no retries). The suite starts the real API with `LAB_CONTROLS_ENABLED=1`, the real worker supervisor and, for the purchase, the real buyer CLI. The machine-readable summary is [m5/playwright-summary.json](m5/playwright-summary.json) (outcomes, durations and JSON attachments only; it contains no paths or logs).
@@ -16,7 +16,7 @@ F402_TEST_ADMIN_URL=<disposable admin URL> pnpm test:e2e     exit 0, 3 passed, 2
 | --- | --- | --- |
 | Operator arms F3, sees the kill, restarts with F4 and watches the recovery to the published result | passed | 18.1 s |
 | Non-operators are refused on every control route, the snapshot and the stream | passed | 0.39 s |
-| Recorded mode is read only: every control disabled, no API request, narrow layout | passed | 0.23 s |
+| Recorded mode is read only: every control disabled, no API request, narrow layout | passed | 0.21 s |
 
 ## The end-to-end run (test 1), as the page showed it
 1. Signed out: every card value reads `unknown`; every control reads “Disabled: Sign in as the local operator first.” The operator enters the bootstrap code in the form.
@@ -28,7 +28,7 @@ F402_TEST_ADMIN_URL=<disposable admin URL> pnpm test:e2e     exit 0, 3 passed, 2
 7. **Real reconnect:** the API process is killed. The connection line reads “Reconnecting from event 20 (attempt n)”. The API is restarted on the same database, the line returns to “Connected; last event 20”, and the timeline is still seq 1–20 with no duplicate.
 8. No test secret (buyer token, operator code, database password) appears in the page or in any `/api/dashboard` response. No snapshot names `signature`, `authorization`, `payload`, `nonce`, `payer`, `txHash` or `idempotencyKey`. At 1280×800 there is no horizontal overflow; reduced motion was emulated.
 
-Durations (Playwright clock, from the attachment): end to end 18 073 ms; from the kill visible on the page to the published result visible on the page, **15 587 ms** (M4's asserted bound for this path is 26 s).
+Durations (Playwright clock, from the attachment): end to end 18 006 ms; from the kill visible on the page to the published result visible on the page, **15 532 ms** (M4's asserted bound for this path is 26 s).
 
 ## Authorized / denied matrix (test 2)
 

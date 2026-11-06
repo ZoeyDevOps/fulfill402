@@ -1,8 +1,8 @@
-# M5 integration evidence — revision f14cb17
+# M5 integration evidence — revision 5dc1c7c
 
 Run by the implementer (Claude) on 2026-11-06, from the task branch's worktree.
 
-- Revision: `f14cb17` on `agent/fulfill402-m5-1538`, on top of `57b8927` and the M4 merge `41dbc44`
+- Revision: `5dc1c7c` on `agent/fulfill402-m5-1538` (`57b8927` dashboard, `f14cb17` capability notice, `5dc1c7c` the stream stops polling when its response closes), on top of the M4 merge `41dbc44`
 - Host: Windows 11, Node **24.19.0** (repository declares 24.22.0), pnpm 12.14.0
 - Database: disposable `postgres:17` container (PostgreSQL 17.11) on 127.0.0.1:55434, fresh volume, no retained data
 
@@ -30,6 +30,6 @@ They also include the M4 scenarios, whose F1 bundle check is now `controls_only_
 ## A failure during the run, and its cause
 The first `pnpm test:integration` attempt (on `57b8927`) failed in two places:
 1. `packages/db` `cli.test.ts` failed because of the environment. The first container's admin password was 12 characters, and the secret-file rule needs 16–256 printable characters. Recreating the container with a compliant password fixed it; no code changed.
-2. `apps/api` `startup.test.ts` failed because of a real regression: the new dashboard had dropped the capability notice that the test requires in the served bundle. `f14cb17` restores it. Every number above comes from the run at `f14cb17`.
+2. `apps/api` `startup.test.ts` failed because of a real regression: the new dashboard had dropped the capability notice that the test requires in the served bundle. `f14cb17` restores it. The same suite also ran green at `f14cb17`. Every number above comes from the final run at `5dc1c7c`.
 
 Not run: Compose / `lab:up`, `lab:scenarios` as a separate command (its scenarios ran inside `test:integration`), Node 24.22, Linux, funded Base Sepolia.

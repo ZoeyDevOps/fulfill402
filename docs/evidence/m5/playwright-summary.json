@@ -1,6 +1,6 @@
 {
   "schema": "fulfill402.e2e-summary.v1",
-  "generatedAt": "2026-11-06T15:01:43.900Z",
+  "generatedAt": "2026-11-06T15:04:34.553Z",
   "runner": {
     "playwright": "1.64.1",
     "browser": "chromium",
@@ -8,7 +8,7 @@
     "platform": "win32"
   },
   "status": "passed",
-  "durationMs": 20671,
+  "durationMs": 20790,
   "totals": {
     "passed": 3,
     "failed": 0,
@@ -18,11 +18,11 @@
     {
       "title": "dashboard.spec.ts › operator arms F3, sees the kill, restarts with F4 and watches the recovery to the published result",
       "status": "passed",
-      "durationMs": 18005,
+      "durationMs": 18063,
       "attachments": {
         "run": {
-          "endToEndMs": 17952,
-          "killVisibleToPublishedResultVisibleMs": 15495,
+          "endToEndMs": 18006,
+          "killVisibleToPublishedResultVisibleMs": 15532,
           "events": 20,
           "reconnectedFromSeq": 20,
           "viewport": "1280x800",
@@ -33,7 +33,7 @@
     {
       "title": "dashboard.spec.ts › non-operators are refused on every control route, the snapshot and the stream",
       "status": "passed",
-      "durationMs": 362,
+      "durationMs": 393,
       "attachments": {
         "denied-matrix": {
           "matrix": {
@@ -85,7 +85,7 @@
     {
       "title": "dashboard.spec.ts › recorded mode is read only: every control disabled, no API request, narrow layout",
       "status": "passed",
-      "durationMs": 229,
+      "durationMs": 211,
       "attachments": {
         "recorded": {
           "events": 20,
