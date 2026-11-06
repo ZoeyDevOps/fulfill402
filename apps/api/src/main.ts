@@ -14,6 +14,7 @@ import {
   runService,
 } from "@fulfill402/runtime";
 import { assertUiAssets, createApp } from "./app.ts";
+import { createStreamRegistry } from "./dashboard.ts";
 import { createHealthProbe } from "./health.ts";
 import { createAuth } from "./auth.ts";
 import { PurchaseService } from "./purchase.ts";
@@ -55,8 +56,9 @@ await runService(logger, async () => {
 
   const auth = await createAuth(pool, { publicOrigin, buyerToken, operatorBootstrapCode, internalHost: process.env["API_INTERNAL_HOST"] ?? "api:3000" });
   const adapter = createSimulatedAdapter(pool);
+  const streams = createStreamRegistry();
   const app = createApp({ health: createHealthProbe(pool, schema, config.paymentMode), webDistDir, logger,
-    purchase: { pool, publicOrigin, auth, adapter, ...(lab.enabled ? { lab: { pool, auth, settings: lab, logger } } : {}) } });
+    purchase: { pool, publicOrigin, auth, adapter, dashboard: { streams }, ...(lab.enabled ? { lab: { pool, auth, settings: lab, logger } } : {}) } });
   // Startup and periodic settlement reconciliation (ADR-047): the simulator journal for simulated
   // payments, the configured chain reader (if any) for real ones.
   const reconciler = new Reconciler({
@@ -69,6 +71,8 @@ await runService(logger, async () => {
   reconciler.start();
   onShutdown(logger, async () => {
     await reconciler.stop();
+    // Open dashboard streams never end on their own; end them so server.close() can complete.
+    streams.closeAll();
     await close(server);
     await pool.end();
   });

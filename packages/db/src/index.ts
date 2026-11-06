@@ -11,3 +11,4 @@ export * from "./events.ts";
 export * from "./runs.ts";
 export * from "./setup.ts";
 export * from "./lab.ts";
+export * from "./dashboard.ts";

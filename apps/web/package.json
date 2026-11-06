@@ -2,14 +2,15 @@
   "name": "@fulfill402/web",
   "version": "0.0.0",
   "private": true,
-  "description": "Local dashboard. In M1 it shows the lab's honest status: simulated payments, purchases not implemented.",
+  "description": "Local dashboard. M5 operator dashboard: committed state, the authenticated event stream and the scenario controls.",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run test/unit"
+    "test": "vitest run test/unit",
+    "test:e2e": "vite build && playwright test"
   },
   "dependencies": {
     "@fulfill402/contracts": "workspace:*",
@@ -17,6 +18,9 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@fulfill402/db": "workspace:*",
+    "@fulfill402/runtime": "workspace:*",
+    "@playwright/test": "1.64.1",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

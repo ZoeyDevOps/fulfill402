@@ -31,6 +31,12 @@ export interface PurchaseOptions {
    * authorization.
    */
   duplicate?: boolean;
+  /**
+   * The buyer's own instruction, echoed on its order and payment requests. The API consumes exactly this
+   * command when the purchase reaches a terminal state, so a normal purchase can never eat an armed F2
+   * instruction that is still waiting (review round 2, finding 1).
+   */
+  instructionId?: string;
 }
 
 export interface PurchaseResult {
@@ -143,6 +149,7 @@ export async function purchase(options: PurchaseOptions): Promise<PurchaseResult
     return fetcher(`${apiOrigin}${path}`, {
       method, redirect: "error", signal: AbortSignal.timeout(timeoutMs),
       headers: { Authorization: `Bearer ${options.token}`, ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+        ...(options.instructionId ? { "x-lab-instruction": options.instructionId } : {}),
         ...(path === "/api/orders" ? { "Idempotency-Key": retained!.intent.idempotencyKey } : {}),
         ...(header ? { "PAYMENT-SIGNATURE": header } : {}) },
       ...(method === "POST" ? { body: JSON.stringify(input) } : {}),

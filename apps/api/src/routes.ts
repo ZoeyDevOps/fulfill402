@@ -1,7 +1,8 @@
 import express, { type RequestHandler } from "express";
 import { DATASET_SHA256, LIMITS, orderInputSchema, SafeError } from "@fulfill402/contracts";
-import { createRun } from "@fulfill402/db";
+import { applyPurchaseInstruction, createRun, pendingBuyerInstruction } from "@fulfill402/db";
 import { SESSION_COOKIE, type AuthService, type Principal } from "./auth.ts";
+import { mountDashboard, type StreamRegistry } from "./dashboard.ts";
 import { dropAfterAdmission, type LabSurface } from "./lab.ts";
 import { PurchaseService, type PurchaseOptions, type PurchaseResponse } from "./purchase.ts";
 
@@ -9,6 +10,8 @@ export interface PurchaseSurface extends PurchaseOptions {
   auth: AuthService;
   /** Present only when LAB_CONTROLS_ENABLED is set (M4, ADR-052). */
   lab?: LabSurface;
+  /** Stream timing overrides for tests. */
+  dashboard?: { pollMs?: number; keepAliveMs?: number; streams?: StreamRegistry };
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -73,6 +76,18 @@ export function createPurchaseRouter(options: PurchaseSurface): express.Router {
       res.status(409).json({ error: "active_run_exists", ...(rows[0] ? { runId: rows[0].id } : {}) });
     }
   }));
+  // M5 operator reads: the dashboard snapshot and the run's event stream (operator session only).
+  mountDashboard(router, { pool: options.pool, auth, labEnabled: options.lab !== undefined, ...options.dashboard });
+  // M5 (ADR-061): the local buyer's read-only view of a pending purchase instruction (lab only).
+  if (options.lab) {
+    router.head("/runs/:runId/buyer-instruction", noMethod("GET"));
+    router.get("/runs/:runId/buyer-instruction", auth.buyer, handle(async (req, res) => {
+      const runId = req.params["runId"];
+      if (typeof runId !== "string" || !UUID.test(runId)) throw new SafeError("not_found", "the run does not exist");
+      const instruction = await pendingBuyerInstruction(options.pool, runId);
+      res.json({ purchase: instruction });
+    }));
+  }
   router.head("/runs/:runId", noMethod("GET"));
   router.get("/runs/:runId", auth.either, handle(async (req, res) => {
     const runId = req.params["runId"];
@@ -88,6 +103,8 @@ export function createPurchaseRouter(options: PurchaseSurface): express.Router {
     const key = req.headers["idempotency-key"];
     if (typeof key !== "string") throw new SafeError("invalid_request", "an idempotency key is required");
     const result = await service.create(parsed.data, key);
+    // The instruction stays PENDING here on purpose: the buyer may not reach the payment, and a consumed
+    // instruction would then be unrecoverable while re-arming is refused as order_exists (ADR-065).
     res.status(result.status).json(result.body);
   }));
   router.post("/orders/:id/purchase", auth.buyer, auth.jsonMutation, json, handle(async (req, res) => {
@@ -97,6 +114,13 @@ export function createPurchaseRouter(options: PurchaseSurface): express.Router {
     const header = req.headers["payment-signature"];
     if (typeof id !== "string" || (header !== undefined && typeof header !== "string")) throw new SafeError("invalid_request", "the paid request is malformed");
     const result = await service.purchase(id, parsed.data, header);
+    // A terminal purchase consumes the instruction the buyer named; a pending or unresolved one keeps it,
+    // so the follower retries (or resumes after a restart) instead of abandoning the work.
+    const instruction = req.headers["x-lab-instruction"];
+    if (options.lab && typeof instruction === "string"
+        && (result.body.paymentState === "SETTLED" || result.body.paymentState === "REJECTED")) {
+      await applyPurchaseInstruction(options.pool, parsed.data.runId, id, instruction);
+    }
     // F1: only a paid request whose admission has committed can have its response dropped.
     if (options.lab && header !== undefined && result.body.paymentState === "SETTLED"
         && await dropAfterAdmission(options.lab, req, { runId: parsed.data.runId, orderId: id })) return;
