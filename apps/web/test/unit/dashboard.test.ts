@@ -100,10 +100,25 @@ describe("docs/09 state matrix", () => {
     expect(paymentRows(at("dropped")).find(r => r.label === "Payment state")!.value).toBe("Settled (simulated settlement)");
   });
 
+  it("never claims a 402 that intent creation did not issue", () => {
+    const intent = loaded({ order: { orderId: "o", keySuffix: "abcd", inputHash: "h", state: "INTENT_CREATED", currentGeneration: 0, responseHold: "none" } });
+    const action = buyerRows(intent).find(r => r.label === "Current action")!.value;
+    // Intent creation answers 201 and issues no challenge, so naming a 402 here would be invented state.
+    expect(action).toBe("Intent created; awaiting payment");
+    expect(action).not.toMatch(/402|requested/i);
+  });
+
   it("gates F1-F4 from committed state with the contract's reasons", () => {
     expect(enabled(loaded())).toEqual({ BUY: true, F1: true, F2: true, F3: true, F4: false });
+    // Review round 2, finding 2: the buyer recovers on its own and a pending instruction survives a restart,
+    // so an existing order is no longer a dead end — the text has to say which path recovers it.
     const ordered = loaded({ order: { orderId: "o", keySuffix: "abcd", inputHash: "h", state: "QUEUED", currentGeneration: 0, responseHold: "none" } });
-    expect(reason(ordered, "BUY")).toBe("This run already has its order; the buyer recovers it instead of buying again.");
+    expect(enabled(ordered)["BUY"]).toBe(false);
+    expect(reason(ordered, "BUY")).toBe("This run already has its order; the buyer recovers it on its own, and a pending instruction survives a restart. Nothing to instruct.");
+    const finished = loaded({ order: { orderId: "o", keySuffix: "abcd", inputHash: "h", state: "SUCCEEDED", currentGeneration: 1, responseHold: "none" },
+      result: { state: "PUBLISHED", sha256: "a".repeat(64), publishedAt: "2026-11-06T00:00:00.000Z", available: true } as never });
+    expect(enabled(finished)["BUY"]).toBe(false);
+    expect(reason(finished, "BUY")).toBe("This run already has its order and its result; nothing left to recover.");
     expect(reason(loaded({ lab: { pending: [{ command: "purchase", checkpoint: null }], dropUsed: false, parkedWorkerBarrier: null } }), "BUY"))
       .toBe("Instructed: waiting for the local buyer (buyer follow) to request the order.");
     expect(reason(loaded(), "F4")).toBe("Needs an exited worker child: arm F3 and let the supervisor record the child's exit first.");

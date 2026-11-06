@@ -91,17 +91,21 @@ export function mountDashboard(router: express.Router, surface: DashboardSurface
     if (streams.closing) { res.status(503).json({ error: "shutting_down" }); return; }
     let cursor = resumeCursor(req);
     if (cursor === undefined) { res.status(400).json({ error: "invalid_request" }); return; }
+    // Cleanup is registered before the first await: a client that disconnects while the run is being
+    // looked up must still close the stream, or the loop below polls a dead connection for ever.
+    let open = true;
+    const forget = streams.add(() => { open = false; res.end(); });
+    const close = () => { open = false; forget(); };
+    res.on("close", close);
     try {
       const exists = await pool.query("SELECT 1 FROM app.demo_runs WHERE id = $1", [runId]);
-      if (!exists.rowCount) { res.status(404).json({ error: "not_found" }); return; }
+      if (!exists.rowCount) { close(); res.status(404).json({ error: "not_found" }); return; }
     } catch (error) {
+      close();
       next(error);
       return;
     }
-    let open = true;
-    // The response closes when the client disconnects (or the server ends it); stop polling then.
-    const forget = streams.add(() => { open = false; res.end(); });
-    res.on("close", () => { open = false; forget(); });
+    if (!open || res.destroyed) return;
     res.status(200);
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");

@@ -28,7 +28,8 @@ export function buyerRows(state: SnapshotState): Row[] {
   else if (order.responseHold === "held" && !result) action = { label: "Current action", value: "Paid; the API is holding the response at after_admission_commit_before_http_response (not sent yet)", tone: "attention" };
   else if (order.responseHold === "released" && !result) action = { label: "Current action", value: "Held response released; the API has not recorded the drop yet", tone: "attention" };
   else if (order.responseHold === "dropped" && !result) action = { label: "Current action", value: "Response lost: the API dropped it after admission committed; the order and payment stand", tone: "attention" };
-  else if (!payment) action = { label: "Current action", value: "Intent created; payment requested (402)", tone: "progress" };
+  // Intent creation answers 201 and issues no challenge, so this is not a 402 yet (ADR-065).
+  else if (!payment) action = { label: "Current action", value: "Intent created; awaiting payment", tone: "progress" };
   else if (payment.state === "UNRESOLVED") action = { label: "Current action", value: "Payment outcome not established; reading the same order, no new authorization", tone: "attention" };
   else if (payment.state === "REJECTED") action = { label: "Current action", value: "Payment rejected; the buyer stops", tone: "bad" };
   else if (payment.state !== "SETTLED") action = { label: "Current action", value: "Authorization submitted; waiting for settlement", tone: "progress" };
@@ -151,10 +152,11 @@ export function controlStates(state: SnapshotState, busy: ReadonlySet<ControlId>
   const p = s.worker.process;
   const reasons: Record<ControlId, string | null> = {
     BUY: pending("purchase") ? "Instructed: waiting for the local buyer (buyer follow) to request the order."
-      : s.order ? "This run already has its order; the buyer recovers it instead of buying again." : null,
+      : s.order && s.result ? "This run already has its order and its result; nothing left to recover."
+      : s.order ? "This run already has its order; the buyer recovers it on its own, and a pending instruction survives a restart. Nothing to instruct." : null,
     F1: pending("drop_response") ? "Armed: the next paid purchase's response will be dropped after admission commits."
       : s.lab.dropUsed ? "Already used in this run: one response drop per run." : null,
-    F2: pending("duplicate_purchase") ? "Armed: run the buyer with --lab-duplicate to send its one authorization twice." : null,
+    F2: pending("duplicate_purchase") ? "Armed: the local buyer will send its one journaled authorization twice at the same time; both requests carry the same authorization." : null,
     F3: pending("crash_worker") ? "Armed: waiting for a worker child to park at worker_after_claim."
       : s.lab.parkedWorkerBarrier ? `A worker child is parked at ${s.lab.parkedWorkerBarrier.name}; wait for its release or kill.`
       : p.kind === "exited" || p.kind === "kill_claimed" ? "The worker child has exited; restart it with F4 first." : null,

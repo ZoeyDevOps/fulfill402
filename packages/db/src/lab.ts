@@ -82,26 +82,44 @@ export async function consumeControl(pool: pg.Pool, runId: string, control: "dup
   });
 }
 
-/** The PENDING purchase instruction for the local buyer, if any (M5, ADR-061). Read-only. */
-export async function pendingPurchase(pool: pg.Pool, runId: string): Promise<string | null> {
-  const { rows } = await pool.query<{ id: string }>(
-    "SELECT id FROM app.lab_commands WHERE run_id = $1 AND target = 'buyer' AND command = 'purchase' AND state = 'PENDING'", [runId]);
-  return rows[0]?.id ?? null;
+export interface BuyerInstruction {
+  commandId: string;
+  /** F2: the buyer must send its one journaled authorization twice, at the same time. */
+  duplicate: boolean;
 }
 
 /**
- * Applies a PENDING purchase instruction when the API observes the buyer's own order or payment
- * request in that run. Nothing pending is the normal case (a CLI purchase), so it writes nothing.
+ * The PENDING buyer instruction for this run, if any (M5, ADR-061; review round 2, findings 1 and 2).
+ * `duplicate_purchase` is returned too, so arming F2 actually reaches the buyer instead of sitting PENDING
+ * while the buyer makes an ordinary purchase.
  */
-export async function applyPurchaseInstruction(pool: pg.Pool, runId: string, orderId: string): Promise<boolean> {
-  if (!(await pendingPurchase(pool, runId))) return false;
+export async function pendingBuyerInstruction(pool: pg.Pool, runId: string): Promise<BuyerInstruction | null> {
+  const { rows } = await pool.query<{ id: string; command: string }>(
+    `SELECT id, command FROM app.lab_commands
+      WHERE run_id = $1 AND target = 'buyer' AND state = 'PENDING'
+        AND command IN ('purchase', 'duplicate_purchase')
+      ORDER BY issued_at, id LIMIT 1`, [runId]);
+  const row = rows[0];
+  return row ? { commandId: row.id, duplicate: row.command === "duplicate_purchase" } : null;
+}
+
+/**
+ * Consumes exactly the instruction the buyer says it followed, once its purchase reached a terminal state.
+ * Intent creation must not consume it: an outage between the unpaid order and the payment would otherwise
+ * erase the instruction with the order still open and re-arming refused as `order_exists`
+ * (review round 2, findings 1 and 2). An unknown or already-consumed command writes nothing.
+ */
+export async function applyPurchaseInstruction(pool: pg.Pool, runId: string, orderId: string,
+    commandId: string): Promise<boolean> {
   return withRunTransaction(pool, runId, async tx => {
-    const { rows } = await tx.query<{ id: string }>(
+    const { rows } = await tx.query<{ id: string; command: string }>(
       `UPDATE app.lab_commands SET state = 'APPLIED', applied_at = clock_timestamp()
-        WHERE run_id = $1 AND target = 'buyer' AND command = 'purchase' AND state = 'PENDING' RETURNING id`, [runId]);
+        WHERE id = $1 AND run_id = $2 AND target = 'buyer' AND state = 'PENDING'
+          AND command IN ('purchase', 'duplicate_purchase')
+        RETURNING id, command`, [commandId, runId]);
     if (!rows[0]) return false;
-    await tx.appendEvent({ eventType: "scenario.applied", entityType: "scenario", entityId: rows[0].id, correlationId: orderId, actor: "api",
-      data: { control: "purchase" } });
+    await tx.appendEvent({ eventType: "scenario.applied", entityType: "scenario", entityId: rows[0].id,
+      correlationId: orderId, actor: "api", data: { control: rows[0].command } });
     return true;
   });
 }

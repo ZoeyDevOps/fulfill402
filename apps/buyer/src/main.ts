@@ -82,34 +82,51 @@ async function follow(config: BuyerConfig, runId: string | undefined): Promise<n
   if (!tokenFile) throw new SafeError("invalid_config", "BUYER_API_TOKEN_FILE is required");
   const token = readSecretFile(tokenFile, "BUYER_API_TOKEN_FILE");
   const logger = createLogger("buyer", config.logLevel);
-  const handled = new Set<string>();
+  // Completion belongs to the API: an instruction stays PENDING until the purchase it asked for reaches a
+  // terminal state, so a failure is retried and a restart resumes instead of losing the work in memory.
+  const attempts = new Map<string, number>();
+  const MAX_ATTEMPTS = 5;
+  let inFlight = false;
   let stopped = false;
   onShutdown(logger, async () => { stopped = true; });
   logger.info({ event: "buyer_following" }, "waiting for the operator's purchase instruction");
   while (!stopped) {
-    let commandId: string | null = null;
+    let instruction: { commandId: string; duplicate: boolean } | null = null;
     try {
       const response = await fetch(new URL(`/api/runs/${runId}/buyer-instruction`, config.apiBaseUrl), {
         redirect: "error", signal: AbortSignal.timeout(3000), headers: { Authorization: `Bearer ${token}`, accept: "application/json" } });
       if (response.ok) {
-        const body = (await response.json()) as { purchase?: { commandId?: unknown } | null };
+        const body = (await response.json()) as { purchase?: { commandId?: unknown; duplicate?: unknown } | null };
         const id = body.purchase?.commandId;
-        commandId = typeof id === "string" && RUN_ID.test(id) ? id : null;
+        instruction = typeof id === "string" && RUN_ID.test(id)
+          ? { commandId: id, duplicate: body.purchase?.duplicate === true } : null;
       } else {
         await response.body?.cancel();
       }
     } catch {
       // The API is unreachable or slow; ask again on the next pass.
     }
-    if (commandId && !handled.has(commandId)) {
-      handled.add(commandId);
-      logger.info({ event: "buyer_instruction_received" }, "purchasing as instructed");
+    const attemptOf = (id: string) => attempts.get(id) ?? 0;
+    if (instruction && !inFlight && attemptOf(instruction.commandId) < MAX_ATTEMPTS) {
+      // Set before the await, cleared after: a second pass can never start a second purchase.
+      inFlight = true;
+      const attempt = attemptOf(instruction.commandId) + 1;
+      attempts.set(instruction.commandId, attempt);
+      logger.info({ event: "buyer_instruction_received", attempt, duplicate: instruction.duplicate }, "purchasing as instructed");
       try {
         const result = await submitPurchase({ stateDir: config.stateDir, apiBaseUrl: config.apiBaseUrl,
-          publicOrigin: process.env["BUYER_PUBLIC_ORIGIN"] ?? config.apiBaseUrl, token, runId });
-        logger.info({ event: "buyer_purchase_finished", state: result.state, recovered: result.recovered }, "instructed purchase finished");
+          publicOrigin: process.env["BUYER_PUBLIC_ORIGIN"] ?? config.apiBaseUrl, token, runId,
+          duplicate: instruction.duplicate, instructionId: instruction.commandId });
+        // The API consumes a terminal purchase; a pending one is retried on a later pass.
+        if (result.state !== "pending") attempts.delete(instruction.commandId);
+        logger.info({ event: "buyer_purchase_finished", state: result.state, recovered: result.recovered,
+          copies: result.copies?.length ?? 1, sameOrder: result.copies ? new Set(result.copies.map(c => c.orderId)).size === 1 : true },
+          "instructed purchase finished");
       } catch (error) {
-        logger.warn({ event: "buyer_purchase_failed", ...(isSafeError(error) ? { code: error.code } : {}) }, "instructed purchase failed");
+        logger.warn({ event: "buyer_purchase_failed", attempt, ...(isSafeError(error) ? { code: error.code } : {}) },
+          "instructed purchase failed; it will be retried");
+      } finally {
+        inFlight = false;
       }
     }
     await new Promise(done => setTimeout(done, 250));

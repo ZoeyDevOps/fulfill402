@@ -17,6 +17,15 @@ Main area:
 
 Counters are derived from committed state/events. Show unknown values as unknown, not zero. Never display a simulated receipt as a blockchain transaction.
 
+## Buyer instruction lifecycle
+
+An operator instruction is a committed command, not a message. It stays PENDING until the purchase it asked for
+reaches a terminal state (SETTLED or REJECTED); a failed or pending attempt leaves it in place, so the follower
+retries and a restarted follower resumes. A terminal purchase consumes exactly the instruction the buyer names
+on its own request, so an armed F2 instruction is never eaten by an ordinary purchase. Intent creation never
+consumes it: an outage between the unpaid order and the payment would otherwise erase the instruction with the
+order still open and re-arming refused as `order_exists`.
+
 ## Interaction rules
 Before a valid run, fault controls explain what must happen first. A control arms a specific checkpoint, not a race against an animation. F4 is enabled after a worker child exits or another eligible recovery condition exists.
 
@@ -32,7 +41,7 @@ Every card reads `GET /api/dashboard` (operator only): one REPEATABLE READ snaps
 | Card | Row | Shown (by committed state) |
 | --- | --- | --- |
 | Buyer | Intent key | `…` + last 4 characters of the idempotency key; “no intent yet” |
-| Buyer | Current action | No order: “No purchase intent yet”. F1, only as far as the API observed it, while there is no result: its barrier holds the paid response → “Paid; the API is holding the response at after_admission_commit_before_http_response (not sent yet)”; released but no drop recorded yet → “Held response released; the API has not recorded the drop yet”; the API recorded the drop → “Response lost: the API dropped it after admission committed; the order and payment stand” (all amber; a request failure, never a payment state). The buyer's own “Response lost; checking existing order.” is its CLI output, which the API does not observe, so the page does not claim it. No payment: “Intent created; payment requested (402)”. PREPARED/SUBMITTING: “Authorization submitted; waiting for settlement”. UNRESOLVED: “Payment outcome not established; reading the same order, no new authorization” (amber). REJECTED: “Payment rejected; the buyer stops”. SETTLED without result: “Paid; waiting for the report”. Result: “Result available to download” |
+| Buyer | Current action | No order: “No purchase intent yet”. F1, only as far as the API observed it, while there is no result: its barrier holds the paid response → “Paid; the API is holding the response at after_admission_commit_before_http_response (not sent yet)”; released but no drop recorded yet → “Held response released; the API has not recorded the drop yet”; the API recorded the drop → “Response lost: the API dropped it after admission committed; the order and payment stand” (all amber; a request failure, never a payment state). The buyer's own “Response lost; checking existing order.” is its CLI output, which the API does not observe, so the page does not claim it. No payment: “Intent created; awaiting payment” — intent creation answers 201 and issues no challenge, so naming a 402 here would invent state. PREPARED/SUBMITTING: “Authorization submitted; waiting for settlement”. UNRESOLVED: “Payment outcome not established; reading the same order, no new authorization” (amber). REJECTED: “Payment rejected; the buyer stops”. SETTLED without result: “Paid; waiting for the report”. Result: “Result available to download” |
 | Buyer | Authorizations created (buyer journal) | Always “unknown — the buyer's journal is not reported to the API” (no buyer telemetry route exists yet) |
 | Buyer | Authorizations bound by the API | Count of payment bindings in the run |
 | Payment | Mode | Simulated: “Simulated payment — not a blockchain transaction”; Base Sepolia: “Base Sepolia testnet” |
@@ -60,9 +69,9 @@ Every card reads `GET /api/dashboard` (operator only): one REPEATABLE READ snaps
 
 | Control | Enabled when | Otherwise |
 | --- | --- | --- |
-| Start the sample purchase (BUY) | No PENDING `purchase` and no order in the run; the API refuses otherwise (`control_already_armed`, `order_exists`) | “Instructed: waiting for the local buyer (buyer follow) to request the order.” / “This run already has its order; the buyer recovers it instead of buying again.” |
+| Start the sample purchase (BUY) | No PENDING `purchase` and no order in the run; the API refuses otherwise (`control_already_armed`, `order_exists`) | “Instructed: waiting for the local buyer (buyer follow) to request the order.” / “This run already has its order; the buyer recovers it on its own, and a pending instruction survives a restart. Nothing to instruct.” / with the order's result published: “This run already has its order and its result; nothing left to recover.” |
 | F1 drop response | No PENDING `drop_response` and the API barrier was never reached in this run | “Armed: the next paid purchase's response will be dropped after admission commits.” / “Already used in this run: one response drop per run.” |
-| F2 duplicate purchase | No PENDING `duplicate_purchase` | “Armed: run the buyer with --lab-duplicate to send its one authorization twice.” |
+| F2 duplicate purchase | No PENDING `duplicate_purchase` | “Armed: the local buyer will send its one journaled authorization twice at the same time; both requests carry the same authorization.” The buyer follows the instruction itself; it is consumed only when the purchase it asked for reaches a terminal state. |
 | F3 kill worker (arms `worker_after_claim`) | No PENDING `crash_worker`, no unreleased worker barrier, and the latest observation is not an exit or a claimed kill | “Armed: waiting for a worker child to park at worker_after_claim.” / “A worker child is parked at <name>; wait for its release or kill.” / “The worker child has exited; restart it with F4 first.” |
 | F4 restart and recover | The latest observation is a recorded `worker.process_exited` and no `restart_recover` is PENDING | “Restart requested; waiting for the supervisor.” / “Needs an exited worker child: arm F3 and let the supervisor record the child's exit first.” |
 

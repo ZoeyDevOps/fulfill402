@@ -118,7 +118,7 @@ test("operator arms F3, sees the kill, restarts with F4 and watches the recovery
   await expect(page.getByTestId("control-message")).toHaveText("BUY: accepted by the API.");
   const finished = await follower.waitForEvent("buyer_purchase_finished", 30_000);
   expect(finished["state"]).toBe("admitted");
-  await expect(page.getByTestId("reason-BUY")).toHaveText("Disabled: This run already has its order; the buyer recovers it instead of buying again.");
+  await expect(page.getByTestId("reason-BUY")).toHaveText("Disabled: This run already has its order; the buyer recovers it on its own, and a pending instruction survives a restart. Nothing to instruct.");
   await expect(page.getByTestId("worker-card")).toContainText(/Exited: child #1, (signal SIGKILL|exit code -?\d+), at worker_after_claim \(generation 1\)/, { timeout: 45_000 });
   const killedAt = Date.now();
   await expect(page.getByTestId("payment-card")).toContainText("Settled (simulated settlement)");

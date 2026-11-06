@@ -1,6 +1,6 @@
 {
   "schema": "fulfill402.e2e-summary.v1",
-  "generatedAt": "2026-11-06T15:26:08.966Z",
+  "generatedAt": "2026-11-06T16:27:10.194Z",
   "runner": {
     "playwright": "1.64.1",
     "browser": "chromium",
@@ -8,9 +8,9 @@
     "platform": "win32"
   },
   "status": "passed",
-  "durationMs": 23251,
+  "durationMs": 25470,
   "totals": {
-    "passed": 3,
+    "passed": 4,
     "failed": 0,
     "skipped": 0
   },
@@ -18,11 +18,11 @@
     {
       "title": "dashboard.spec.ts › operator arms F3, sees the kill, restarts with F4 and watches the recovery to the published result",
       "status": "passed",
-      "durationMs": 19994,
+      "durationMs": 19694,
       "attachments": {
         "run": {
-          "endToEndMs": 19933,
-          "killVisibleToPublishedResultVisibleMs": 14856,
+          "endToEndMs": 19640,
+          "killVisibleToPublishedResultVisibleMs": 14275,
           "events": 22,
           "reconnectedFromSeq": 22,
           "streamRequests": 3,
@@ -36,7 +36,7 @@
     {
       "title": "dashboard.spec.ts › non-operators are refused on every control route, the snapshot and the stream",
       "status": "passed",
-      "durationMs": 521,
+      "durationMs": 529,
       "attachments": {
         "denied-matrix": {
           "matrix": {
@@ -100,12 +100,28 @@
     {
       "title": "dashboard.spec.ts › recorded mode is read only: every control disabled, no API request, narrow layout",
       "status": "passed",
-      "durationMs": 242,
+      "durationMs": 213,
       "attachments": {
         "recorded": {
           "events": 22,
           "apiRequests": 0,
           "viewport": "390x844"
+        }
+      }
+    },
+    {
+      "title": "f2.spec.ts › operator arms F2 and the buyer submits its one authorization twice",
+      "status": "passed",
+      "durationMs": 996,
+      "attachments": {
+        "f2": {
+          "orders": 1,
+          "payments": 1,
+          "settled": 1,
+          "reports": 1,
+          "attempts": 1,
+          "copies": 2,
+          "sameOrder": true
         }
       }
     }

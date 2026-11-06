@@ -129,27 +129,39 @@ describe("M5 operator dashboard surface", () => {
     await waitFor(async () => (await snapshot()).order?.responseHold === "dropped", "the API to record the dropped response");
   });
 
-  it("instructs the local buyer through a read-only buyer route and applies it when the buyer's order arrives", async () => {
+  it("keeps the buyer's instruction PENDING after the order, so an outage before the payment cannot lose it", async () => {
     const instruction = (headers: Record<string, string>) => fetch(`${base}/api/runs/${runId}/buyer-instruction`, { headers });
     const buyer = { authorization: `Bearer ${buyerToken}` };
     expect(await (await instruction(buyer)).json()).toEqual({ purchase: null });
     const armed = await asOperator("commands/purchase");
     expect(armed.status).toBe(202);
     const { commandId } = (await armed.json()) as { commandId: string };
-    expect(await (await instruction(buyer)).json()).toEqual({ purchase: { commandId } });
+    expect(await (await instruction(buyer)).json()).toEqual({ purchase: { commandId, duplicate: false } });
     expect((await instruction({ cookie })).status).toBe(401);
     expect((await instruction({})).status).toBe(401);
     expect((await fetch(`${base}/api/lab/runs/${runId}/commands/purchase`, { method: "POST",
       headers: { ...buyer, "content-type": "application/json" }, body: "{}" })).status).toBe(401);
     expect((await asOperator("commands/purchase")).status).toBe(409);
     const order = await createOrder();
-    expect(await (await instruction(buyer)).json()).toEqual({ purchase: null });
-    expect((await pool.query("SELECT state FROM app.lab_commands WHERE id = $1", [commandId])).rows[0].state).toBe("APPLIED");
-    const events = await pool.query("SELECT correlation_id FROM app.events WHERE run_id = $1 AND event_type = 'scenario.applied' AND safe_payload->>'control' = 'purchase'", [runId]);
-    expect(events.rows).toEqual([{ correlation_id: order.orderId }]);
-    const again = await asOperator("commands/purchase");
-    expect(again.status).toBe(409);
-    expect(await again.json()).toEqual({ error: "order_exists" });
+    expect(order.orderId).toEqual(expect.any(String));
+    // Review round 2, finding 2: the instruction must survive intent creation. Consuming it here left an
+    // open order with no instruction and made re-arming fail with order_exists.
+    expect(await (await instruction(buyer)).json()).toEqual({ purchase: { commandId, duplicate: false } });
+    const row = await pool.query("SELECT state FROM app.lab_commands WHERE id = $1", [commandId]);
+    expect(row.rows[0].state).toBe("PENDING");
+    const applied = await pool.query("SELECT 1 FROM app.events WHERE run_id = $1 AND event_type = 'scenario.applied'", [runId]);
+    expect(applied.rowCount).toBe(0);
+    expect((await asOperator("commands/purchase")).status).toBe(409);
+  });
+
+  it("asks the buyer for exactly two submissions when F2 is armed", async () => {
+    const buyer = { authorization: `Bearer ${buyerToken}` };
+    const armed = await asOperator("scenarios/duplicate-purchase");
+    expect(armed.status).toBe(202);
+    const { commandId } = (await armed.json()) as { commandId: string };
+    // Review round 2, finding 1: F2 used to sit PENDING while the buyer made an ordinary purchase.
+    expect(await (await fetch(`${base}/api/runs/${runId}/buyer-instruction`, { headers: buyer })).json())
+      .toEqual({ purchase: { commandId, duplicate: true } });
   });
 
   it("ends open streams at shutdown so server.close() completes, and refuses a stream while closing", async () => {
