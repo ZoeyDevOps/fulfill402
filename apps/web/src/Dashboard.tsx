@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { SIMULATED_PAYMENTS_LABEL, type DisplayEvent } from "@fulfill402/contracts";
+import { CAPABILITY_NOTICE, SIMULATED_PAYMENTS_LABEL, type DisplayEvent } from "@fulfill402/contracts";
 import { fetchRecordedTrace, fetchReportPreview, fetchSnapshot, signIn } from "./api.ts";
 import { connectionText, liveSource, mergeEvents, recordedSource, type ConnectionState, type TimelineSource } from "./stream.ts";
 import { EventInspector, EventTimeline } from "./Timeline.tsx";
@@ -131,6 +131,11 @@ export function Dashboard({ mode, source }: { mode: "live" | "recorded"; source?
         </span>
       </header>
       <main>
+        <section aria-labelledby="notice-heading" className="notice">
+          <h2 id="notice-heading">What this lab does</h2>
+          <p>{CAPABILITY_NOTICE}</p>
+          <p className="muted">Simulated payments contact no facilitator, RPC endpoint or blockchain; no simulated value is a transaction.</p>
+        </section>
         {snapshot.kind === "signed_out" ? <SignIn onSignedIn={refresh} /> : null}
         {snapshot.kind === "failed" ? <p className="card" role="alert">The API's committed state could not be read ({snapshot.reason === "unreachable" ? "unreachable" : "unexpected response"}). Every value below is unknown.</p> : null}
         <section aria-labelledby="state-heading">
