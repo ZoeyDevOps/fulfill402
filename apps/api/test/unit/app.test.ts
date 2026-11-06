@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { healthResponseSchema, SafeError, type HealthResponse } from "@fulfill402/contracts";
 import { createLogger } from "@fulfill402/runtime";
 import { createApp } from "../../src/app.ts";
+import { isLoopbackPeer } from "../../src/lab.ts";
 
 const dist = mkdtempSync(join(tmpdir(), "f402-dist-"));
 mkdirSync(join(dist, "assets"));
@@ -17,7 +18,7 @@ writeFileSync(join(dist, ".env"), "SECRET=1");
 const body: HealthResponse = {
   service: "fulfill402-api",
   status: "ready",
-  milestone: "M3b",
+  milestone: "M4",
   paymentMode: "simulated",
   paymentsLabel: "SIMULATED PAYMENTS",
   capabilities: { purchases: "not_implemented", execution: "not_implemented" },
@@ -102,5 +103,19 @@ describe("M1 HTTP surface", () => {
 
   it("refuses to start without built assets", () => {
     expect(() => createApp({ health: async () => ({ status: 200, body }), webDistDir: join(dist, "missing"), logger: silent })).toThrow(SafeError);
+  });
+});
+
+describe("M4 lab controls surface", () => {
+  it("does not exist unless the runtime enables lab controls", async () => {
+    for (const path of ["/api/lab/runs/00000000-0000-4000-8000-000000000000/scenarios/crash-worker", "/api/lab/runs/x/controls"]) {
+      const response = await fetch(`${base}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      expect(response.status).toBe(404);
+    }
+  });
+
+  it("accepts only a loopback peer address, never a forwarded header", () => {
+    expect(["127.0.0.1", "::1", "::ffff:127.0.0.1"].every(isLoopbackPeer)).toBe(true);
+    expect([undefined, "", "10.0.0.2", "172.17.0.1", "::ffff:10.0.0.2", "127.0.0.2", "localhost"].some(isLoopbackPeer)).toBe(false);
   });
 });

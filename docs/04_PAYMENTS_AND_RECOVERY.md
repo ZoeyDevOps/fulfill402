@@ -64,6 +64,8 @@ F3 and F4 are intentionally a pair. F4 also documents a manual API/worker/buyer 
 
 Extra crash cutpoints are internal correctness tests, not additional public scenario buttons.
 
+M4 implements the four as lab controls ([ADR-051 to ADR-055](M4_DECISIONS.md)); none changes a payment, admission, fencing or result rule. F1's barrier is reached only by a paid request whose payment is already SETTLED, so the drop always follows the committed admission. F2 sends one journaled authorization twice; the existing binding rules decide. F3's kill is SIGKILL of the supervisor's own child after it parked at `worker_after_claim`; the recorded exit is what the supervisor observed. F4 recovers only through pg-boss heartbeat-loss retry and the order's generation fence; recovery is measured from the recorded exit to `results.created_at`. Evidence: [docs/evidence/m4-scenarios.md](evidence/m4-scenarios.md).
+
 ## Guarantees and conditions
 
 | Claim | Precise boundary |

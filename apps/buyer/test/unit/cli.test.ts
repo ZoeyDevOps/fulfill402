@@ -29,7 +29,7 @@ beforeAll(async () => {
       JSON.stringify({
         service: "fulfill402-api",
         status: "ready",
-        milestone: "M3b",
+        milestone: "M4",
         paymentMode: "simulated",
         paymentsLabel: "SIMULATED PAYMENTS",
         capabilities: { purchases: "simulated_admission", execution: "durable" },

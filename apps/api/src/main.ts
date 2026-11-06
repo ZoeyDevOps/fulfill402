@@ -1,6 +1,6 @@
 import { once } from "node:events";
 import type { Server } from "node:http";
-import { SafeError } from "@fulfill402/contracts";
+import { parseLabControls, SafeError } from "@fulfill402/contracts";
 import { createPool, waitForSchemaCompatibility } from "@fulfill402/db";
 import { createRpcChainReader, createSimulatedAdapter, parseRpcEndpoint } from "@fulfill402/payments";
 import {
@@ -42,6 +42,8 @@ await runService(logger, async () => {
   const chain = rpcFile
     ? createRpcChainReader({ url: parseRpcEndpoint(readSecretFile(rpcFile, "RECONCILER_RPC_URL_FILE"), "RECONCILER_RPC_URL_FILE") })
     : undefined;
+  // M4 scenario controls (ADR-052): off by default; when off, no control route exists.
+  const lab = parseLabControls(process.env);
   const webDistDir = config.webDistDir ?? DEFAULT_WEB_DIST_DIR;
   assertUiAssets(webDistDir);
   loadDatasetFixture(config.fixtureDir);
@@ -54,7 +56,7 @@ await runService(logger, async () => {
   const auth = await createAuth(pool, { publicOrigin, buyerToken, operatorBootstrapCode, internalHost: process.env["API_INTERNAL_HOST"] ?? "api:3000" });
   const adapter = createSimulatedAdapter(pool);
   const app = createApp({ health: createHealthProbe(pool, schema, config.paymentMode), webDistDir, logger,
-    purchase: { pool, publicOrigin, auth, adapter } });
+    purchase: { pool, publicOrigin, auth, adapter, ...(lab.enabled ? { lab: { pool, auth, settings: lab, logger } } : {}) } });
   // Startup and periodic settlement reconciliation (ADR-047): the simulator journal for simulated
   // payments, the configured chain reader (if any) for real ones.
   const reconciler = new Reconciler({
@@ -79,6 +81,7 @@ await runService(logger, async () => {
       schemaVersion: schema.schemaVersion,
       purchases: "simulated_admission",
       chainReconciliation: chain ? "configured" : "not_configured",
+      labControls: lab.enabled ? "enabled" : "disabled",
     },
     "API ready: simulated paid admission, settlement reconciliation and result reads",
   );

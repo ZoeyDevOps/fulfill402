@@ -1,0 +1,32 @@
+{
+  "schema": "fulfill402.scenario.v1",
+  "scenario": "F4-restart-worker",
+  "title": "New worker child recovers through the durable queue",
+  "paymentMode": "simulated",
+  "outcome": "passed",
+  "generatedAt": "2026-11-05T22:36:47.461Z",
+  "ids": {
+    "runId": "eba2762a-8d8e-4460-9362-ec2e16f77142",
+    "orderId": "0b3e423c-6036-4554-bf1f-fb171b507a18",
+    "paymentId": "dd4410a3-c399-4f3c-9ab2-0fd3b7605c70"
+  },
+  "durationsMs": {
+    "killToPublished": 14788,
+    "recoveryBound": 26000
+  },
+  "observed": {
+    "killedChildPid": 38316,
+    "newChildPid": 10916,
+    "publishedGeneration": 2,
+    "attempts": "1:ABANDONED,2:SUCCEEDED",
+    "resultSha256": "345bffa8eed15f8253fb77cd5fc8b90a9eef316885879fa281b0b2f6f044316f"
+  },
+  "checks": {
+    "restart_accepted": true,
+    "new_child_started": true,
+    "newer_generation_published": true,
+    "expected_report": true,
+    "one_result_one_settlement": true,
+    "recovered_within_bound": true
+  }
+}

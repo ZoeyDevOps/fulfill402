@@ -66,6 +66,8 @@ An abrupt worker kill is performed by the fixed supervisor. Record child PID/gen
 
 Each scenario exports a safe trace and an assertion summary.
 
+**M4 runner.** `pnpm lab:scenarios` (headless; needs `F402_TEST_ADMIN_URL` for a disposable PostgreSQL 17) runs `apps/api/test/integration/scenarios.test.ts`: real API, worker supervisor and buyer processes, one fresh database per scenario, driven only through the `/api/lab` controls. It writes `docs/evidence/m4-scenario-<F>.json` (`fulfill402.scenario.v1`: outcome, identifiers, measured durations, named checks), validated by the evidence allowlist and checked against the lab's secrets. F4 has two summaries: a new child under the same supervisor, and a full API and worker restart on the retained database and buyer state. The documented recovery bound is heartbeat 10 s + monitor 5 s + retry delay 1 s + 10 s child start (26 s), plus 30 s for a full restart ([ADR-054](M4_DECISIONS.md)). The same suite runs in `pnpm test:integration` without writing files. Results: [m4-scenarios.md](evidence/m4-scenarios.md).
+
 ## Simulated settlement persistence
 The simulator writes a separate simulated_settlements table in its own committed transaction before the application's paid-admission transaction. This models an external-success/local-write-failure boundary and survives API restart. It is deliberately not evidence of a blockchain transfer.
 

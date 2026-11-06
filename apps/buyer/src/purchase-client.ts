@@ -25,6 +25,12 @@ export interface PurchaseOptions {
   timeoutMs?: number;
   /** The default is explicitly synthetic. No automatic paying-fetch wrapper is used. */
   prepareAuthorization?: (quote: PaymentQuote) => string | Promise<string>;
+  /**
+   * F2 (M4): send the one journaled authorization twice at the same time. The operator arms and
+   * consumes the duplicate_purchase control; the buyer has no lab route. Never creates a second
+   * authorization.
+   */
+  duplicate?: boolean;
 }
 
 export interface PurchaseResult {
@@ -33,6 +39,8 @@ export interface PurchaseResult {
   paymentState: string | null;
   executionState: string;
   recovered: boolean;
+  /** F2 only: what each concurrent copy observed. */
+  copies?: { orderId: string; paymentState: string | null; executionState: string }[];
 }
 
 type ReadyJournal = BuyerJournal & { order: OrderStatus };
@@ -234,6 +242,11 @@ export async function purchase(options: PurchaseOptions): Promise<PurchaseResult
     // This marker is durable before submission: it means a request may have reached the server.
     publishDispatch(options.stateDir, ready, lease);
     ready.dispatched = true;
+    if (options.duplicate) {
+      const header = ready.authorization;
+      const both = await Promise.all([submit(header), submit(header)]);
+      return { ...both[0], copies: both.map(copy => ({ orderId: copy.orderId, paymentState: copy.paymentState, executionState: copy.executionState })) };
+    }
     return await submit(ready.authorization);
   } catch (error) {
     if (error instanceof SafeError || error instanceof BuyerBusyError || error instanceof LeaseLostError) throw error;

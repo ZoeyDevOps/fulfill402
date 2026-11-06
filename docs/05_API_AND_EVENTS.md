@@ -27,12 +27,15 @@ Browser mutation routes validate Origin against the local UI origin, use JSON bo
 | GET /api/runs/:id/events?afterSeq=N | Operator/buyer | Resume cursor | Authenticated SSE-framed fetch stream |
 | GET /api/runs/:id/export | Operator | None | Allowlisted sanitized JSON trace |
 | POST /api/runs/:id/buyer-events | Buyer | Allowlisted safe buyer diagnostic event | Append observed client telemetry; never authorize payment or admit work |
-| POST /api/runs/:id/scenarios/drop-response | Operator | Order reference | Arm F1 for one paid-admission checkpoint |
-| POST /api/runs/:id/scenarios/duplicate-purchase | Operator | Existing logical buyer intent | Trigger exactly two original purchase submissions |
-| POST /api/runs/:id/scenarios/crash-worker | Operator | Order reference | Arm F3 and terminate fixed child at checkpoint |
-| POST /api/runs/:id/scenarios/restart-recover | Operator | Run reference | Start fixed worker child and resume recovery |
+| POST /api/lab/runs/:id/scenarios/drop-response | Operator | `{}` | Arm F1 at after_admission_commit_before_http_response (202, or 409 `control_already_armed` / `run_not_active`) |
+| POST /api/lab/runs/:id/scenarios/duplicate-purchase | Operator | `{}` | Arm F2: the buyer may claim exactly one duplicate submission |
+| POST /api/lab/runs/:id/scenarios/crash-worker | Operator | `{}` or `{ "checkpoint": "worker_after_claim" \| "worker_before_result_commit" }` | Arm F3: the supervisor kills its child once it parks there |
+| POST /api/lab/runs/:id/scenarios/restart-recover | Operator | `{}` | F4: the supervisor starts a new fixed child (refused while one runs) |
+| POST /api/lab/runs/:id/checkpoints/:name/release | Operator | `{}` | Release the latest reached barrier once (200; a worker barrier's crash command is cancelled); otherwise 409 `checkpoint_already_released` / `checkpoint_not_reached` / `checkpoint_claimed_by_kill`, recorded |
+| GET /api/lab/runs/:id/controls | Operator | None | Barriers, commands and recorded process exits for a headless runner |
+| POST /api/lab/runs/:id/commands/duplicate-purchase/consume | Operator | `{}` | Consume the armed F2 control once before running the buyer (202, else 409 `control_not_armed`, recorded) |
 
-The scenario routes signal the deterministic buyer through durable lab commands. They do not receive or expose its private key. Operator run creation is administrative setup, not a paid service. The buyer-events route accepts only its fixed diagnostic event types; client telemetry is not settlement proof and cannot change order/payment state. Buyer authorization counts come from its persisted journal and matching safe telemetry.
+The `/api/lab` routes (M4, [ADR-052](M4_DECISIONS.md)) exist only when `LAB_CONTROLS_ENABLED` is set; otherwise they are 404. They are operator-only (the buyer bearer is refused on every one), accept only a loopback TCP peer, pass the Host and Origin checks, are JSON-only with the 16 KiB limit, take fixed bodies, and are never part of the web bundle or a replay. Accepted controls append `scenario.armed` / `scenario.applied`, refusals `scenario.refused`, and the supervisor's observed child exit `worker.process_exited`. The scenario routes signal the deterministic buyer through durable lab commands. They do not receive or expose its private key. Operator run creation is administrative setup, not a paid service. The buyer-events route accepts only its fixed diagnostic event types; client telemetry is not settlement proof and cannot change order/payment state. Buyer authorization counts come from its persisted journal and matching safe telemetry.
 
 ## Input contract
 Only jobType=csv-report-v1 and datasetVersion=synthetic-sales-v1 are valid. Include the expected fixture hash from the run. Reject unknown fields, wrong fixture version, oversized bodies, missing keys, or invalid key syntax before returning payment requirements.
