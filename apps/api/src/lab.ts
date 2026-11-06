@@ -1,7 +1,7 @@
 import express, { type Request, type RequestHandler, type Response } from "express";
 import type pg from "pg";
 import { CHECKPOINT_NAMES, LIMITS, type CheckpointName, type LabControlSettings } from "@fulfill402/contracts";
-import { armControl, awaitRelease, consumeControl, reachBarrier, releaseBarrier, type ControlOutcome, type LabControl } from "@fulfill402/db";
+import { armControl, awaitRelease, consumeControl, reachBarrier, releaseBarrier, withRunTransaction, type ControlOutcome, type LabControl } from "@fulfill402/db";
 import type { Logger } from "@fulfill402/runtime";
 import type { AuthService } from "./auth.ts";
 
@@ -81,6 +81,9 @@ export function createLabRouter(surface: LabSurface): express.Router {
       answer(res, await armControl(pool, runId(req)!, control, parsed.checkpoint ?? fixed));
     });
   const operator = [auth.operator, auth.jsonMutation, json];
+  // M5 (ADR-061): instruct the local buyer to make the run's one purchase. The buyer reads the
+  // instruction through its own read-only route; the API applies it when the buyer's order arrives.
+  router.post("/runs/:runId/commands/purchase", ...operator, arm("purchase", false, null));
   router.post("/runs/:runId/scenarios/drop-response", ...operator, arm("drop_response", false, "after_admission_commit_before_http_response"));
   router.post("/runs/:runId/scenarios/duplicate-purchase", ...operator, arm("duplicate_purchase", false, null));
   router.post("/runs/:runId/scenarios/crash-worker", ...operator, arm("crash_worker", true, "worker_after_claim"));
@@ -125,5 +128,13 @@ export async function dropAfterAdmission(surface: LabSurface, req: Request, at: 
   const released = await awaitRelease(surface.pool, at.runId, barrier, name, surface.settings.barrierTimeoutMs);
   req.socket.destroy();
   surface.logger.warn({ event: "lab_response_dropped", released }, "lab control dropped the HTTP response after committed admission");
+  // M5 (ADR-062): record the drop the API just carried out, so the dashboard reports a lost response
+  // only after it happened. A failed write leaves the response shown as held or released, never lost.
+  try {
+    await withRunTransaction(surface.pool, at.runId, tx => tx.appendEvent({ eventType: "scenario.applied", entityType: "scenario", entityId: barrier,
+      correlationId: at.orderId, actor: "api", data: { control: "drop_response", checkpoint: name, outcome: "response_dropped" } }));
+  } catch {
+    surface.logger.warn({ event: "lab_response_drop_unrecorded" }, "the dropped response could not be recorded");
+  }
   return true;
 }

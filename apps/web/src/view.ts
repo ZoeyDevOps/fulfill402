@@ -24,12 +24,15 @@ export function buyerRows(state: SnapshotState): Row[] {
   let action: Row;
   if (!s.run) action = { label: "Current action", value: "No run yet", tone: "neutral" };
   else if (!order) action = { label: "Current action", value: "No purchase intent yet", tone: "neutral" };
-  else if (order.responseDropped && !result) action = { label: "Current action", value: "Response lost; checking existing order.", tone: "attention" };
+  // F1 is reported only as far as the API observed it (ADR-062): held, released, then dropped.
+  else if (order.responseHold === "held" && !result) action = { label: "Current action", value: "Paid; the API is holding the response at after_admission_commit_before_http_response (not sent yet)", tone: "attention" };
+  else if (order.responseHold === "released" && !result) action = { label: "Current action", value: "Held response released; the API has not recorded the drop yet", tone: "attention" };
+  else if (order.responseHold === "dropped" && !result) action = { label: "Current action", value: "Response lost: the API dropped it after admission committed; the order and payment stand", tone: "attention" };
   else if (!payment) action = { label: "Current action", value: "Intent created; payment requested (402)", tone: "progress" };
   else if (payment.state === "UNRESOLVED") action = { label: "Current action", value: "Payment outcome not established; reading the same order, no new authorization", tone: "attention" };
   else if (payment.state === "REJECTED") action = { label: "Current action", value: "Payment rejected; the buyer stops", tone: "bad" };
   else if (payment.state !== "SETTLED") action = { label: "Current action", value: "Authorization submitted; waiting for settlement", tone: "progress" };
-  else if (result) action = { label: "Current action", value: order.responseDropped ? "Response was lost; the existing order's result is available" : "Result available to download", tone: "ok" };
+  else if (result) action = { label: "Current action", value: order.responseHold === "dropped" ? "Response was lost; the existing order's result is available" : "Result available to download", tone: "ok" };
   else action = { label: "Current action", value: "Paid; waiting for the report", tone: "progress" };
   return [
     { label: "Intent key", value: order ? `…${order.keySuffix}` : "no intent yet", tone: order ? "neutral" : "unknown" },
@@ -123,10 +126,11 @@ export function counterRows(state: SnapshotState): Row[] {
   ];
 }
 
-export type ControlId = "F1" | "F2" | "F3" | "F4";
+export type ControlId = "BUY" | "F1" | "F2" | "F3" | "F4";
 export interface ControlState { id: ControlId; title: string; explanation: string; enabled: boolean; reason: string }
 
 export const CONTROLS: { id: ControlId; title: string; explanation: string }[] = [
+  { id: "BUY", title: "Start the sample purchase", explanation: "Instructs the local buyer (buyer follow) to make this run's one simulated purchase; the dashboard never holds the buyer credential." },
   { id: "F1", title: "F1 — Drop the response", explanation: "Arms after_admission_commit_before_http_response: the next paid purchase is admitted, then its HTTP response is dropped." },
   { id: "F2", title: "F2 — Duplicate purchase", explanation: "Arms one duplicate submission: the buyer may send its one journaled authorization twice." },
   { id: "F3", title: "F3 — Kill the worker", explanation: "Arms worker_after_claim: the supervisor kills its worker child once the child parks there." },
@@ -146,6 +150,8 @@ export function controlStates(state: SnapshotState, busy: ReadonlySet<ControlId>
   const pending = (command: string) => s.lab!.pending.some(p => p.command === command);
   const p = s.worker.process;
   const reasons: Record<ControlId, string | null> = {
+    BUY: pending("purchase") ? "Instructed: waiting for the local buyer (buyer follow) to request the order."
+      : s.order ? "This run already has its order; the buyer recovers it instead of buying again." : null,
     F1: pending("drop_response") ? "Armed: the next paid purchase's response will be dropped after admission commits."
       : s.lab.dropUsed ? "Already used in this run: one response drop per run." : null,
     F2: pending("duplicate_purchase") ? "Armed: run the buyer with --lab-duplicate to send its one authorization twice." : null,

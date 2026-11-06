@@ -23,7 +23,11 @@ export interface DashboardSnapshot {
     inputHash: string;
     state: string;
     currentGeneration: number;
-    responseDropped: boolean;
+    /**
+     * F1 as observed: "held" while the API holds the admitted response at its barrier, "released"
+     * once released but before the API recorded the drop, "dropped" after the API recorded it.
+     */
+    responseHold: "none" | "held" | "released" | "dropped";
   } | null;
   payment: {
     state: "PREPARED" | "SUBMITTING" | "SETTLED" | "UNRESOLVED" | "REJECTED";

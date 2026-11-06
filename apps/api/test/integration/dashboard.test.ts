@@ -4,13 +4,14 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DATASET_SHA256, type DashboardSnapshot, type DisplayEvent } from "@fulfill402/contracts";
+import { DATASET_SHA256, type DashboardSnapshot, type DisplayEvent, type OrderInput, type OrderStatus } from "@fulfill402/contracts";
 import { createPool, createRun, withRunTransaction } from "@fulfill402/db";
-import { createMigratedTestDatabase, type TestDatabase } from "@fulfill402/db/testing";
-import { createSimulatedAdapter } from "@fulfill402/payments";
+import { createMigratedTestDatabase, waitFor, type TestDatabase } from "@fulfill402/db/testing";
+import { createSimulatedAdapter, createSimulatedAuthorization } from "@fulfill402/payments";
 import { createLogger } from "@fulfill402/runtime";
 import { createApp } from "../../src/app.ts";
 import { createAuth } from "../../src/auth.ts";
+import { createStreamRegistry, type StreamRegistry } from "../../src/dashboard.ts";
 
 /** M5: the operator dashboard snapshot and the run's SSE stream with Last-Event-ID resume (ADR-056, ADR-057). */
 const buyerToken = `f402_buyer_${"7e".repeat(32)}`;
@@ -23,6 +24,7 @@ let server: Server;
 let base: string;
 let runId: string;
 let cookie: string;
+let streams: StreamRegistry;
 
 async function freePort(): Promise<number> {
   const probe = createServer();
@@ -38,9 +40,12 @@ beforeEach(async () => {
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
   const auth = await createAuth(pool, { publicOrigin: base, buyerToken, operatorBootstrapCode: bootstrapCode });
+  const logger = createLogger("m5-dashboard-tests", "error");
+  streams = createStreamRegistry();
   const app = createApp({
-    health: async () => { throw new Error("not used"); }, webDistDir: dist, logger: createLogger("m5-dashboard-tests", "error"),
-    purchase: { pool, adapter: createSimulatedAdapter(pool), auth, publicOrigin: base, dashboard: { pollMs: 25, keepAliveMs: 200 } },
+    health: async () => { throw new Error("not used"); }, webDistDir: dist, logger,
+    purchase: { pool, adapter: createSimulatedAdapter(pool), auth, publicOrigin: base, dashboard: { pollMs: 25, keepAliveMs: 200, streams },
+      lab: { pool, auth, settings: { enabled: true, barrierTimeoutMs: 20_000 }, logger } },
   });
   server = app.listen(port, "127.0.0.1");
   await new Promise<void>(resolve => server.once("listening", resolve));
@@ -99,7 +104,72 @@ function rawGet(path: string, headers: Record<string, string>): Promise<number> 
   });
 }
 
+const input = (): OrderInput => ({ runId, jobType: "csv-report-v1", datasetVersion: "synthetic-sales-v1", fixtureHash: DATASET_SHA256 });
+const asBuyer = (path: string, body: unknown, headers: Record<string, string> = {}) => fetch(`${base}${path}`, { method: "POST",
+  headers: { authorization: `Bearer ${buyerToken}`, "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+const asOperator = (path: string) => fetch(`${base}/api/lab/runs/${runId}/${path}`, { method: "POST", headers: { cookie, origin: base, "content-type": "application/json" }, body: "{}" });
+const snapshot = async () => (await (await fetch(`${base}/api/dashboard`, { headers: { cookie } })).json()) as DashboardSnapshot;
+const createOrder = async () => (await (await asBuyer("/api/orders", input(), { "idempotency-key": "m5-dashboard-key-0001" })).json()) as OrderStatus;
+
 describe("M5 operator dashboard surface", () => {
+  it("reports an armed F1 response as held until the API records the drop, never lost before it", async () => {
+    expect((await asOperator("scenarios/drop-response")).status).toBe(202);
+    const order = await createOrder();
+    const parked = asBuyer(`/api/orders/${order.orderId}/purchase`, input(), { "payment-signature": createSimulatedAuthorization(order.quote) })
+      .then(() => "answered", () => "dropped");
+    await waitFor(async () => (await snapshot()).order?.responseHold === "held", "the paid response to be held at its barrier");
+    // Held: admission committed and paid, but nothing about the response is claimed lost.
+    const held = await snapshot();
+    expect(held.payment?.state).toBe("SETTLED");
+    expect(held.lab?.dropUsed).toBe(true);
+    await new Promise(done => setTimeout(done, 300));
+    expect((await snapshot()).order?.responseHold).toBe("held");
+    expect((await asOperator("checkpoints/after_admission_commit_before_http_response/release")).status).toBe(200);
+    expect(await parked).toBe("dropped");
+    await waitFor(async () => (await snapshot()).order?.responseHold === "dropped", "the API to record the dropped response");
+  });
+
+  it("instructs the local buyer through a read-only buyer route and applies it when the buyer's order arrives", async () => {
+    const instruction = (headers: Record<string, string>) => fetch(`${base}/api/runs/${runId}/buyer-instruction`, { headers });
+    const buyer = { authorization: `Bearer ${buyerToken}` };
+    expect(await (await instruction(buyer)).json()).toEqual({ purchase: null });
+    const armed = await asOperator("commands/purchase");
+    expect(armed.status).toBe(202);
+    const { commandId } = (await armed.json()) as { commandId: string };
+    expect(await (await instruction(buyer)).json()).toEqual({ purchase: { commandId } });
+    expect((await instruction({ cookie })).status).toBe(401);
+    expect((await instruction({})).status).toBe(401);
+    expect((await fetch(`${base}/api/lab/runs/${runId}/commands/purchase`, { method: "POST",
+      headers: { ...buyer, "content-type": "application/json" }, body: "{}" })).status).toBe(401);
+    expect((await asOperator("commands/purchase")).status).toBe(409);
+    const order = await createOrder();
+    expect(await (await instruction(buyer)).json()).toEqual({ purchase: null });
+    expect((await pool.query("SELECT state FROM app.lab_commands WHERE id = $1", [commandId])).rows[0].state).toBe("APPLIED");
+    const events = await pool.query("SELECT correlation_id FROM app.events WHERE run_id = $1 AND event_type = 'scenario.applied' AND safe_payload->>'control' = 'purchase'", [runId]);
+    expect(events.rows).toEqual([{ correlation_id: order.orderId }]);
+    const again = await asOperator("commands/purchase");
+    expect(again.status).toBe(409);
+    expect(await again.json()).toEqual({ error: "order_exists" });
+  });
+
+  it("ends open streams at shutdown so server.close() completes, and refuses a stream while closing", async () => {
+    const response = await fetch(`${base}/api/runs/${runId}/events`, { headers: { cookie } });
+    expect(response.status).toBe(200);
+    const reader = response.body!.getReader();
+    await reader.read();
+    expect(streams.size).toBe(1);
+    streams.closeAll();
+    let done = false;
+    for (let i = 0; i < 20 && !done; i++) done = (await reader.read()).done;
+    expect(done).toBe(true);
+    expect((await fetch(`${base}/api/runs/${runId}/events`, { headers: { cookie } })).status).toBe(503);
+    const closed = await Promise.race([new Promise<string>(resolve => server.close(() => resolve("closed"))),
+      new Promise<string>(resolve => setTimeout(() => resolve("pending"), 3000))]);
+    expect(closed).toBe("closed");
+    expect(streams.size).toBe(0);
+  });
+
+
   it("serves a committed snapshot whose cursor is the highest visible seq; unknown stays null", async () => {
     await append({ paymentState: "UNRESOLVED" });
     const response = await fetch(`${base}/api/dashboard`, { headers: { cookie } });
@@ -111,7 +181,7 @@ describe("M5 operator dashboard surface", () => {
     expect(snapshot.order).toBeNull();
     expect(snapshot.counters).toEqual({ logicalOrders: 0, authorizationsCreated: null, authorizationsBound: 0, creditedSettlements: 0, attempts: 0, publishedResults: 0 });
     expect(snapshot.worker.process).toEqual({ kind: "none" });
-    expect(snapshot.lab).toBeNull();
+    expect(snapshot.lab).toEqual({ pending: [], dropUsed: false, parkedWorkerBarrier: null });
   });
 
   it("refuses the snapshot and the stream to the buyer, to no session, to a foreign Origin and to a foreign Host", async () => {

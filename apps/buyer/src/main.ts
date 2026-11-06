@@ -65,6 +65,58 @@ async function purchase(config: BuyerConfig, runId: string | undefined, duplicat
   }
 }
 
+const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * M5 (ADR-061): the lab's local buyer waits for the operator's purchase instruction. It reads its own
+ * read-only instruction route with its bearer credential and acts on each instruction id once, through
+ * the same journaled purchase as the CLI (so it never creates a second authorization). It never
+ * mutates lab state: the API applies the instruction when it observes this buyer's order request.
+ */
+async function follow(config: BuyerConfig, runId: string | undefined): Promise<number> {
+  if (!runId || !RUN_ID.test(runId)) {
+    print(["buyer follow requires --run with the active simulated run; create or show it with pnpm lab:run"]);
+    return EXIT.usage;
+  }
+  const tokenFile = process.env["BUYER_API_TOKEN_FILE"];
+  if (!tokenFile) throw new SafeError("invalid_config", "BUYER_API_TOKEN_FILE is required");
+  const token = readSecretFile(tokenFile, "BUYER_API_TOKEN_FILE");
+  const logger = createLogger("buyer", config.logLevel);
+  const handled = new Set<string>();
+  let stopped = false;
+  onShutdown(logger, async () => { stopped = true; });
+  logger.info({ event: "buyer_following" }, "waiting for the operator's purchase instruction");
+  while (!stopped) {
+    let commandId: string | null = null;
+    try {
+      const response = await fetch(new URL(`/api/runs/${runId}/buyer-instruction`, config.apiBaseUrl), {
+        redirect: "error", signal: AbortSignal.timeout(3000), headers: { Authorization: `Bearer ${token}`, accept: "application/json" } });
+      if (response.ok) {
+        const body = (await response.json()) as { purchase?: { commandId?: unknown } | null };
+        const id = body.purchase?.commandId;
+        commandId = typeof id === "string" && RUN_ID.test(id) ? id : null;
+      } else {
+        await response.body?.cancel();
+      }
+    } catch {
+      // The API is unreachable or slow; ask again on the next pass.
+    }
+    if (commandId && !handled.has(commandId)) {
+      handled.add(commandId);
+      logger.info({ event: "buyer_instruction_received" }, "purchasing as instructed");
+      try {
+        const result = await submitPurchase({ stateDir: config.stateDir, apiBaseUrl: config.apiBaseUrl,
+          publicOrigin: process.env["BUYER_PUBLIC_ORIGIN"] ?? config.apiBaseUrl, token, runId });
+        logger.info({ event: "buyer_purchase_finished", state: result.state, recovered: result.recovered }, "instructed purchase finished");
+      } catch (error) {
+        logger.warn({ event: "buyer_purchase_failed", ...(isSafeError(error) ? { code: error.code } : {}) }, "instructed purchase failed");
+      }
+    }
+    await new Promise(done => setTimeout(done, 250));
+  }
+  return EXIT.ok;
+}
+
 function healthcheck(config: BuyerConfig): number {
   const healthy = daemonHoldsLock(config.stateDir);
   print([healthy ? "buyer daemon healthy" : "buyer daemon not healthy"]);
@@ -134,6 +186,8 @@ async function main(): Promise<number> {
       return status(config);
     case "purchase":
       return purchase(config, parsed.runId ?? process.env["BUYER_RUN_ID"], parsed.labDuplicate === true);
+    case "follow":
+      return follow(config, parsed.runId ?? process.env["BUYER_RUN_ID"]);
     case "healthcheck":
       return healthcheck(config);
     case "daemon":

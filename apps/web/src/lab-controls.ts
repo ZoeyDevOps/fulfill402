@@ -5,6 +5,7 @@ import type { ControlId } from "./view.ts";
  * mode, so it is a separate chunk that recorded mode never loads; the M6 replay build excludes it.
  */
 const ROUTES: Record<ControlId, { path: string; body: object }> = {
+  BUY: { path: "commands/purchase", body: {} },
   F1: { path: "scenarios/drop-response", body: {} },
   F2: { path: "scenarios/duplicate-purchase", body: {} },
   F3: { path: "scenarios/crash-worker", body: { checkpoint: "worker_after_claim" } },

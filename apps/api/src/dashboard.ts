@@ -12,6 +12,33 @@ import type { AuthService } from "./auth.ts";
  * seq, a reconnect sends `Last-Event-ID` (or `afterSeq`) and resumes strictly after it from the
  * database, so it neither replays nor skips. Nothing is pushed from memory; the database is polled.
  */
+/**
+ * Open event streams (ADR-057). A stream never ends on its own, so shutdown ends every open stream
+ * before awaiting server.close(); a stream requested while closing is refused with 503.
+ */
+export interface StreamRegistry {
+  readonly closing: boolean;
+  add(end: () => void): () => void;
+  closeAll(): void;
+  readonly size: number;
+}
+
+export function createStreamRegistry(): StreamRegistry {
+  const open = new Set<() => void>();
+  let closing = false;
+  return {
+    get closing() { return closing; },
+    get size() { return open.size; },
+    add(end) {
+      // A stream that registers after shutdown began is ended at once rather than left open.
+      if (closing) { end(); return () => undefined; }
+      open.add(end);
+      return () => { open.delete(end); };
+    },
+    closeAll() { closing = true; for (const end of [...open]) end(); },
+  };
+}
+
 export interface DashboardSurface {
   pool: pg.Pool;
   auth: AuthService;
@@ -20,6 +47,8 @@ export interface DashboardSurface {
   pollMs?: number;
   /** Comment line interval that keeps idle connections open through proxies. */
   keepAliveMs?: number;
+  /** Shared with the process's shutdown; tests may omit it. */
+  streams?: StreamRegistry;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -40,6 +69,7 @@ export function mountDashboard(router: express.Router, surface: DashboardSurface
   const { pool, auth } = surface;
   const pollMs = surface.pollMs ?? 250;
   const keepAliveMs = surface.keepAliveMs ?? 15_000;
+  const streams = surface.streams ?? createStreamRegistry();
   const refuse: RequestHandler = (_req, res) => { res.status(405).set("Allow", "GET").json({ error: "method_not_allowed" }); };
 
   router.head("/dashboard", refuse);
@@ -58,6 +88,7 @@ export function mountDashboard(router: express.Router, surface: DashboardSurface
   router.get("/runs/:runId/events", auth.operator, async (req, res, next) => {
     const runId = req.params["runId"];
     if (typeof runId !== "string" || !UUID.test(runId)) { res.status(404).json({ error: "not_found" }); return; }
+    if (streams.closing) { res.status(503).json({ error: "shutting_down" }); return; }
     let cursor = resumeCursor(req);
     if (cursor === undefined) { res.status(400).json({ error: "invalid_request" }); return; }
     try {
@@ -69,7 +100,8 @@ export function mountDashboard(router: express.Router, surface: DashboardSurface
     }
     let open = true;
     // The response closes when the client disconnects (or the server ends it); stop polling then.
-    res.on("close", () => { open = false; });
+    const forget = streams.add(() => { open = false; res.end(); });
+    res.on("close", () => { open = false; forget(); });
     res.status(200);
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");

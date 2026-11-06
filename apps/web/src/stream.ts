@@ -66,6 +66,8 @@ export interface LiveOptions {
   fetcher?: typeof fetch;
   retryMs?: number;
   maxAttempts?: number;
+  /** Resume after this seq (the last event the page already applied), so a restarted source never replays. */
+  fromSeq?: number;
 }
 
 /**
@@ -80,7 +82,7 @@ export function liveSource(runId: string, options: LiveOptions = {}): TimelineSo
   return {
     start(handlers) {
       let stopped = false;
-      let lastSeq = 0;
+      let lastSeq = options.fromSeq ?? 0;
       let attempt = 0;
       let controller: AbortController | undefined;
       const run = async () => {

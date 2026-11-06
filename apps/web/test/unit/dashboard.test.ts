@@ -56,6 +56,20 @@ describe("live source", () => {
   });
 });
 
+describe("live source restarted for the same run", () => {
+  it("starts from the last applied seq instead of replaying", async () => {
+    const sent: (string | null)[] = [];
+    const fetcher = (async (_url: string, init?: RequestInit) => {
+      sent.push(new Headers(init?.headers).get("Last-Event-ID"));
+      return new Response(null, { status: 401 });
+    }) as typeof fetch;
+    await new Promise<void>(done => {
+      liveSource(RUN, { fetcher, fromSeq: 7 }).start({ onEvents: () => undefined, onState: state => { if (state.kind === "failed") done(); } });
+    });
+    expect(sent).toEqual(["7"]);
+  });
+});
+
 describe("docs/09 state matrix", () => {
   it("renders unknown, never zero, for anything not established", () => {
     for (const state of [{ kind: "loading" }, { kind: "signed_out" }, { kind: "failed", reason: "unreachable" }, { kind: "recorded" }] as SnapshotState[]) {
@@ -68,22 +82,30 @@ describe("docs/09 state matrix", () => {
   });
 
   it("never shows an unresolved payment as success and labels simulation", () => {
-    const state = loaded({ order: { orderId: "o", keySuffix: "abcd", inputHash: "h", state: "PAYMENT_UNRESOLVED", currentGeneration: 0, responseDropped: false },
+    const state = loaded({ order: { orderId: "o", keySuffix: "abcd", inputHash: "h", state: "PAYMENT_UNRESOLVED", currentGeneration: 0, responseHold: "none" },
       payment: { state: "UNRESOLVED", mode: "simulated", simulatedReceiptSuffix: null, confirmedAt: null, errorCode: null } });
     const rows = paymentRows(state);
     expect(rows.find(r => r.label === "Payment state")).toMatchObject({ tone: "attention", value: "Unresolved — outcome not established yet; reconciling" });
     expect(rows.find(r => r.label === "Mode")!.value).toBe("Simulated payment — not a blockchain transaction");
   });
 
-  it("says a lost response is a request failure, not a payment failure", () => {
-    const state = loaded({ order: { orderId: "o", keySuffix: "abcd", inputHash: "h", state: "QUEUED", currentGeneration: 0, responseDropped: true },
+  it("reports F1 only as far as the API observed it: held, released, then lost; never as a payment failure", () => {
+    const at = (responseHold: "held" | "released" | "dropped") => loaded({ order: { orderId: "o", keySuffix: "abcd", inputHash: "h", state: "QUEUED", currentGeneration: 0, responseHold },
       payment: { state: "SETTLED", mode: "simulated", simulatedReceiptSuffix: "1d3170", confirmedAt: null, errorCode: null } });
-    expect(buyerRows(state).find(r => r.label === "Current action")!.value).toBe("Response lost; checking existing order.");
-    expect(paymentRows(state).find(r => r.label === "Payment state")!.value).toBe("Settled (simulated settlement)");
+    const action = (state: SnapshotState) => buyerRows(state).find(r => r.label === "Current action")!.value;
+    expect(action(at("held"))).toBe("Paid; the API is holding the response at after_admission_commit_before_http_response (not sent yet)");
+    expect(action(at("released"))).toBe("Held response released; the API has not recorded the drop yet");
+    expect(action(at("dropped"))).toBe("Response lost: the API dropped it after admission committed; the order and payment stand");
+    for (const hold of ["held", "released"] as const) expect(action(at(hold))).not.toMatch(/lost|recover|checking/i);
+    expect(paymentRows(at("dropped")).find(r => r.label === "Payment state")!.value).toBe("Settled (simulated settlement)");
   });
 
   it("gates F1-F4 from committed state with the contract's reasons", () => {
-    expect(enabled(loaded())).toEqual({ F1: true, F2: true, F3: true, F4: false });
+    expect(enabled(loaded())).toEqual({ BUY: true, F1: true, F2: true, F3: true, F4: false });
+    const ordered = loaded({ order: { orderId: "o", keySuffix: "abcd", inputHash: "h", state: "QUEUED", currentGeneration: 0, responseHold: "none" } });
+    expect(reason(ordered, "BUY")).toBe("This run already has its order; the buyer recovers it instead of buying again.");
+    expect(reason(loaded({ lab: { pending: [{ command: "purchase", checkpoint: null }], dropUsed: false, parkedWorkerBarrier: null } }), "BUY"))
+      .toBe("Instructed: waiting for the local buyer (buyer follow) to request the order.");
     expect(reason(loaded(), "F4")).toBe("Needs an exited worker child: arm F3 and let the supervisor record the child's exit first.");
     const exited = loaded({ worker: { latestAttempt: null, process: { kind: "exited", checkpoint: "worker_after_claim", generation: 1, childSequence: 1, exitCode: null, exitSignal: "SIGKILL", observedAt: "t" } } });
     expect(enabled(exited)).toMatchObject({ F3: false, F4: true });

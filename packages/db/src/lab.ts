@@ -12,9 +12,10 @@ import { withRunTransaction, type RunTransaction } from "./transaction.ts";
  * that can no longer apply (its barrier was released, timed out, already used, or became obsolete)
  * is CANCELLED with a recorded reason; none is left PENDING for ever.
  */
-export type LabControl = "drop_response" | "duplicate_purchase" | "crash_worker" | "restart_recover";
+export type LabControl = "purchase" | "drop_response" | "duplicate_purchase" | "crash_worker" | "restart_recover";
 
 const TARGET: Record<LabControl, "api" | "buyer" | "worker_supervisor"> = {
+  purchase: "buyer",
   drop_response: "api",
   duplicate_purchase: "buyer",
   crash_worker: "worker_supervisor",
@@ -45,6 +46,12 @@ export async function armControl(pool: pg.Pool, runId: string, control: LabContr
     const pending = await tx.query("SELECT 1 FROM app.lab_commands WHERE run_id = $1 AND target = $2 AND command = $3 AND state = 'PENDING'",
       [runId, TARGET[control], control]);
     if (pending.rowCount) return refuse(tx, "operator", control, "control_already_armed");
+    // M5 (ADR-061): one purchase instruction per run, only before the run has an order. A run with an
+    // order is recovered by the buyer from its journal, never bought again.
+    if (control === "purchase") {
+      const ordered = await tx.query("SELECT 1 FROM app.orders WHERE run_id = $1", [runId]);
+      if (ordered.rowCount) return refuse(tx, "operator", control, "order_exists");
+    }
     // The API barrier's key is (run, api, name, 0): once reached it can never be reached again.
     if (control === "drop_response") {
       const used = await tx.query("SELECT 1 FROM app.lab_checkpoints WHERE run_id = $1 AND actor = 'api' AND name = $2", [runId, checkpoint]);
@@ -72,6 +79,30 @@ export async function consumeControl(pool: pg.Pool, runId: string, control: "dup
     if (!rows[0]) return refuse(tx, actor, control, "control_not_armed");
     await tx.appendEvent({ eventType: "scenario.applied", entityType: "scenario", entityId: rows[0].id, actor, data: { control, ...data } });
     return { accepted: true, commandId: rows[0].id };
+  });
+}
+
+/** The PENDING purchase instruction for the local buyer, if any (M5, ADR-061). Read-only. */
+export async function pendingPurchase(pool: pg.Pool, runId: string): Promise<string | null> {
+  const { rows } = await pool.query<{ id: string }>(
+    "SELECT id FROM app.lab_commands WHERE run_id = $1 AND target = 'buyer' AND command = 'purchase' AND state = 'PENDING'", [runId]);
+  return rows[0]?.id ?? null;
+}
+
+/**
+ * Applies a PENDING purchase instruction when the API observes the buyer's own order or payment
+ * request in that run. Nothing pending is the normal case (a CLI purchase), so it writes nothing.
+ */
+export async function applyPurchaseInstruction(pool: pg.Pool, runId: string, orderId: string): Promise<boolean> {
+  if (!(await pendingPurchase(pool, runId))) return false;
+  return withRunTransaction(pool, runId, async tx => {
+    const { rows } = await tx.query<{ id: string }>(
+      `UPDATE app.lab_commands SET state = 'APPLIED', applied_at = clock_timestamp()
+        WHERE run_id = $1 AND target = 'buyer' AND command = 'purchase' AND state = 'PENDING' RETURNING id`, [runId]);
+    if (!rows[0]) return false;
+    await tx.appendEvent({ eventType: "scenario.applied", entityType: "scenario", entityId: rows[0].id, correlationId: orderId, actor: "api",
+      data: { control: "purchase" } });
+    return true;
   });
 }
 

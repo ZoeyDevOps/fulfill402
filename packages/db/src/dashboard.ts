@@ -54,15 +54,22 @@ export async function readDashboard(pool: pg.Pool, runId: string | null, labEnab
       payment_state: NonNullable<DashboardSnapshot["payment"]>["state"] | null; payment_mode: "simulated" | "base-sepolia" | null;
       receipt_suffix: string | null; confirmed_at: Date | null; error_code: string | null;
       amount_atomic: string | null; network: string | null; asset: string | null;
-      result_generation: number | null; sha256: string | null; byte_length: number | null; result_at: Date | null; dropped: boolean;
+      result_generation: number | null; sha256: string | null; byte_length: number | null; result_at: Date | null;
+      response_hold: "none" | "held" | "released" | "dropped";
     }>(
       `SELECT o.id, right(o.idempotency_key, 4) AS key_suffix, o.input_hash, o.state, o.current_generation,
               p.state AS payment_state, p.mode AS payment_mode, right(p.simulated_receipt_id, 6) AS receipt_suffix, p.confirmed_at, p.error_code,
               i.amount_atomic::text AS amount_atomic, i.network, i.asset,
               r.generation AS result_generation, r.sha256, r.byte_length, r.created_at AS result_at,
-              EXISTS (SELECT 1 FROM app.events e WHERE e.run_id = o.run_id AND e.correlation_id = o.id::text AND e.event_type = 'scenario.applied'
-                       AND e.safe_payload->>'control' = 'barrier_parked'
-                       AND e.safe_payload->>'checkpoint' = 'after_admission_commit_before_http_response') AS dropped
+              coalesce((SELECT CASE
+                  WHEN EXISTS (SELECT 1 FROM app.events d WHERE d.run_id = o.run_id AND d.event_type = 'scenario.applied' AND d.entity_id = h.entity_id
+                                AND d.safe_payload->>'control' = 'drop_response' AND d.safe_payload->>'outcome' = 'response_dropped') THEN 'dropped'
+                  WHEN EXISTS (SELECT 1 FROM app.events r WHERE r.run_id = o.run_id AND r.event_type = 'scenario.applied' AND r.entity_id = h.entity_id
+                                AND r.safe_payload->>'control' = 'release_checkpoint') THEN 'released'
+                  ELSE 'held' END
+                 FROM app.events h WHERE h.run_id = o.run_id AND h.correlation_id = o.id::text AND h.event_type = 'scenario.applied'
+                  AND h.safe_payload->>'control' = 'barrier_parked' AND h.safe_payload->>'checkpoint' = 'after_admission_commit_before_http_response'
+                ORDER BY h.seq DESC LIMIT 1), 'none') AS response_hold
          FROM app.orders o
          LEFT JOIN app.payments p ON p.order_id = o.id
          LEFT JOIN app.payment_intents i ON i.order_id = o.id
@@ -101,7 +108,7 @@ export async function readDashboard(pool: pg.Pool, runId: string | null, labEnab
       run: { runId: run.id, paymentMode: run.payment_mode, state: run.state, startedAt: run.started_at.toISOString() },
       cursor: Number(cursor?.seq ?? 0),
       order: order ? { orderId: order.id, keySuffix: order.key_suffix, inputHash: order.input_hash, state: order.state,
-        currentGeneration: order.current_generation, responseDropped: order.dropped } : null,
+        currentGeneration: order.current_generation, responseHold: order.response_hold } : null,
       payment: order?.payment_state && order.payment_mode ? { state: order.payment_state, mode: order.payment_mode,
         simulatedReceiptSuffix: order.receipt_suffix, confirmedAt: iso(order.confirmed_at), errorCode: order.error_code } : null,
       quote: order?.amount_atomic && order.network && order.asset ? { amountAtomic: order.amount_atomic, network: order.network, asset: order.asset } : null,

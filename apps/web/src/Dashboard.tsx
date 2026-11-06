@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { CAPABILITY_NOTICE, SIMULATED_PAYMENTS_LABEL, type DisplayEvent } from "@fulfill402/contracts";
 import { fetchRecordedTrace, fetchReportPreview, fetchSnapshot, signIn } from "./api.ts";
-import { connectionText, liveSource, mergeEvents, recordedSource, type ConnectionState, type TimelineSource } from "./stream.ts";
+import { connectionText, liveSource, mergeEvents, recordedSource, type ConnectionState, type LiveOptions, type TimelineSource } from "./stream.ts";
 import { EventInspector, EventTimeline } from "./Timeline.tsx";
 import { buyerRows, controlStates, counterRows, orderRows, paymentRows, workerRows, type ControlId, type Row, type SnapshotState } from "./view.ts";
 
@@ -49,7 +49,7 @@ function SignIn({ onSignedIn }: { onSignedIn(): void }) {
   );
 }
 
-export function Dashboard({ mode, source }: { mode: "live" | "recorded"; source?: (runId: string) => TimelineSource }) {
+export function Dashboard({ mode, source }: { mode: "live" | "recorded"; source?: (runId: string, options: LiveOptions) => TimelineSource }) {
   const recorded = mode === "recorded";
   const [snapshot, setSnapshot] = useState<SnapshotState>(recorded ? { kind: "recorded" } : { kind: "loading" });
   const [events, setEvents] = useState<DisplayEvent[]>([]);
@@ -78,11 +78,29 @@ export function Dashboard({ mode, source }: { mode: "live" | "recorded"; source?
   }, [recorded, refresh]);
 
   const runId = snapshot.kind === "loaded" ? snapshot.snapshot.run?.runId ?? null : null;
-  const streamKey = recorded ? "recorded" : runId;
+  // The stream follows the last run a snapshot reported. A failed or signed-out snapshot read does not
+  // stop it: the source keeps its cursor and reconnects from it (ADR-057). Only a different run resets it.
+  const [followedRun, setFollowedRun] = useState<string | null>(null);
+  useEffect(() => { if (runId && runId !== followedRun) setFollowedRun(runId); }, [runId, followedRun]);
+  const streamKey = recorded ? "recorded" : followedRun;
+  const eventsRef = useRef<DisplayEvent[]>([]);
+  eventsRef.current = events;
+  const streamRun = useRef<string | null>(null);
+  // A terminally failed stream (signed out, gave up) is restarted after a later snapshot loads, from
+  // the last applied seq; this is bounded by the snapshot refresh rate.
+  const [epoch, setEpoch] = useState(0);
+  useEffect(() => {
+    if (!recorded && connection.kind === "failed" && snapshot.kind === "loaded") setEpoch(value => value + 1);
+  }, [snapshot]);
   useEffect(() => {
     if (!streamKey) return;
-    const timeline = recorded ? recordedSource(fetchRecordedTrace) : (source ?? liveSource)(streamKey);
-    setEvents([]);
+    if (streamRun.current !== streamKey) {
+      streamRun.current = streamKey;
+      eventsRef.current = [];
+      setEvents([]);
+    }
+    const fromSeq = eventsRef.current.at(-1)?.seq ?? 0;
+    const timeline = recorded ? recordedSource(fetchRecordedTrace) : (source ?? liveSource)(streamKey, { fromSeq });
     const stop = timeline.start({
       onEvents: incoming => {
         setEvents(current => mergeEvents(current, incoming, recorded ? incoming[0]?.runId ?? "" : streamKey));
@@ -91,7 +109,7 @@ export function Dashboard({ mode, source }: { mode: "live" | "recorded"; source?
       onState: setConnection,
     });
     return stop;
-  }, [streamKey, recorded, source, scheduleRefresh]);
+  }, [streamKey, recorded, source, scheduleRefresh, epoch]);
 
   const result = snapshot.kind === "loaded" ? snapshot.snapshot.result : null;
   useEffect(() => {
@@ -125,7 +143,7 @@ export function Dashboard({ mode, source }: { mode: "live" | "recorded"; source?
         <h1>Fulfill402</h1>
         <span className="label" data-testid="mode-label">{recorded ? "Recorded run — read only" : "Local live lab"}</span>
         <strong className="label simulated">{paymentLabel}</strong>
-        <span className="label">Run: <code>{run?.runId ?? (recorded ? events[0]?.runId ?? "unknown" : "unknown")}</code>{run ? ` (${run.state.toLowerCase()})` : ""}</span>
+        <span className="label">Run: <code>{run?.runId ?? (recorded ? events[0]?.runId ?? "unknown" : followedRun ?? "unknown")}</code>{run ? ` (${run.state.toLowerCase()})` : followedRun && !recorded ? " (state unknown)" : ""}</span>
         <span className="label connection" role="status" aria-live="polite" data-testid="connection" data-state={streamKey ? connection.kind : "idle"}>
           {streamKey ? connectionText(connection) : snapshot.kind === "loading" ? "Loading committed state…" : "No event stream: no run to follow"}
         </span>

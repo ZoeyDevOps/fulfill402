@@ -40,6 +40,7 @@ let origin: string;
 let runId: string;
 let api: ServiceProcess;
 let worker: ServiceProcess;
+let follower: ServiceProcess;
 let apiEnv: Record<string, string>;
 let buyerEnv: Record<string, string>;
 const scratch = mkdtempSync(join(tmpdir(), "f402-m5-e2e-"));
@@ -62,10 +63,14 @@ test.beforeAll(async () => {
   api = startService(API_MAIN, apiEnv);
   worker = startService(WORKER_MAIN, { ...dbEnv, WORKER_STATUS_FILE: join(scratch, "worker-status.json") });
   await Promise.all([api.waitForEvent("api_ready", 30_000), worker.waitForEvent("worker_ready", 30_000)]);
+  // The lab's local buyer (ADR-061): a long-running service like the worker. It purchases only when the
+  // operator instructs it from the page; the page never holds its credential.
+  follower = startService(BUYER_MAIN, buyerEnv, ["follow", "--run", runId]);
+  await follower.waitForEvent("buyer_following", 30_000);
 });
 
 test.afterAll(async () => {
-  for (const service of [api, worker]) if (service && service.child.exitCode === null && service.child.signalCode === null) await service.stop("SIGKILL");
+  for (const service of [api, worker, follower]) if (service && service.child.exitCode === null && service.child.signalCode === null) await service.stop("SIGKILL");
   await pool?.end();
   await db?.drop();
   rmSync(scratch, { recursive: true, force: true });
@@ -81,6 +86,10 @@ async function timelineSeqs(page: Page): Promise<number[]> {
 test("operator arms F3, sees the kill, restarts with F4 and watches the recovery to the published result", async ({ page }) => {
   const started = Date.now();
   const snapshots: string[] = [];
+  const streamCursors: (string | null)[] = [];
+  page.on("request", request => {
+    if (/^\/api\/runs\/[^/]+\/events$/.test(new URL(request.url()).pathname)) streamCursors.push(request.headers()["last-event-id"] ?? null);
+  });
   page.on("response", async response => {
     if (new URL(response.url()).pathname === "/api/dashboard" && response.status() === 200) snapshots.push(await response.text().catch(() => ""));
   });
@@ -92,6 +101,7 @@ test("operator arms F3, sees the kill, restarts with F4 and watches the recovery
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page.getByTestId("connection")).toHaveText(/^Connected; last event \d+$/);
+  await expect(control(page, "BUY")).toBeEnabled();
   await expect(control(page, "F3")).toBeEnabled();
   await expect(control(page, "F4")).toBeDisabled();
   await expect(page.getByTestId("reason-F4")).toHaveText("Disabled: Needs an exited worker child: arm F3 and let the supervisor record the child's exit first.");
@@ -103,10 +113,14 @@ test("operator arms F3, sees the kill, restarts with F4 and watches the recovery
   await expect(page.getByTestId("control-message")).toHaveText("F3: accepted by the API.");
   await expect(page.getByTestId("reason-F3")).toHaveText("Disabled: Armed: waiting for a worker child to park at worker_after_claim.");
 
-  const buyer = startService(BUYER_MAIN, buyerEnv, ["purchase", "--run", runId]);
-  expect(await buyer.exited, buyer.output()).toEqual({ code: 0, signal: null });
-  const killedAt = Date.now();
+  // The purchase, through the page: the operator instructs the local buyer, which makes the run's one purchase.
+  await control(page, "BUY").click();
+  await expect(page.getByTestId("control-message")).toHaveText("BUY: accepted by the API.");
+  const finished = await follower.waitForEvent("buyer_purchase_finished", 30_000);
+  expect(finished["state"]).toBe("admitted");
+  await expect(page.getByTestId("reason-BUY")).toHaveText("Disabled: This run already has its order; the buyer recovers it instead of buying again.");
   await expect(page.getByTestId("worker-card")).toContainText(/Exited: child #1, (signal SIGKILL|exit code -?\d+), at worker_after_claim \(generation 1\)/, { timeout: 45_000 });
+  const killedAt = Date.now();
   await expect(page.getByTestId("payment-card")).toContainText("Settled (simulated settlement)");
   await expect(page.getByTestId("payment-card")).toContainText("Simulated payment — not a blockchain transaction");
   await expect(page.getByTestId("payment-card")).toContainText("simulated receipt ID, not a transaction hash");
@@ -145,11 +159,19 @@ test("operator arms F3, sees the kill, restarts with F4 and watches the recovery
   const lastSeq = seqs.at(-1)!;
   await api.stop("SIGKILL");
   await expect(page.getByTestId("connection")).toHaveText(new RegExp(`^Reconnecting from event ${lastSeq} \\(attempt \\d+\\)$`), { timeout: 20_000 });
+  // Keep the API down through at least one failed snapshot read: the stream must keep its run and cursor.
+  await expect(page.getByRole("alert")).toContainText("committed state could not be read", { timeout: 10_000 });
+  await expect(page.getByTestId("connection")).toHaveText(new RegExp(`^Reconnecting from event ${lastSeq} `));
   api = startService(API_MAIN, apiEnv);
   await api.waitForEvent("api_ready", 30_000);
   await expect(page.getByTestId("connection")).toHaveText(/^Connected; last event \d+$/, { timeout: 30_000 });
   const afterReconnect = await timelineSeqs(page);
+  expect(afterReconnect.slice(0, seqs.length)).toEqual(seqs);
   expect(afterReconnect).toEqual(afterReconnect.map((_, index) => index + 1));
+  // Only the very first stream request starts from the beginning; every reconnect resumed from the last applied id.
+  expect(streamCursors[0]).toBeNull();
+  expect(streamCursors.length).toBeGreaterThan(1);
+  expect(streamCursors.slice(1).every(cursor => cursor === String(lastSeq))).toBe(true);
 
   const content = await page.content();
   for (const secret of secrets) expect(content.includes(secret), "a secret reached the page").toBe(false);
@@ -161,14 +183,15 @@ test("operator arms F3, sees the kill, restarts with F4 and watches the recovery
   expect(overflow).toBe(false);
   test.info().attach("run", { contentType: "application/json", body: JSON.stringify({
     endToEndMs: Date.now() - started, killVisibleToPublishedResultVisibleMs: recoveredMs,
-    events: afterReconnect.length, reconnectedFromSeq: lastSeq, viewport: "1280x800", reducedMotion: true }) });
+    events: afterReconnect.length, reconnectedFromSeq: lastSeq, streamRequests: streamCursors.length,
+    reconnectsWithLastEventId: streamCursors.slice(1).filter(cursor => cursor === String(lastSeq)).length, purchaseThroughPage: true, viewport: "1280x800", reducedMotion: true }) });
 });
 
 test("non-operators are refused on every control route, the snapshot and the stream", async () => {
   const session = await fetch(`${origin}/api/session`, { method: "POST", headers: { "Content-Type": "application/json", Origin: origin }, body: JSON.stringify({ code: OPERATOR_CODE }) });
   expect(session.status).toBe(201);
   const cookie = session.headers.get("set-cookie")!.split(";")[0]!;
-  const routes = ["scenarios/drop-response", "scenarios/duplicate-purchase", "scenarios/crash-worker", "scenarios/restart-recover"];
+  const routes = ["commands/purchase", "scenarios/drop-response", "scenarios/duplicate-purchase", "scenarios/crash-worker", "scenarios/restart-recover"];
   const matrix: Record<string, Record<string, number>> = {};
   const commandsBefore = (await pool.query("SELECT count(*)::int AS n FROM app.lab_commands")).rows[0].n as number;
   for (const route of routes) {
@@ -190,11 +213,18 @@ test("non-operators are refused on every control route, the snapshot and the str
       operator: await get(path, { Cookie: cookie }),
     };
   }
+  const instruction = `/api/runs/${runId}/buyer-instruction`;
+  matrix["buyerInstruction"] = {
+    noCredential: await get(instruction, {}),
+    operator: await get(instruction, { Cookie: cookie }),
+    buyerBearer: await get(instruction, { Authorization: `Bearer ${BUYER_TOKEN}` }),
+  };
   const commandsAfter = (await pool.query("SELECT count(*)::int AS n FROM app.lab_commands")).rows[0].n as number;
   test.info().attach("denied-matrix", { contentType: "application/json", body: JSON.stringify({ matrix, commandsCreatedByRefusedRequests: commandsAfter - commandsBefore }) });
   for (const route of routes) expect(matrix[route]).toEqual({ buyerBearer: 401, buyerBearerWithOrigin: 401, noCredential: 401, operatorForeignOrigin: 403, operatorNoOrigin: 403 });
   expect(matrix["stream"]).toEqual({ buyerBearer: 401, noCredential: 401, operatorForeignOrigin: 403, operator: 200 });
   expect(matrix["dashboard"]).toEqual({ buyerBearer: 401, noCredential: 401, operatorForeignOrigin: 403, operator: 200 });
+  expect(matrix["buyerInstruction"]).toEqual({ noCredential: 401, operator: 401, buyerBearer: 200 });
   expect(commandsAfter).toBe(commandsBefore);
 });
 
