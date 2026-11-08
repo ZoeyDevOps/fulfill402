@@ -1,0 +1,116 @@
+{
+  "schema": "fulfill402.walkthrough.v1",
+  "recordedAt": "2026-11-08T23:31:52.973Z",
+  "durationMs": 102566,
+  "measuredBy": "wall clock from page creation to browser context close; the video covers the page lifetime",
+  "video": {
+    "file": "walkthrough.webm",
+    "bytes": 13187727,
+    "sha256": "f647e792dee966d801ab12bc9450f60341af2f154b0ba04bd17e1d16d842b0cd",
+    "width": 1280,
+    "height": 720
+  },
+  "source": "static replay build served on 127.0.0.1 under /fulfill402/; no API, database, worker or RPC running",
+  "paymentModes": [
+    "simulated"
+  ],
+  "chainEvidence": false,
+  "segments": [
+    {
+      "index": 1,
+      "title": "introduction",
+      "scenario": null,
+      "runId": null,
+      "sameRunAs": null,
+      "provenance": null,
+      "revision": null,
+      "startMs": 111,
+      "endMs": 14129
+    },
+    {
+      "index": 2,
+      "title": "F1 purchase",
+      "scenario": "F1",
+      "runId": "b97797c0-71ec-43bc-92be-582cfbe07684",
+      "sameRunAs": null,
+      "provenance": "simulated",
+      "revision": "8e2c65f",
+      "startMs": 14129,
+      "endMs": 27186
+    },
+    {
+      "index": 3,
+      "title": "F1 response loss",
+      "scenario": "F1",
+      "runId": "b97797c0-71ec-43bc-92be-582cfbe07684",
+      "sameRunAs": 2,
+      "provenance": "simulated",
+      "revision": "8e2c65f",
+      "startMs": 27186,
+      "endMs": 43322
+    },
+    {
+      "index": 4,
+      "title": "F2 deduplication",
+      "scenario": "F2",
+      "runId": "02dd2730-30a6-49e0-a41f-1b617666438f",
+      "sameRunAs": null,
+      "provenance": "simulated",
+      "revision": "8e2c65f",
+      "startMs": 43322,
+      "endMs": 58537
+    },
+    {
+      "index": 5,
+      "title": "F3 worker exit",
+      "scenario": "F3",
+      "runId": "b665b211-5ec6-4d0a-a98c-26fdcba73777",
+      "sameRunAs": null,
+      "provenance": "simulated",
+      "revision": "8e2c65f",
+      "startMs": 58537,
+      "endMs": 72716
+    },
+    {
+      "index": 6,
+      "title": "F4 restart and recovery",
+      "scenario": "F4-restart-worker",
+      "runId": "b665b211-5ec6-4d0a-a98c-26fdcba73777",
+      "sameRunAs": 5,
+      "provenance": "simulated",
+      "revision": "8e2c65f",
+      "startMs": 72716,
+      "endMs": 91845
+    },
+    {
+      "index": 7,
+      "title": "close",
+      "scenario": null,
+      "runId": null,
+      "sameRunAs": null,
+      "provenance": null,
+      "revision": null,
+      "startMs": 91845,
+      "endMs": 101855
+    }
+  ],
+  "requests": {
+    "violations": 0,
+    "distinctPaths": {
+      "/fulfill402/": 1,
+      "/fulfill402/assets/index-Btm8z9IJ.js": 1,
+      "/fulfill402/assets/index-B48V9UpE.css": 1,
+      "/fulfill402/traces/index.json": 1,
+      "/fulfill402/traces/F1.json": 1,
+      "/fulfill402/traces/F2.json": 1,
+      "/fulfill402/traces/F3.json": 1,
+      "/fulfill402/traces/F4-restart-worker.json": 1
+    }
+  },
+  "runner": {
+    "node": "v24.22.0",
+    "playwright": "1.64.1",
+    "browser": "chromium",
+    "platform": "win32"
+  }
+}

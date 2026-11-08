@@ -1,0 +1,97 @@
+{
+  "schema": "fulfill402.e2e-summary.v1",
+  "generatedAt": "2026-11-08T23:31:53.036Z",
+  "runner": {
+    "playwright": "1.64.1",
+    "browser": "chromium",
+    "node": "v24.22.0",
+    "platform": "win32"
+  },
+  "status": "passed",
+  "durationMs": 117658,
+  "totals": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0
+  },
+  "tests": [
+    {
+      "title": "static-only.spec.ts › initial load, playback, scrubbing and scenario navigation request only static assets and trace files",
+      "status": "passed",
+      "durationMs": 13092,
+      "attachments": {
+        "static-requests": {
+          "distinctPaths": {
+            "/fulfill402/": 2,
+            "/fulfill402/assets/index-Btm8z9IJ.js": 2,
+            "/fulfill402/assets/index-B48V9UpE.css": 2,
+            "/fulfill402/traces/index.json": 2,
+            "/fulfill402/traces/F1.json": 1,
+            "/fulfill402/traces/F2.json": 1,
+            "/fulfill402/traces/F3.json": 2,
+            "/fulfill402/traces/F4-restart-worker.json": 1,
+            "/fulfill402/traces/F4-full-restart.json": 1
+          },
+          "violations": 0,
+          "scenariosVisited": [
+            "F1",
+            "F1",
+            "F2",
+            "F3",
+            "F4-restart-worker",
+            "F4-full-restart",
+            "F3"
+          ],
+          "apiStarted": false,
+          "databaseStarted": false,
+          "workerStarted": false,
+          "rpcConfigured": false
+        }
+      }
+    },
+    {
+      "title": "static-only.spec.ts › failed, invalid and empty runs stay distinct and honest",
+      "status": "passed",
+      "durationMs": 826,
+      "attachments": {
+        "static-requests": {
+          "distinctPaths": {
+            "/fulfill402/": 3,
+            "/fulfill402/assets/index-Btm8z9IJ.js": 3,
+            "/fulfill402/assets/index-B48V9UpE.css": 3,
+            "/fulfill402/traces/index.json": 3,
+            "/fulfill402/traces/F2.json": 1,
+            "/fulfill402/traces/F3.json": 1,
+            "/fulfill402/traces/F4-full-restart.json": 1,
+            "/fulfill402/traces/F4-restart-worker.json": 2,
+            "/fulfill402/traces/F1.json": 1
+          },
+          "violations": 0,
+          "scenariosVisited": [
+            "F2",
+            "F3",
+            "F4-full-restart",
+            "F4-restart-worker",
+            "F1"
+          ],
+          "apiStarted": false,
+          "databaseStarted": false,
+          "workerStarted": false,
+          "rpcConfigured": false
+        }
+      }
+    },
+    {
+      "title": "static-only.spec.ts › a WebSocket attempt from the already-open page fixture is blocked and fails the proof",
+      "status": "passed",
+      "durationMs": 117,
+      "attachments": {}
+    },
+    {
+      "title": "walkthrough.spec.ts › records the 90-120 second walkthrough of the static replay from observed simulated runs",
+      "status": "passed",
+      "durationMs": 102656,
+      "attachments": {}
+    }
+  ]
+}
