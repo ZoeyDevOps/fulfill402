@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { assertSafePayload, DATASET_SHA256, QUEUE } from "@fulfill402/contracts";
+import { assertSafePayload, DATASET_SHA256, QUEUE, validateTrace } from "@fulfill402/contracts";
 import { createPool, createRun } from "@fulfill402/db";
 import { createMigratedTestDatabase, waitFor, type TestDatabase } from "@fulfill402/db/testing";
 import { DEFAULT_WEB_DIST_DIR, REPO_ROOT } from "@fulfill402/runtime";
@@ -27,6 +27,9 @@ const OPERATOR_CODE = "6d".repeat(16);
 /** Documented recovery bound after a kill (ADR-054): heartbeat loss + monitor interval + retry delay + polling, plus a child start. */
 const RECOVERY_BOUND_MS = (QUEUE.options.heartbeatSeconds + QUEUE.supervisor.monitorIntervalSeconds + QUEUE.options.retryDelay + 10) * 1000;
 const EVIDENCE_DIR = process.env["F402_SCENARIO_EVIDENCE_DIR"] ? resolve(REPO_ROOT, process.env["F402_SCENARIO_EVIDENCE_DIR"]) : undefined;
+/** The tested commit and whether the tree matched it, as lab:scenarios observed them (M6). */
+const REVISION = /^[0-9a-f]{40}$/.test(process.env["F402_EVIDENCE_REVISION"] ?? "") ? process.env["F402_EVIDENCE_REVISION"]! : undefined;
+const TREE_CLEAN = process.env["F402_EVIDENCE_TREE_CLEAN"] === "1";
 const running: ServiceProcess[] = [];
 const databases: TestDatabase[] = [];
 const scratch = mkdtempSync(join(tmpdir(), "f402-scenarios-"));
@@ -55,17 +58,37 @@ type Checks = Record<string, boolean>;
 function exportSummary(lab: Lab, scenario: string, summary: { title: string; ids: Record<string, string | null>; durationsMs: Record<string, number>; observed: Record<string, unknown>; checks: Checks }) {
   const document = { schema: "fulfill402.scenario.v1", scenario, title: summary.title, paymentMode: "simulated",
     outcome: Object.values(summary.checks).every(Boolean) ? "passed" : "failed", generatedAt: new Date().toISOString(),
+    ...(REVISION ? { revision: REVISION, treeClean: TREE_CLEAN } : {}),
     ids: summary.ids, durationsMs: summary.durationsMs, observed: summary.observed, checks: summary.checks };
-  // Identifiers are public values; everything else must pass the evidence allowlist unchanged.
+  // Identifiers and the tested revision are public values; everything else must pass the evidence allowlist unchanged.
   const identifiers = Object.values(summary.ids).filter((id): id is string => typeof id === "string");
-  assertSafePayload(document as never, { evidence: true, allowedValues: new Set([GOLDEN_SHA, ...identifiers]) });
+  assertSafePayload(document as never, { evidence: true, allowedValues: new Set([GOLDEN_SHA, ...identifiers, ...(REVISION ? [REVISION] : [])]) });
   const text = `${JSON.stringify(document, null, 2)}\n`;
   for (const secret of lab.secrets()) expect(text.includes(secret), "a secret value reached the scenario summary").toBe(false);
   if (EVIDENCE_DIR) {
     mkdirSync(EVIDENCE_DIR, { recursive: true });
-    writeFileSync(join(EVIDENCE_DIR, `m4-scenario-${scenario}.json`), text);
+    writeFileSync(join(EVIDENCE_DIR, `scenario-${scenario}.json`), text);
   }
   return document;
+}
+
+/**
+ * M6 (ADR-066): the scenario's sanitized trace, exported by the operator through the live API route at
+ * the point the summary describes. The exact response bytes are validated, scanned for the lab's
+ * secrets and written next to the summary, so `pnpm trace:validate` can recheck the committed file.
+ */
+async function exportScenarioTrace(lab: Lab, scenario: string) {
+  const response = await fetch(`${lab.origin}/api/runs/${lab.runId}/export`, { headers: { Cookie: lab.cookie() } });
+  const text = await response.text();
+  for (const secret of lab.secrets()) expect(text.includes(secret), "a secret value reached the exported trace").toBe(false);
+  const checked = response.status === 200 ? validateTrace(JSON.parse(text), { runId: lab.runId, text }) : undefined;
+  const trace = checked?.ok ? checked.trace : undefined;
+  if (EVIDENCE_DIR && trace) {
+    mkdirSync(EVIDENCE_DIR, { recursive: true });
+    writeFileSync(join(EVIDENCE_DIR, `trace-${scenario}.json`), text);
+  }
+  const first = (type: string) => trace?.events.find(event => event.eventType === type)?.seq;
+  return { status: response.status, valid: trace !== undefined, events: trace?.eventCount ?? 0, first };
 }
 
 type Lab = Awaited<ReturnType<typeof startLab>>;
@@ -200,7 +223,9 @@ describe("M4 scenario controls F1-F4 (real processes, real PostgreSQL)", () => {
       const completedMs = Date.now() - started;
       const again = await lab.buy();
       const final = { order: await lab.order(orderId), totals: await lab.totals(), result: await lab.readResult(orderId) };
+      const traced = await exportScenarioTrace(lab, "F1");
       const checks: Checks = {
+        trace_exported_valid: traced.status === 200 && traced.valid,
         admission_committed_before_drop: atBarrier.order.payment_state === "SETTLED" && atBarrier.totals.outbox === 1,
         barrier_released_once: release.status === 200 && releaseAgain.status === 409 && releaseAgain.body["error"] === "checkpoint_already_released",
         second_release_recorded: (await lab.refusals("checkpoint_already_released")) === 1,
@@ -256,7 +281,9 @@ describe("M4 scenario controls F1-F4 (real processes, real PostgreSQL)", () => {
       const completedMs = Date.now() - started;
       const final = { order: await lab.order(orderId), totals: await lab.totals(), result: await lab.readResult(orderId) };
       const bindings = await lab.one<{ n: number }>("SELECT count(DISTINCT (nonce, payer))::int AS n FROM app.payments");
+      const traced = await exportScenarioTrace(lab, "F2");
       const checks: Checks = {
+        trace_exported_valid: traced.status === 200 && traced.valid,
         buyer_and_originless_mutations_refused: Object.values(refusedMutations).every(([bearer, bearerWithOrigin, noOrigin]) =>
           bearer === 401 && bearerWithOrigin === 401 && noOrigin === 403) && commandsAfterProbes === 0,
         buyer_claim_route_absent: oldClaim === 404,
@@ -285,7 +312,9 @@ describe("M4 scenario controls F1-F4 (real processes, real PostgreSQL)", () => {
       const pids = await lab.startAll();
       const crash = await crashAtClaim(lab, pids.childPid);
       const { exit, afterKill, orderId } = crash;
+      const t3 = await exportScenarioTrace(lab, "F3");
       const f3: Checks = {
+        trace_records_exit_without_result: t3.valid && t3.first("worker.process_exited") !== undefined && t3.first("result.published") === undefined,
         killed_at_named_checkpoint: exit.data["checkpoint"] === "worker_after_claim" && crash.barrier.actor === "worker",
         actual_child_exit_recorded: exit.data["childPid"] === pids.childPid && (exit.data["exitSignal"] !== null || (exit.data["exitCode"] ?? 0) !== 0),
         child_process_gone: !alive(pids.childPid),
@@ -308,7 +337,9 @@ describe("M4 scenario controls F1-F4 (real processes, real PostgreSQL)", () => {
       const recoveryMs = final.order.result_at!.getTime() - new Date(exit.data["observedAt"] as string).getTime();
       const newChild = (await lab.one<{ pid: number }>(
         "SELECT (safe_payload->>'childPid')::int AS pid FROM app.events WHERE run_id = $1 AND event_type = 'scenario.applied' AND safe_payload->>'control' = 'restart_recover'", [lab.runId])).pid;
+      const t4 = await exportScenarioTrace(lab, "F4-restart-worker");
       const f4: Checks = {
+        trace_exit_precedes_publication: t4.valid && (t4.first("worker.process_exited") ?? Infinity) < (t4.first("result.published") ?? -1),
         restart_accepted: restart.status === 202 && final.state.commands.some(row => row.command === "restart_recover" && row.state === "APPLIED"),
         new_child_started: started["childSequence"] === 2 && newChild !== pids.childPid && alive(newChild),
         newer_generation_published: (final.order.generation ?? 0) > (exit.data["generation"] as number) && final.order.attempts === "1:ABANDONED,2:SUCCEEDED",
@@ -340,7 +371,9 @@ describe("M4 scenario controls F1-F4 (real processes, real PostgreSQL)", () => {
       const again = await lab.buy();
       const final = { order: await lab.order(crash.orderId), totals: await lab.totals(), result: await lab.readResult(crash.orderId) };
       const recoveryMs = final.order.result_at!.getTime() - new Date(crash.exit.data["observedAt"] as string).getTime();
+      const traced = await exportScenarioTrace(lab, "F4-full-restart");
       const checks: Checks = {
+        trace_exit_precedes_publication: traced.valid && (traced.first("worker.process_exited") ?? Infinity) < (traced.first("result.published") ?? -1),
         killed_before_restart: crash.exit.data["checkpoint"] === "worker_after_claim" && crash.afterKill.totals.results === 0 && crash.afterKill.order.payment_state === "SETTLED",
         services_restarted: second.apiPid !== first.apiPid && second.workerPid !== first.workerPid && second.childPid !== first.childPid,
         newer_generation_published: (final.order.generation ?? 0) > (crash.exit.data["generation"] as number) && final.order.attempts === "1:ABANDONED,2:SUCCEEDED",

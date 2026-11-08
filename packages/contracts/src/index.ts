@@ -6,3 +6,4 @@ export * from "./safe-payload.ts";
 export * from "./events.ts";
 export * from "./purchase.ts";
 export * from "./dashboard.ts";
+export * from "./trace.ts";

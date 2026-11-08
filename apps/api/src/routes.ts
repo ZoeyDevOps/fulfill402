@@ -2,7 +2,9 @@ import express, { type RequestHandler } from "express";
 import { DATASET_SHA256, LIMITS, orderInputSchema, SafeError } from "@fulfill402/contracts";
 import { applyPurchaseInstruction, createRun, pendingBuyerInstruction } from "@fulfill402/db";
 import { SESSION_COOKIE, type AuthService, type Principal } from "./auth.ts";
+import type { Logger } from "@fulfill402/runtime";
 import { mountDashboard, type StreamRegistry } from "./dashboard.ts";
+import { mountExport } from "./export.ts";
 import { dropAfterAdmission, type LabSurface } from "./lab.ts";
 import { PurchaseService, type PurchaseOptions, type PurchaseResponse } from "./purchase.ts";
 
@@ -12,6 +14,8 @@ export interface PurchaseSurface extends PurchaseOptions {
   lab?: LabSurface;
   /** Stream timing overrides for tests. */
   dashboard?: { pollMs?: number; keepAliveMs?: number; streams?: StreamRegistry };
+  /** The app's logger; createApp supplies it. */
+  logger?: Logger;
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -78,6 +82,8 @@ export function createPurchaseRouter(options: PurchaseSurface): express.Router {
   }));
   // M5 operator reads: the dashboard snapshot and the run's event stream (operator session only).
   mountDashboard(router, { pool: options.pool, auth, labEnabled: options.lab !== undefined, ...options.dashboard });
+  // M6 (ADR-066): the operator's sanitized trace export; any other caller sees an unknown run.
+  mountExport(router, { pool: options.pool, auth, ...(options.logger ? { logger: options.logger } : {}) });
   // M5 (ADR-061): the local buyer's read-only view of a pending purchase instruction (lab only).
   if (options.lab) {
     router.head("/runs/:runId/buyer-instruction", noMethod("GET"));

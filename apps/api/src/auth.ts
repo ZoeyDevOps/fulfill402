@@ -44,6 +44,8 @@ export interface AuthService {
   buyer: RequestHandler;
   operator: RequestHandler;
   either: RequestHandler;
+  /** The request's principal without answering it, for routes whose refusal must not be a 401 (M6 export). */
+  identify(req: Request): Promise<Principal | undefined>;
   bootstrap(req: Request): Promise<{ token: string; maxAgeSeconds: number } | "limited" | "invalid">;
   revoke(req: Request): Promise<void>;
   secureCookie: boolean;
@@ -134,6 +136,7 @@ export async function createAuth(pool: pg.Pool, config: AuthConfig): Promise<Aut
     buyer: requireRole(["buyer"]),
     operator: requireRole(["operator"]),
     either: requireRole(["operator", "buyer"]),
+    identify: principal,
     async bootstrap(req) {
       const current = now();
       if (current - windowStart >= windowMs) { windowStart = current; attempts = 0; }

@@ -71,7 +71,7 @@ export function createApp(options: AppOptions): express.Express {
   });
   // Lab controls exist only in a lab-enabled runtime; otherwise /api/lab is an unknown path (404).
   if (options.purchase?.lab) app.use("/api/lab", createLabRouter(options.purchase.lab));
-  if (options.purchase) app.use("/api", createPurchaseRouter(options.purchase));
+  if (options.purchase) app.use("/api", createPurchaseRouter({ logger: options.logger, ...options.purchase }));
   app.use("/api", (_req, res) => {
     res.status(404).setHeader("Cache-Control", "no-store").json({ error: "not_found" });
   });

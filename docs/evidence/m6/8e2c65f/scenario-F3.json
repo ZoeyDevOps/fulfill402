@@ -1,0 +1,35 @@
+{
+  "schema": "fulfill402.scenario.v1",
+  "scenario": "F3",
+  "title": "Worker child killed at worker_after_claim",
+  "paymentMode": "simulated",
+  "outcome": "passed",
+  "generatedAt": "2026-11-08T03:31:52.115Z",
+  "revision": "8e2c65f7a48fae42e1809d1871b4ccd2222081c7",
+  "treeClean": true,
+  "ids": {
+    "runId": "b665b211-5ec6-4d0a-a98c-26fdcba73777",
+    "orderId": "f95243f4-3b33-4359-9cff-c5337e5e92f0",
+    "paymentId": "c238eb97-8399-42e6-8b6b-97b84fc0111c"
+  },
+  "durationsMs": {},
+  "observed": {
+    "childPid": 32732,
+    "childSequence": 1,
+    "generation": 1,
+    "exitCode": null,
+    "exitSignal": "SIGKILL",
+    "orderState": "RUNNING",
+    "attempts": "1:RUNNING"
+  },
+  "checks": {
+    "trace_records_exit_without_result": true,
+    "killed_at_named_checkpoint": true,
+    "actual_child_exit_recorded": true,
+    "child_process_gone": true,
+    "supervisor_alive": true,
+    "no_final_result": true,
+    "payment_still_settled": true,
+    "barrier_consumed_by_kill": true
+  }
+}
