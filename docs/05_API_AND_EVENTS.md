@@ -26,7 +26,7 @@ Browser mutation routes validate Origin against the local UI origin, use JSON bo
 | GET /api/orders/:id/result | Buyer/operator | None | 200 canonical report, 202 pending, or typed failure |
 | GET /api/runs/:id/events?afterSeq=N | Operator (M5) | `Last-Event-ID` header (wins) or `afterSeq` | `text/event-stream`: `id: <seq>`, `event: timeline`, `data:` the display projection; 400 malformed cursor, 404 unknown run |
 | GET /api/dashboard?runId= | Operator (M5) | Optional run id (else active, else latest run) | One REPEATABLE READ snapshot of committed state with `cursor` = highest committed seq of the run |
-| GET /api/runs/:id/export | Operator | None | Allowlisted sanitized JSON trace |
+| GET /api/runs/:id/export | Operator (M6) | None | 200 `fulfill402.trace.v1` file (below, ADR-066); 404 `not_found` for an unknown run **and** for every refused caller, identically; 422 `trace_too_large`; HEAD/other methods 405 |
 | POST /api/runs/:id/buyer-events | Buyer | Allowlisted safe buyer diagnostic event | Append observed client telemetry; never authorize payment or admit work |
 | POST /api/lab/runs/:id/scenarios/drop-response | Operator | `{}` | Arm F1 at after_admission_commit_before_http_response (202, or 409 `control_already_armed` / `run_not_active`) |
 | POST /api/lab/runs/:id/scenarios/duplicate-purchase | Operator | `{}` | Arm F2: the buyer may claim exactly one duplicate submission |
@@ -102,4 +102,21 @@ Use fetch streaming for authenticated headers/cookie handling and AbortSignal; n
 M5 (ADR-056, ADR-057): the stream and the snapshot are operator-only (the buyer bearer is refused with 401), behind the same Host and Origin guard as the other operator routes. The stream polls committed rows every 250 ms through `readEvents` and writes nothing from memory; a reconnect resumes strictly after `Last-Event-ID`. Every streamed event passes `toDisplayEvent` (`packages/contracts/src/dashboard.ts`): only the listed `DISPLAYABLE_EVENT_KEYS` with scalar values survive, the tripwire runs again, and the number of withheld fields is reported as `omittedFields`. The browser uses a fetch stream rather than `EventSource` so it controls `Last-Event-ID`, abort and the honest connection state. Shutdown ends every open stream before the server closes; a stream requested while shutting down is 503 `shutting_down`. Review round 1 (ADR-061, ADR-062): the operator instructs the buyer with `commands/purchase`; the buyer reads the instruction through its read-only route and purchases with its own journal; the API applies the instruction when it observes the buyer's order or payment request (`scenario.applied` with `control: "purchase"`, correlated to the order). After F1 destroys the socket, the API records `scenario.applied` with `control: "drop_response"` and `outcome: "response_dropped"`.
 
 Export is a strict allowlist. Never export raw payment payload, signature, authorization header, bearer token, bootstrap code, cookie, environment variables, raw RPC URL, stack trace containing secrets, or filesystem paths. Hashes/addresses/transaction identifiers are public evidence in a real testnet trace only after review.
+
+## Trace export (shipped in M6a, ADR-066)
+
+`GET /api/runs/:id/export` is operator-only. No credential, the buyer bearer, a forged, expired or revoked session and a malformed id all receive the same 404 `{"error":"not_found"}` as an unknown run (same status, body and headers apart from `Date`); the principal is checked before the run is read. The response is `application/json; charset=utf-8`, `Cache-Control: no-store`, an attachment named `fulfill402-trace-<runId>.json`, and the bytes are compact JSON with a trailing newline. There is no export timestamp: the same committed state exports the same bytes.
+
+```text
+{ schemaVersion: "fulfill402.trace.v1", runId, paymentMode, simulated, runState, eventCount, lastSeq,
+  events: [{ schemaVersion, runId, seq, timestamp, actor, eventType, entityType, entityId, correlationId,
+             paymentMode, data, omittedFields }] }
+```
+
+- Events are the run's committed rows, read with the run row in one REPEATABLE READ snapshot, in seq order from 1 without gaps; an active run exports a consistent prefix.
+- `data` passes `projectEventData`, the allowlist the live stream also uses (`EVENT_DATA_ALLOWLIST` = `DISPLAYABLE_EVENT_KEYS`). Only listed keys with `null`, boolean, safe-integer or plain-token (`[A-Za-z0-9_.:+-]{0,160}`) values survive, and the result passes the payload tripwire or is withheld entirely. `omittedFields` counts what was withheld. A field added to an event is not exported until the allowlist is changed.
+- `simulated` is true exactly when `paymentMode` is `simulated`. A simulated trace is not chain evidence.
+- The API validates its own output before sending. A trace over 5 MiB is 422 `trace_too_large`; any other validation failure is 500 `internal` and only the rule name is logged.
+- `validateTrace` (`packages/contracts/src/trace.ts`) checks the size bound, the version on the file and on every event, the exact shape, unlisted data keys, references (no 32+ digit hex runs or `f402_` prefix), the file's run id on every event (and an expected run id when given), the payment mode, `seq === position`, `eventCount`/`lastSeq`, and finally scans the bytes for credential prefixes, Bearer values, URLs, backslashes, drive paths, PEM blocks and 64-digit hex runs. A rejection names its rule and location, never a value.
+- `pnpm trace:validate -- PATH [--run RUN_ID]` runs the same validator on a file: exit 0 valid, 1 invalid (`invalid (<rule> at <location>)`), 2 usage or unreadable. `pnpm trace:export -- RUN_ID [--out PATH]` downloads the export from the running lab as the local operator (bootstrap code exchanged for a session that is then revoked), writes it under the ignored `.local/traces/` by default, and exits 0 written, 1 failed, 2 usage.
 

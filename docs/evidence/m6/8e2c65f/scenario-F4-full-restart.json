@@ -1,0 +1,40 @@
+{
+  "schema": "fulfill402.scenario.v1",
+  "scenario": "F4-full-restart",
+  "title": "Full API and worker restart with retained volumes",
+  "paymentMode": "simulated",
+  "outcome": "passed",
+  "generatedAt": "2026-11-08T03:32:21.661Z",
+  "revision": "8e2c65f7a48fae42e1809d1871b4ccd2222081c7",
+  "treeClean": true,
+  "ids": {
+    "runId": "c617075e-862e-4af5-938b-a5aaa57d93b2",
+    "orderId": "e18e0278-7e53-4d1f-aaf0-bf815762187c",
+    "paymentId": "498630e8-31ee-4c76-a4a4-c4a38262ee8f"
+  },
+  "durationsMs": {
+    "killToPublished": 12031,
+    "recoveryBound": 56000
+  },
+  "observed": {
+    "killedChildPid": 15828,
+    "exitCode": null,
+    "exitSignal": "SIGKILL",
+    "firstApiPid": 40528,
+    "secondApiPid": 29120,
+    "firstWorkerPid": 28516,
+    "secondWorkerPid": 38296,
+    "publishedGeneration": 2,
+    "attempts": "1:ABANDONED,2:SUCCEEDED"
+  },
+  "checks": {
+    "trace_exit_precedes_publication": true,
+    "killed_before_restart": true,
+    "services_restarted": true,
+    "newer_generation_published": true,
+    "expected_report": true,
+    "buyer_recovered_same_order": true,
+    "one_result_one_settlement": true,
+    "recovered_within_bound": true
+  }
+}

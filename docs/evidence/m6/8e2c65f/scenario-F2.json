@@ -1,0 +1,73 @@
+{
+  "schema": "fulfill402.scenario.v1",
+  "scenario": "F2",
+  "title": "Concurrent duplicate submission of one buyer intent and authorization",
+  "paymentMode": "simulated",
+  "outcome": "passed",
+  "generatedAt": "2026-11-08T03:31:50.016Z",
+  "revision": "8e2c65f7a48fae42e1809d1871b4ccd2222081c7",
+  "treeClean": true,
+  "ids": {
+    "runId": "02dd2730-30a6-49e0-a41f-1b617666438f",
+    "orderId": "45086892-d8f0-4229-91e2-a0b5aa50f599",
+    "paymentId": "f9c1551f-89d8-45b2-9464-8113eb77df2a"
+  },
+  "durationsMs": {
+    "purchaseToCompleted": 1483
+  },
+  "observed": {
+    "copyPaymentStates": [
+      "SETTLED",
+      "SETTLED"
+    ],
+    "refusedMutationStatuses": {
+      "scenariosDropResponse": [
+        401,
+        401,
+        403
+      ],
+      "scenariosDuplicatePurchase": [
+        401,
+        401,
+        403
+      ],
+      "scenariosCrashWorker": [
+        401,
+        401,
+        403
+      ],
+      "scenariosRestartRecover": [
+        401,
+        401,
+        403
+      ],
+      "commandsDuplicatePurchaseConsume": [
+        401,
+        401,
+        403
+      ],
+      "checkpointsWorkerAfterClaimRelease": [
+        401,
+        401,
+        403
+      ]
+    },
+    "oldClaimStatus": 404,
+    "unarmedConsumeStatus": 409,
+    "consumeStatus": 202,
+    "secondConsumeStatus": 409,
+    "resultStatus": 200,
+    "attempts": "1:SUCCEEDED"
+  },
+  "checks": {
+    "trace_exported_valid": true,
+    "buyer_and_originless_mutations_refused": true,
+    "buyer_claim_route_absent": true,
+    "unarmed_consume_refused": true,
+    "operator_consumed_once": true,
+    "two_copies_sent": true,
+    "same_order": true,
+    "one_payment_binding": true,
+    "one_published_report": true
+  }
+}

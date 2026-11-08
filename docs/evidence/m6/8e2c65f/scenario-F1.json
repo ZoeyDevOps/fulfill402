@@ -1,0 +1,48 @@
+{
+  "schema": "fulfill402.scenario.v1",
+  "scenario": "F1",
+  "title": "Response dropped after committed admission",
+  "paymentMode": "simulated",
+  "outcome": "passed",
+  "generatedAt": "2026-11-08T03:31:47.497Z",
+  "revision": "8e2c65f7a48fae42e1809d1871b4ccd2222081c7",
+  "treeClean": true,
+  "ids": {
+    "runId": "b97797c0-71ec-43bc-92be-582cfbe07684",
+    "orderId": "87bc06dc-e06d-4b0c-a9f0-2bf9a843face",
+    "paymentId": "3d96621a-cc14-4751-90bc-a6e7b36a481e"
+  },
+  "durationsMs": {
+    "purchaseToCompleted": 1013
+  },
+  "observed": {
+    "orderStateAtBarrier": "QUEUED",
+    "paymentStateAtBarrier": "SETTLED",
+    "releaseStatus": 200,
+    "secondReleaseStatus": 409,
+    "guardStatuses": {
+      "noSession": 401,
+      "buyerRole": 401,
+      "foreignOrigin": 403,
+      "notJson": 400,
+      "unknownField": 400,
+      "oversized": 400,
+      "foreignHost": 400
+    },
+    "firstBuyerRecovered": true,
+    "resultSha256": "345bffa8eed15f8253fb77cd5fc8b90a9eef316885879fa281b0b2f6f044316f"
+  },
+  "checks": {
+    "trace_exported_valid": true,
+    "admission_committed_before_drop": true,
+    "barrier_released_once": true,
+    "second_release_recorded": true,
+    "client_observed_disconnect": true,
+    "same_order_recovered": true,
+    "report_completed": true,
+    "buyer_paid_once": true,
+    "controls_guarded": true,
+    "controls_only_in_live_lab_chunk": true,
+    "one_credited_settlement": true
+  }
+}
