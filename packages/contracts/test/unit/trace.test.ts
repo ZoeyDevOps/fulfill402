@@ -122,6 +122,27 @@ describe("validateTrace", () => {
     expect(validateTrace(keyAsEntity)).toMatchObject({ ok: false, reason: "shape", at: "events[0].entityId" });
   });
 
+  it("rejects an entity or correlation reference whose shape no event writes", () => {
+    // A token passes the charset rule, so the closed reference shapes have to refuse it on their own.
+    for (const token of [`ghp_${"A1b2C3d4E5".repeat(4)}`, "sk_live_4eC39HqLyjWDarjtT1zdp7dc", "drop_response_ghp_x"]) {
+      const asEntity = copy(trace());
+      asEntity.events[0]!["entityId"] = token;
+      expect(validateTrace(asEntity)).toMatchObject({ ok: false, reason: "shape", at: "events[0].entityId" });
+      const asCorrelation = copy(trace());
+      asCorrelation.events[0]!["correlationId"] = token;
+      expect(validateTrace(asCorrelation)).toMatchObject({ ok: false, reason: "shape", at: "events[0].correlationId" });
+    }
+    // The shapes the writer does emit still pass: a row uuid, a worker id, a scenario control name.
+    const worker = copy(trace([event(1, {}, { entityType: "worker", entityId: "w43d6c9c49176-1" })]));
+    expect(validateTrace(worker).ok).toBe(true);
+    const scenario = copy(trace([event(1, {}, { entityType: "scenario", entityId: "release_checkpoint" })]));
+    expect(validateTrace(scenario).ok).toBe(true);
+    const workerToken = copy(trace([event(1, {}, { entityType: "worker", entityId: "ghp_worker" })]));
+    expect(validateTrace(workerToken)).toMatchObject({ ok: false, reason: "shape", at: "events[0].entityId" });
+    const scenarioToken = copy(trace([event(1, {}, { entityType: "scenario", entityId: "not_a_known_control" })]));
+    expect(validateTrace(scenarioToken)).toMatchObject({ ok: false, reason: "shape", at: "events[0].entityId" });
+  });
+
   it("rejects seeded secrets that survive in the serialized bytes", () => {
     const built = trace();
     for (const secret of [`f402_buyer_${"5c".repeat(32)}`, "Bearer abc", "https://base-sepolia.example/v2/key", "C:\\Users\\someone", "D:/lab/state", "-----BEGIN PRIVATE KEY", "a".repeat(64)]) {

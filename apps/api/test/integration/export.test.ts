@@ -19,6 +19,9 @@ import { createAuth } from "../../src/auth.ts";
  * would) and must not appear anywhere in the response; every refusal is the unknown-run 404.
  */
 const buyerToken = `f402_buyer_${"3a".repeat(32)}`;
+/** References must use the shapes the writer emits (ADR-068), even in a fixture that bypasses the guard. */
+const ORDER_ID = "c4a1d2e3-0000-4000-8000-000000000001";
+const SEEDED_PAYMENT_ID = "c4a1d2e3-0000-4000-8000-000000000002";
 const bootstrapCode = "4b".repeat(16);
 const dist = mkdtempSync(join(tmpdir(), "f402-m6-export-"));
 writeFileSync(join(dist, "index.html"), "<!doctype html><title>export tests</title>");
@@ -75,7 +78,7 @@ afterEach(async () => {
 afterAll(() => rmSync(dist, { recursive: true, force: true }));
 
 /** Inserts a committed event row directly, as the administrative role, past the application's guard. */
-async function seedRow(payload: Record<string, unknown>, entityId = "pay-seeded"): Promise<void> {
+async function seedRow(payload: Record<string, unknown>, entityId = SEEDED_PAYMENT_ID): Promise<void> {
   const client = new pg.Client({ ...db.admin, application_name: "m6-export-seed" });
   await client.connect();
   try {
@@ -95,13 +98,13 @@ async function observable(response: Response): Promise<{ status: number; body: s
 
 describe("M6 trace export", () => {
   it("exports the committed events in seq order through the shared allowlist; no seeded secret appears anywhere", async () => {
-    await withRunTransaction(pool, runId, tx => tx.appendEvent({ eventType: "order.admitted", entityType: "order", entityId: "ord-1", actor: "api",
+    await withRunTransaction(pool, runId, tx => tx.appendEvent({ eventType: "order.admitted", entityType: "order", entityId: ORDER_ID, actor: "api",
       data: { paymentState: "SETTLED", executionState: "QUEUED", generation: 1 } }));
     await seedRow({ paymentSig: SEEDED.signature, sessionValue: SEEDED.cookie, facilitatorEndpoint: SEEDED.rpcUrl, statePath: SEEDED.windowsPath,
       operatorCode: SEEDED.bootstrap, detail: { privateKey: SEEDED.privateKey, pem: SEEDED.pem }, paymentState: "UNRESOLVED" });
     await seedRow({ reason: SEEDED.bearer, owner: SEEDED.posixPath, checkpoint: SEEDED.rpcUrl, outcome: SEEDED.windowsPath, generation: 2 });
     await seedRow({ reason: SEEDED.signature, final: true });
-    await withRunTransaction(pool, runId, tx => tx.appendEvent({ eventType: "result.published", entityType: "result", entityId: "ord-1", actor: "worker",
+    await withRunTransaction(pool, runId, tx => tx.appendEvent({ eventType: "result.published", entityType: "result", entityId: ORDER_ID, actor: "worker",
       data: { generation: 1, byteLength: 812 } }));
 
     const response = await exportOf({ Cookie: cookie });
@@ -127,6 +130,18 @@ describe("M6 trace export", () => {
     expect(trace.events[4]).toMatchObject({ data: {}, omittedFields: 2 });
     // The same committed state exports the same bytes.
     expect(await (await exportOf({ Cookie: cookie })).text()).toBe(text);
+  });
+
+  it("refuses the whole export when a committed event carries a credential-shaped reference", async () => {
+    // The entity fields are copied unchanged and are outside the data allowlist (ADR-068), so a row
+    // that bypassed the write guard must not be exported: the answer is a refusal, never the value.
+    const token = `ghp_${"A1b2C3d4E5".repeat(4)}`;
+    await seedRow({ paymentState: "UNRESOLVED" }, token);
+    const response = await exportOf({ Cookie: cookie });
+    expect(response.status).toBe(500);
+    const text = await response.text();
+    expect(text).not.toContain("ghp_");
+    expect(JSON.parse(text)).toEqual({ error: "internal" });
   });
 
   it("answers missing, foreign and stale credentials exactly as it answers an unknown run", async () => {

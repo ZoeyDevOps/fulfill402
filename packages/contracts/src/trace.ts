@@ -78,6 +78,23 @@ const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const reference = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).refine(value => !/[0-9a-fA-F]{32,}/.test(value) && !/f402_/i.test(value));
 const scalar = z.union([z.string().regex(PLAIN_TOKEN), z.number().int().refine(Number.isSafeInteger), z.boolean(), z.null()]);
 
+/**
+ * The only entity-id shapes the event writer emits: a row's own uuid, a worker's `w<hex>-<generation>`
+ * id, and the closed set of lab scenario/control names. A token, key or free-text value passes the
+ * charset rule above, so the entity fields need this closed form as well: they are copied into the
+ * export unchanged and are not covered by the `data` allowlist.
+ */
+const WORKER_ID = /^w[0-9a-f]{8,16}-\d{1,3}$/;
+const SCENARIO_ENTITY_IDS = new Set([
+  "purchase", "drop_response", "duplicate_purchase", "crash_worker", "restart_recover", "release_checkpoint",
+]);
+
+function isEntityReference(entityType: string, value: string): boolean {
+  if (entityType === "worker") return WORKER_ID.test(value);
+  if (entityType === "scenario") return UUID.test(value) || SCENARIO_ENTITY_IDS.has(value);
+  return UUID.test(value);
+}
+
 const traceEventSchema = z.object({
   schemaVersion: z.literal(TRACE_SCHEMA_VERSION),
   runId: z.string().regex(UUID),
@@ -184,6 +201,8 @@ export function validateTrace(input: unknown, expected: { runId?: string; text?:
     if (!event.success) return { ok: false, reason: "shape", at: `${at}.${event.error.issues[0]?.path.join(".") ?? ""}` };
     if (event.data.runId !== file.data.runId) return { ok: false, reason: "foreign_run", at: `${at}.runId` };
     if (event.data.paymentMode !== file.data.paymentMode) return { ok: false, reason: "mode_mismatch", at: `${at}.paymentMode` };
+    if (!isEntityReference(event.data.entityType, event.data.entityId)) return { ok: false, reason: "shape", at: `${at}.entityId` };
+    if (event.data.correlationId !== null && !UUID.test(event.data.correlationId)) return { ok: false, reason: "shape", at: `${at}.correlationId` };
     if (event.data.seq !== index + 1) return { ok: false, reason: "sequence", at: `${at}.seq` };
     try { assertSafePayload(event.data.data); } catch { return { ok: false, reason: "unsafe_text", at: `${at}.data` }; }
     events.push(event.data as TraceEvent);

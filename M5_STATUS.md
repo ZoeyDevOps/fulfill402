@@ -1,6 +1,6 @@
-# M5 dashboard and event timeline status (review round 1 fixed, awaiting re-review)
+# M5 dashboard and event timeline status (merged, PR #7 `3943986`)
 
-M5 is implemented on task branch `agent/fulfill402-m5-1538`, based on `41dbc44` (M4 merged). The current code revision is `d7f9712`: the review round 1 fixes on top of `5dc1c7c`. It awaits Codex re-review and owner integration; nothing here implies acceptance, merge or release. M6 (real evidence, static replay, fresh clone) is not started.
+M5 is implemented on task branch `agent/fulfill402-m5-1538`, based on `41dbc44` (M4 merged). The current code revision is `d7f9712`: the review round 1 fixes on top of `5dc1c7c`. It was merged as PR #7 (`3943986`); nothing here implies acceptance beyond that merge. M6 (real evidence, static replay, fresh clone) is in progress: slice A is on `agent/fulfill402-m6a-0417`, and items 2, 4, 5 and 6 remain open — see [M6_STATUS.md](M6_STATUS.md).
 
 - Decisions: [ADR-056 to ADR-062](docs/M5_DECISIONS.md).
 - Evidence: [docs/evidence/m5-ui.md](docs/evidence/m5-ui.md), [docs/evidence/m5/](docs/evidence/m5/) (five screenshots and `playwright-summary.json`) and [docs/evidence/m5-integration-d7f9712.md](docs/evidence/m5-integration-d7f9712.md). The first delivery's record is [m5-integration-5dc1c7c.md](docs/evidence/m5-integration-5dc1c7c.md).

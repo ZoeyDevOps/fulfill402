@@ -21,6 +21,15 @@ M6a (items 1, 3 and 7) is implemented on task branch `agent/fulfill402-m6a-0417`
 
 typecheck 0; build 0; `pnpm test` 0 (267 passed, 7 platform-skipped); `pnpm test:integration` 0 (116); `pnpm test:e2e` 0 (4, Chromium); `pnpm lab:scenarios` 0 (4); `trace:validate` 0 on all five traces and 1 for a foreign run id; `trace:export` 2 (usage) and 1 (no lab state). **Not run:** `trace:export` against a live lab (it needs Compose `lab:up`, never run here), Compose, Firefox/WebKit, Linux, assistive technology, and funded Base Sepolia.
 
+## Review round 1 (Codex, `REQUEST_CHANGES`, two blocking findings — both fixed)
+
+| # | Finding | Resolution at the fix commit |
+| --- | --- | --- |
+| [P1] | `packages/contracts/src/trace.ts` validated `entityId`/`correlationId` by charset only, so a credential-shaped token (e.g. `ghp_…`) passed validation and the export returned 200 with it | References now use closed shapes per entity type (`isEntityReference`), tokens are rejected in both fields, and the shapes the writer emits still pass — ADR-068, four new assertions in `packages/contracts/test/unit/trace.test.ts` proved red-green |
+| [P2] | This file claimed `HANDOFF.md`, `START_HERE.md` and `M5_STATUS.md` had been updated; none had changed | `HANDOFF.md` now carries the M6a state, checks, the item-2 blocker and the next gate; `START_HERE.md` and `M5_STATUS.md` no longer describe an earlier milestone as current |
+
+After the fix: `@fulfill402/contracts` 47 tests (was 46), `pnpm test` 0 (268 passed, 7 platform-skipped), `pnpm test:integration` 0 (117, real PostgreSQL 17), and `trace:validate` 0 on the five evidence traces, all re-run at the fix commit; the counts above stay tied to `8e2c65f`, where the scenario evidence was produced.
+
 ## Limits and risks a reviewer should know
 
 - The plain-token rule tightens the M5 dashboard too. A path, URL, header value or sentence under an allowlisted key is now withheld from the live inspector as well as from the export (ADR-066). No current event writes such a value, and all M5 e2e tests pass.

@@ -24,3 +24,27 @@ Slice M6a (items 1, 3 and 7 of M6). Numbering continues from the M5 records.
 **Decision.** `pnpm lab:scenarios` records `git rev-parse HEAD` and whether tracked files matched it (`git status --porcelain --untracked-files=no`) and passes both to the suite, which writes them into every `scenario-*.json` (`revision`, `treeClean`). Each scenario also fetches `GET /api/runs/:id/export` as the operator at the point its summary describes, validates the exact bytes, checks them for the lab's secrets and writes them as `trace-*.json`. New checks: `trace_exported_valid` (F1, F2), `trace_records_exit_without_result` (F3), `trace_exit_precedes_publication` (both F4 passes). Summary files are no longer prefixed `m4-`; the M4 files stay as the historical record.
 
 **Consequences.** An evidence directory names its revision and can be rechecked offline with `pnpm trace:validate`. Untracked files do not affect `treeClean`, because the run itself writes untracked evidence.
+
+## ADR-068 — Entity and correlation references use closed shapes, not a charset
+
+**Context.** ADR-066 validated `entityId` and `correlationId` by charset (`[A-Za-z0-9_-]{1,64}`) plus a
+refinement for key-shaped hex runs and the `f402_` prefix. Those two fields are copied into the export
+unchanged and are not covered by the `data` allowlist, so any token whose alphabet is that charset
+(for example a `ghp_`-prefixed GitHub token, which is uppercase letters, digits and underscores) passed
+`validateTrace` and a real `GET /api/runs/:id/export` returned 200 with it in the body. Review round 1
+reproduced this against the M6a candidate.
+
+**Decision.** The reference fields are validated by *shape*, per entity type, and nothing else passes:
+a row's own uuid for `run`, `order`, `payment`, `attempt`, `result`, `queue`, `buyer` and `scenario`
+runs; `w<hex 8-16>-<generation 1-3>` for `worker`; and a closed list of scenario/control names
+(`purchase`, `drop_response`, `duplicate_purchase`, `crash_worker`, `restart_recover`,
+`release_checkpoint`) for `scenario`. `correlationId` is a uuid or null. `isEntityReference` lives in
+`packages/contracts/src/trace.ts` and runs inside `validateTrace`, so the export still fails closed:
+a run whose committed event carries any other reference is not exported (500 `internal`, rule logged)
+rather than exported with the value in it.
+
+**Consequences.** Adding a scenario control name requires adding it to `SCENARIO_ENTITY_IDS` in the
+same change, or that scenario's export is refused — a deliberate, visible failure instead of a silent
+export of an unknown identifier. `packages/contracts/test/unit/trace.test.ts` seeds three token shapes
+in both envelope fields, asserts the shapes the writer does emit still pass, and fails if the guard is
+removed. The earlier hex/`f402_` refinement is kept as a second, cheaper check.
