@@ -7,7 +7,10 @@
 - Checks at `8e2c65f` on Node 24.22.0 / pnpm 12.14.0 with a disposable PostgreSQL 17: `typecheck` 0, `build` 0, `test` 0 (267 passed, 7 platform-skipped), `test:integration` 0 (116), `test:e2e` 0 (4, Chromium), `lab:scenarios` 0 (4), `trace:validate` 0 on all five traces. Not run: `trace:export` against a live lab (needs Compose `lab:up`), Compose, Firefox/WebKit, Linux, assistive technology, funded Base Sepolia.
 - **Blocked:** playbook item 2 (funded Base Sepolia settlement and recovery) needs the owner's explicit authorization — a funded testnet buyer wallet, a facilitator and RPC choice, and a spend bound. `AVAILABLE_PAYMENT_MODES` is unchanged and no simulated result stands in for it.
 - **Open after this slice:** items 4, 5 and 6 (the separate static replay, its static-only proof, the walkthrough) — brief `tasks/FULFILL402-M6b.md` in the conductor's project, not in this repository.
-- Next: Codex review of `agent/fulfill402-m6a-0417`, then owner integration. The M6 gate stays open until items 2, 4, 5 and 6 are recorded.
+- **Merged:** PR #8 into `main` as `5596036` (owner integration).
+- **Follow-up:** `e68535b` on `fix/trace-boundary` closes two pre-merge review findings in the export
+  boundary (ADR-069: per-key vocabularies, typed writer reasons, canonical bytes). See M6_STATUS.md.
+- Next: review and merge the follow-up, then items 2, 4, 5 and 6. The M6 gate stays open until they are recorded.
 - Suggested integration commit message: "Export sanitized run traces, record the F1-F4 simulated scenarios and index the M6 evidence (M6a)".
 
 ## Previous state — 6 November 2026 (M5, merged as PR #7)
