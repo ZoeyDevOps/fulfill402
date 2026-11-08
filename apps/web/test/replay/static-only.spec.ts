@@ -1,4 +1,5 @@
 import { mkdirSync } from "node:fs";
+import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { serializeTrace, TRACE_SCHEMA_VERSION, type TraceFile } from "@fulfill402/contracts";
@@ -214,4 +215,29 @@ test("failed, invalid and empty runs stay distinct and honest", async ({ browser
   await attach(guard, visited);
   expect(guard.violations).toEqual([]);
   for (const request of guard.requests) expect(request.path).toMatch(STATIC_PATH);
+});
+
+test("a WebSocket attempt from the already-open page fixture is blocked and fails the proof", async ({ context, page }) => {
+  // Same lifecycle as the proofs above: the page fixture exists before the guard is installed.
+  let upgrades = 0;
+  const rpc = createServer();
+  rpc.on("upgrade", (_request, socket) => { upgrades += 1; socket.destroy(); });
+  await new Promise<void>(done => rpc.listen(0, "127.0.0.1", done));
+  try {
+    const guard = await guardStaticRequests(context, server.origin);
+    await page.goto(server.url);
+    await expect(page.getByTestId("manifest-state")).toHaveAttribute("data-state", "loaded");
+    const rpcUrl = `ws://127.0.0.1:${(rpc.address() as { port: number }).port}/rpc`;
+    await page.evaluate(url => new Promise<void>(done => {
+      const socket = new WebSocket(url);
+      socket.onopen = () => { socket.close(); done(); };
+      socket.onerror = () => done();
+      socket.onclose = () => done();
+    }), rpcUrl);
+    await expect.poll(() => guard.violations.filter(violation => violation.reason === "websocket").length).toBeGreaterThan(0);
+    expect(upgrades).toBe(0);
+  } finally {
+    rpc.closeAllConnections();
+    await new Promise<void>(done => rpc.close(() => done()));
+  }
 });

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { BrowserContext, Request } from "@playwright/test";
+import type { BrowserContext, Page, Request } from "@playwright/test";
 
 /** Shared by the static-only proof and the walkthrough: the built replay, its static path set and a request guard. */
 export const BASE_PATH = "/fulfill402/";
@@ -42,17 +42,24 @@ function classify(request: Request, origin: string): NonNullable<ObservedRequest
 /**
  * Records every request of the context and lets through only same-origin GETs of static paths without
  * a query; anything else is recorded as a violation and aborted, so the test fails instead of a live
- * request succeeding. Any WebSocket is a violation.
+ * request succeeding. Any WebSocket, from an existing or a later page, is a violation and is blocked.
  */
 export async function guardStaticRequests(context: BrowserContext, origin: string): Promise<RequestGuard> {
   const guard: RequestGuard = { requests: [], violations: [] };
   context.on("request", request => { guard.requests.push(observe(request)); });
-  context.on("page", page => {
-    page.on("websocket", socket => {
-      const url = new URL(socket.url());
-      guard.violations.push({ method: "GET", url: url.origin + url.pathname, path: url.pathname, resourceType: "websocket", reason: "websocket" });
-    });
+  const websocket = (raw: string) => {
+    const url = new URL(raw);
+    guard.violations.push({ method: "GET", url: url.origin + url.pathname, path: url.pathname, resourceType: "websocket", reason: "websocket" });
+  };
+  // Every WebSocket of the context, including pages opened before the guard, is recorded and never
+  // connected to its server: without connectToServer() the route keeps the socket page-side only.
+  await context.routeWebSocket(/.*/, socket => {
+    websocket(socket.url());
+    socket.close({ code: 1008, reason: "static replay" });
   });
+  const watch = (page: Page) => page.on("websocket", socket => websocket(socket.url()));
+  for (const page of context.pages()) watch(page);
+  context.on("page", watch);
   await context.route("**/*", async route => {
     const reason = classify(route.request(), origin);
     if (reason === null) return route.fallback();
