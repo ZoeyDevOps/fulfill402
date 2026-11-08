@@ -1,5 +1,5 @@
 import type { EventEnvelope } from "./events.ts";
-import { assertSafePayload, type SafeObject } from "./safe-payload.ts";
+import { EVENT_DATA_ALLOWLIST, projectEventData } from "./trace.ts";
 
 /**
  * M5 operator dashboard contracts (ADR-056 to ADR-060). The snapshot is read from committed state in
@@ -59,17 +59,11 @@ export interface DashboardSnapshot {
 }
 
 /**
- * Keys of an event's `data` the dashboard may show. The inspector receives nothing else: an unlisted
- * key is dropped and only the number of dropped keys is reported. Values must be scalars and pass the
- * payload tripwire again on the way out.
+ * Keys of an event's `data` the dashboard may show: the allowlist the trace export shares (ADR-066).
+ * The inspector receives nothing else: an unlisted key is dropped and only the number of dropped keys
+ * is reported. Values must be scalar plain tokens and pass the payload tripwire again on the way out.
  */
-export const DISPLAYABLE_EVENT_KEYS = [
-  "byteLength", "checkpoint", "childPid", "childSequence", "control", "copies", "currentGeneration",
-  "dispatchAttempts", "executionState", "exitCode", "exitSignal", "final", "generation", "observedAt",
-  "outcome", "owner", "paymentMode", "paymentState", "queueRetryCount", "reason", "releasedBy", "resumed",
-  "simulated", "supersededBy",
-] as const;
-const DISPLAYABLE = new Set<string>(DISPLAYABLE_EVENT_KEYS);
+export const DISPLAYABLE_EVENT_KEYS = EVENT_DATA_ALLOWLIST;
 
 export interface DisplayEvent {
   seq: number;
@@ -87,23 +81,10 @@ export interface DisplayEvent {
 
 /** The server-side projection every streamed event passes through. */
 export function toDisplayEvent(event: EventEnvelope): DisplayEvent {
-  const data: Record<string, string | number | boolean | null> = {};
-  let omitted = 0;
-  for (const [key, value] of Object.entries(event.data)) {
-    if (DISPLAYABLE.has(key) && (value === null || ["string", "number", "boolean"].includes(typeof value))) data[key] = value as string | number | boolean | null;
-    else omitted += 1;
-  }
-  let safe: SafeObject = data;
-  try {
-    assertSafePayload(safe);
-  } catch {
-    // A value that no longer passes the tripwire is withheld entirely rather than partially shown.
-    omitted += Object.keys(data).length;
-    safe = {};
-  }
+  const projected = projectEventData(event.data);
   return {
     seq: event.seq, runId: event.runId, eventType: event.eventType, actor: event.actor, entityType: event.entityType,
     entityId: event.entityId, correlationId: event.correlationId, timestamp: event.timestamp, paymentMode: event.paymentMode,
-    data: safe as DisplayEvent["data"], omittedFields: omitted,
+    data: projected.data, omittedFields: projected.omittedFields,
   };
 }
