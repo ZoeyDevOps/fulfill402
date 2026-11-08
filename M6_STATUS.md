@@ -30,6 +30,24 @@ typecheck 0; build 0; `pnpm test` 0 (267 passed, 7 platform-skipped); `pnpm test
 
 After the fix: `@fulfill402/contracts` 47 tests (was 46), `pnpm test` 0 (268 passed, 7 platform-skipped), `pnpm test:integration` 0 (117, real PostgreSQL 17), and `trace:validate` 0 on the five evidence traces, all re-run at the fix commit; the counts above stay tied to `8e2c65f`, where the scenario evidence was produced.
 
+## Post-merge review (council, ADR-069) — one follow-up commit
+
+A pre-merge council of the two reviewers reproduced two gaps in the export boundary; both are fixed in
+`e68535b` on `fix/trace-boundary`, after the M6a merge `5596036`:
+
+| Finding | Fix |
+| --- | --- |
+| A string under an allowlisted key was checked only by charset, so `https:rpc.internal.invalid:8545`, `C:secrets.json`, `lab-password-2026` and `10.0.0.5:8545` passed with `omittedFields: 0` | Per-key vocabularies and shapes in `isProjectableField`, shared by the projection and the validator; writers' reasons typed as `EventReason` (ADR-069) |
+| Duplicate JSON keys let a file carry a value `JSON.parse` drops, so a token in a duplicated `entityId` validated | `validateTrace` refuses text that is not exactly `serializeTrace(parsed)` (`not_canonical`) |
+
+At `e68535b`: `@fulfill402/contracts` 52 tests (was 47) with both guards proved red-green by removing
+them; `pnpm typecheck` 0 across all workspaces; `pnpm test` 273 passed, 7 platform-skipped;
+`export.test.ts` 3 passed against PostgreSQL 17; all five committed traces still valid. The six
+process-spawning integration tests (reconciliation, restart, scenarios) fail in a fresh worktree on
+this host **with and without this change** — proved by stashing it — because they need an initialized
+lab directory that a fresh worktree does not have; they are not a regression and their M6a results
+remain the implementer's recorded run at `8e2c65f`.
+
 ## Limits and risks a reviewer should know
 
 - The plain-token rule tightens the M5 dashboard too. A path, URL, header value or sentence under an allowlisted key is now withheld from the live inspector as well as from the export (ADR-066). No current event writes such a value, and all M5 e2e tests pass.

@@ -124,10 +124,10 @@ describe("M6 trace export", () => {
     expect(trace.events.map(event => [event.seq, event.eventType])).toEqual([[1, "run.started"], [2, "order.admitted"], [3, "payment.unresolved"],
       [4, "payment.unresolved"], [5, "payment.unresolved"], [6, "result.published"]]);
     expect(trace.events[1]!.data).toEqual({ paymentState: "SETTLED", executionState: "QUEUED", generation: 1 });
-    // Unlisted keys and non-token values are withheld and counted; a tripwire hit withholds the whole payload.
+    // Unlisted keys and values outside a key's vocabulary are withheld and counted (ADR-069).
     expect(trace.events[2]).toMatchObject({ data: { paymentState: "UNRESOLVED" }, omittedFields: 6 });
     expect(trace.events[3]).toMatchObject({ data: { generation: 2 }, omittedFields: 4 });
-    expect(trace.events[4]).toMatchObject({ data: {}, omittedFields: 2 });
+    expect(trace.events[4]).toMatchObject({ data: { final: true }, omittedFields: 1 });
     // The same committed state exports the same bytes.
     expect(await (await exportOf({ Cookie: cookie })).text()).toBe(text);
   });

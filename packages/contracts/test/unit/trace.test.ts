@@ -51,9 +51,11 @@ describe("shared allowlist", () => {
     expect(projected.omittedFields).toBe(7);
   });
 
-  it("withholds the whole payload when a kept token still trips the payload guard", () => {
+  it("withholds an allowlisted field whose value is not a code, and keeps the rest", () => {
+    // Per-key rules (ADR-069) decide first; the payload tripwire stays as the second line, and the
+    // writer refuses such a value before it can reach a row at all.
     const projected = projectEventData({ owner: "ab".repeat(20), generation: 3 });
-    expect(projected).toEqual({ data: {}, omittedFields: 2 });
+    expect(projected).toEqual({ data: { generation: 3 }, omittedFields: 1 });
   });
 });
 
@@ -152,6 +154,42 @@ describe("validateTrace", () => {
   });
 });
 
+describe("ADR-069 — per-key vocabularies and canonical bytes", () => {
+  const shapes = ["https:rpc.internal.invalid:8545", "C:secrets.json", "lab-password-2026", "10.0.0.5:8545", "AKIAIOSFODNN7EXAMPLE"];
+
+  it("withholds a URL, a path, a password or a key shape under every allowlisted key", () => {
+    for (const value of shapes) {
+      const projected = projectEventData({ reason: value, outcome: value, owner: value, observedAt: value });
+      expect(projected.data, value).toEqual({});
+      expect(projected.omittedFields, value).toBe(4);
+    }
+  });
+
+  it("keeps the codes the writers actually emit", () => {
+    const projected = projectEventData({ reason: "checkpoint_not_reached", control: "drop_response",
+      checkpoint: "worker_after_claim", outcome: "response_dropped", executionState: "QUEUED",
+      paymentState: "SETTLED", releasedBy: "operator", owner: "w43d6c9c49176-1",
+      observedAt: "2026-11-08T03:31:52.060Z", exitSignal: "SIGKILL", generation: 2, final: true });
+    expect(projected.omittedFields).toBe(0);
+    expect(Object.keys(projected.data)).toHaveLength(12);
+  });
+
+  it("refuses a file whose event data holds one of those values", () => {
+    const bad = copy(trace());
+    bad.events[0]!["data"] = { reason: "lab-password-2026" };
+    expect(validateTrace(bad)).toMatchObject({ ok: false, reason: "shape", at: "events[0].data.reason" });
+  });
+
+  it("refuses bytes that are not exactly what the parser would write", () => {
+    const text = serializeTrace(trace());
+    expect(validateTrace(JSON.parse(text), { text }).ok).toBe(true);
+    const duplicate = text.replace('"seq":1', '"seq":0,"seq":1');
+    expect(validateTrace(JSON.parse(duplicate), { text: duplicate })).toMatchObject({ ok: false, reason: "not_canonical" });
+    const pretty = JSON.stringify(JSON.parse(text), null, 2);
+    expect(validateTrace(JSON.parse(text), { text: pretty })).toMatchObject({ ok: false, reason: "not_canonical" });
+  });
+});
+
 describe("pnpm trace:validate", () => {
   const run = (...args: string[]) => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8" });
 
@@ -175,5 +213,14 @@ describe("pnpm trace:validate", () => {
     writeFileSync(join(scratch, "broken.json"), "{");
     expect(run(join(scratch, "broken.json")).stdout).toContain("not_json");
     expect(run().status).toBe(2);
+  });
+
+  it("refuses a file whose bytes are not canonical", () => {
+    const text = serializeTrace(trace());
+    const smuggled = join(scratch, "smuggled.json");
+    writeFileSync(smuggled, text.replace('"seq":1', '"seq":0,"seq":1'));
+    const refused = run("--", smuggled, "--run", RUN);
+    expect(refused.status).toBe(1);
+    expect(refused.stdout).toContain("not_canonical");
   });
 });

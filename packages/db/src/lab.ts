@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
-import type { CheckpointName, EventActor, SafeObject } from "@fulfill402/contracts";
+import type { CheckpointName, EventActor, EventReason, SafeObject } from "@fulfill402/contracts";
 import { withRunTransaction, type RunTransaction } from "./transaction.ts";
 
 /**
@@ -22,15 +22,15 @@ const TARGET: Record<LabControl, "api" | "buyer" | "worker_supervisor"> = {
   restart_recover: "worker_supervisor",
 };
 
-export type ControlOutcome = { accepted: true; commandId?: string } | { accepted: false; reason: string };
+export type ControlOutcome = { accepted: true; commandId?: string } | { accepted: false; reason: EventReason };
 
-async function refuse(tx: RunTransaction, actor: EventActor, control: string, reason: string, extra: SafeObject = {}): Promise<ControlOutcome> {
+async function refuse(tx: RunTransaction, actor: EventActor, control: string, reason: EventReason, extra: SafeObject = {}): Promise<ControlOutcome> {
   await tx.appendEvent({ eventType: "scenario.refused", entityType: "scenario", entityId: control, actor, data: { control, reason, ...extra } });
   return { accepted: false, reason };
 }
 
 /** Cancels the PENDING command for a control inside the caller's transaction and records why. */
-async function cancelPending(tx: RunTransaction, control: LabControl, actor: EventActor, reason: string, checkpoint?: CheckpointName, extra: SafeObject = {}): Promise<void> {
+async function cancelPending(tx: RunTransaction, control: LabControl, actor: EventActor, reason: EventReason, checkpoint?: CheckpointName, extra: SafeObject = {}): Promise<void> {
   const cancelled = await tx.query(
     `UPDATE app.lab_commands SET state = 'CANCELLED'
       WHERE run_id = $1 AND target = $2 AND command = $3 AND state = 'PENDING' AND ($4::text IS NULL OR checkpoint = $4)`,
@@ -133,7 +133,7 @@ export async function pendingControls(pool: pg.Pool, control: LabControl): Promi
 }
 
 /** Cancels a PENDING command that cannot apply now (for example restart_recover while the child runs); recorded as a refusal. */
-export async function cancelControl(pool: pg.Pool, runId: string, control: LabControl, actor: EventActor, reason: string): Promise<void> {
+export async function cancelControl(pool: pg.Pool, runId: string, control: LabControl, actor: EventActor, reason: EventReason): Promise<void> {
   await withRunTransaction(pool, runId, tx => cancelPending(tx, control, actor, reason));
 }
 

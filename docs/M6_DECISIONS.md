@@ -48,3 +48,30 @@ same change, or that scenario's export is refused — a deliberate, visible fail
 export of an unknown identifier. `packages/contracts/test/unit/trace.test.ts` seeds three token shapes
 in both envelope fields, asserts the shapes the writer does emit still pass, and fails if the guard is
 removed. The earlier hex/`f402_` refinement is kept as a second, cheaper check.
+
+## ADR-069 — Per-key vocabularies and canonical bytes for the export
+
+**Context.** A pre-merge council review of PR #8 reproduced two gaps in ADR-066's guarantee that no
+URL, path or credential value can reach an exported trace. First, a string under an allowlisted key was
+checked only by the `PLAIN_TOKEN` charset, so `https:rpc.internal.invalid:8545`, `C:secrets.json`,
+`lab-password-2026`, `10.0.0.5:8545` and an AWS-shaped key all passed the projection with
+`omittedFields: 0`. No current writer emits such a value (their reasons are code literals), but the
+writer signature was `string`, so only convention kept it true. Second, the file validator parsed the
+text and scanned it, but `JSON.parse` keeps the last of two duplicate keys: a file whose bytes carried a
+token in a duplicate `entityId` validated as if the token were not there.
+
+**Decision.** `projectEventData` and `validateTrace` now apply one rule per allowlisted key
+(`isProjectableField`): closed sets for `reason` (`EVENT_REASONS`), `control`, `checkpoint` and
+`outcome`; shapes for states (`SCREAMING_SNAKE`), `observedAt` (ISO instant), `exitSignal` (`SIG…`),
+`owner`/`releasedBy` (worker id, uuid, or `operator`); and no allowlisted string may carry a 24+
+character alphanumeric run. `packages/db/src/lab.ts` types its reason arguments as `EventReason`, so a
+new literal that the export would withhold fails `pnpm typecheck` instead of vanishing from a trace.
+`validateTrace` also refuses any text that is not exactly `serializeTrace(parsed)` (`not_canonical`),
+which closes duplicate-key and whitespace divergence, and re-checks every data value against the same
+per-key rules.
+
+**Consequences.** The export fails closed on a file it cannot read one way: a run whose committed row
+carries a value outside the vocabulary is refused (`shape` or `not_canonical`) rather than exported
+with it. Adding a reason, control, checkpoint or outcome literal now requires adding it to the
+vocabulary in the same change. The five committed M6a traces still validate unchanged (16, 14, 14, 21
+and 19 events), so the recorded evidence stands as produced.

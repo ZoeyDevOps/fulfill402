@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LIMITS, PAYMENT_MODES } from "./constants.ts";
+import { CHECKPOINT_NAMES, LIMITS, PAYMENT_MODES } from "./constants.ts";
 import { ENTITY_TYPES, EVENT_ACTORS, EVENT_TYPES, TRACE_SCHEMA_VERSION, type EventEnvelope } from "./events.ts";
 import { assertSafePayload } from "./safe-payload.ts";
 
@@ -24,16 +24,78 @@ const ALLOWED = new Set<string>(EVENT_DATA_ALLOWLIST);
  */
 const PLAIN_TOKEN = /^[A-Za-z0-9_.:+-]{0,160}$/;
 
+/**
+ * A token or key is one long unbroken alphanumeric run; a code, state or identifier is not. Every
+ * allowlisted string is refused if it carries one, which catches the `C:secrets.json`-style values
+ * that the charset above cannot (ADR-069).
+ */
+const LONG_RUN = /[A-Za-z0-9]{24,}/;
+
+/** The closed vocabularies the event writers use. A value outside them is withheld, never exported. */
+export const EVENT_REASONS = [
+  "attempts_exhausted", "barrier_obsolete", "barrier_released", "barrier_timeout", "checkpoint_already_released",
+  "checkpoint_already_used", "checkpoint_claimed_by_kill", "checkpoint_not_reached", "child_running",
+  "control_already_armed", "control_not_armed", "gave_up", "invalid_request", "lab_controls_local_only",
+  "lab_response_drop_unrecorded", "lab_response_dropped", "login_refused", "not_found", "order_exists",
+  "queue_exhausted", "queue_exhausted_before_claim", "run_not_active", "run_not_found",
+  "runtime_role_too_privileged", "schema_not_migrated", "secret_file_unreadable", "signer_not_allowed",
+  "timeout", "unauthorized", "unexpected_response", "unreachable", "unsupported_profile",
+] as const;
+/** The reason of a control decision or refusal. Writers type their arguments with this, so a new
+ *  literal that the export would withhold is a typecheck error rather than a silent omission. */
+export type EventReason = (typeof EVENT_REASONS)[number];
+const REASON_SET = new Set<string>(EVENT_REASONS);
+const LAB_CONTROLS = new Set([
+  "purchase", "drop_response", "duplicate_purchase", "crash_worker", "restart_recover", "release_checkpoint",
+  "barrier_parked",
+]);
+const OUTCOMES = new Set([
+  "admission_failed", "admitted", "failed_before_claim", "fenced", "lost", "ok", "response_dropped",
+  "scan_incomplete", "skipped",
+]);
+const CHECKPOINTS = new Set<string>(CHECKPOINT_NAMES);
+
+const WORKER_ID = /^w[0-9a-f]{8,16}-\d{1,3}$/;
+const UUID_ONLY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const STATE = /^[A-Z][A-Z0-9_]{1,40}$/;
+const SNAKE = /^[a-z][a-z0-9_]{1,63}$/;
+const SIGNAL = /^SIG[A-Z0-9]{2,12}$/;
+const TIMESTAMP_ONLY = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+/** Per-key rules for the allowlisted string fields: a closed value, a shape, or an identifier form. */
+const STRING_RULES: Record<string, (value: string) => boolean> = {
+  checkpoint: value => CHECKPOINTS.has(value),
+  control: value => LAB_CONTROLS.has(value),
+  outcome: value => OUTCOMES.has(value),
+  reason: value => REASON_SET.has(value),
+  paymentState: value => STATE.test(value),
+  executionState: value => STATE.test(value),
+  paymentMode: value => PAYMENT_MODES.includes(value as (typeof PAYMENT_MODES)[number]),
+  releasedBy: value => value === "operator" || WORKER_ID.test(value) || UUID_ONLY.test(value),
+  owner: value => WORKER_ID.test(value) || UUID_ONLY.test(value),
+  observedAt: value => TIMESTAMP_ONLY.test(value),
+  exitSignal: value => SIGNAL.test(value),
+};
+
 export type ProjectedData = Record<string, string | number | boolean | null>;
+
+/** One allowlisted field holds a value the export may carry: right type, right shape, no token run. */
+export function isProjectableField(key: string, value: unknown): boolean {
+  if (!ALLOWED.has(key)) return false;
+  if (value === null || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isSafeInteger(value);
+  if (typeof value !== "string") return false;
+  if (!PLAIN_TOKEN.test(value) || LONG_RUN.test(value)) return false;
+  const rule = STRING_RULES[key];
+  return rule === undefined ? SNAKE.test(value) || STATE.test(value) || TIMESTAMP_ONLY.test(value) : rule(value);
+}
 
 /** Allowlisted scalar fields of one event, and how many fields were withheld. */
 export function projectEventData(data: Record<string, unknown>): { data: ProjectedData; omittedFields: number } {
   const kept: ProjectedData = {};
   let omitted = 0;
   for (const [key, value] of Object.entries(data)) {
-    const scalar = value === null || typeof value === "boolean" || (typeof value === "number" && Number.isSafeInteger(value))
-      || (typeof value === "string" && PLAIN_TOKEN.test(value));
-    if (ALLOWED.has(key) && scalar) kept[key] = value as string | number | boolean | null;
+    if (isProjectableField(key, value)) kept[key] = value as string | number | boolean | null;
     else omitted += 1;
   }
   try {
@@ -84,7 +146,6 @@ const scalar = z.union([z.string().regex(PLAIN_TOKEN), z.number().int().refine(N
  * charset rule above, so the entity fields need this closed form as well: they are copied into the
  * export unchanged and are not covered by the `data` allowlist.
  */
-const WORKER_ID = /^w[0-9a-f]{8,16}-\d{1,3}$/;
 const SCENARIO_ENTITY_IDS = new Set([
   "purchase", "drop_response", "duplicate_purchase", "crash_worker", "restart_recover", "release_checkpoint",
 ]);
@@ -148,7 +209,7 @@ export function serializeTrace(trace: TraceFile): string {
 }
 
 export type TraceRejection =
-  | "too_large" | "not_json" | "version_mismatch" | "shape" | "unlisted_field" | "foreign_run" | "mode_mismatch" | "sequence" | "count_mismatch" | "unsafe_text";
+  | "too_large" | "not_json" | "version_mismatch" | "shape" | "unlisted_field" | "foreign_run" | "mode_mismatch" | "sequence" | "count_mismatch" | "unsafe_text" | "not_canonical";
 
 export type TraceCheck = { ok: true; trace: TraceFile } | { ok: false; reason: TraceRejection; at: string };
 
@@ -205,9 +266,16 @@ export function validateTrace(input: unknown, expected: { runId?: string; text?:
     if (event.data.correlationId !== null && !UUID.test(event.data.correlationId)) return { ok: false, reason: "shape", at: `${at}.correlationId` };
     if (event.data.seq !== index + 1) return { ok: false, reason: "sequence", at: `${at}.seq` };
     try { assertSafePayload(event.data.data); } catch { return { ok: false, reason: "unsafe_text", at: `${at}.data` }; }
+    for (const [key, value] of Object.entries(event.data.data)) {
+      if (!isProjectableField(key, value)) return { ok: false, reason: "shape", at: `${at}.data.${key}` };
+    }
     events.push(event.data as TraceEvent);
   }
   if (file.data.eventCount !== events.length || file.data.lastSeq !== (events.at(-1)?.seq ?? 0)) return { ok: false, reason: "count_mismatch", at: "file.eventCount" };
   if (scanTraceText(text) !== null) return { ok: false, reason: "unsafe_text", at: "file" };
-  return { ok: true, trace: { ...file.data, events } as TraceFile };
+  const trace = { ...file.data, events } as TraceFile;
+  // The bytes on disk must be exactly what the parser would write: duplicate keys, extra whitespace or
+  // any other divergence between the file and the parsed view is refused rather than read two ways.
+  if (expected.text !== undefined && text !== serializeTrace(trace)) return { ok: false, reason: "not_canonical", at: "file" };
+  return { ok: true, trace };
 }
