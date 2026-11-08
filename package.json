@@ -30,6 +30,10 @@
     "lab:scenarios": "node scripts/lab/scenarios.ts",
     "test:e2e": "pnpm --filter @fulfill402/web run test:e2e",
     "trace:export": "node scripts/lab/trace-export.ts",
-    "trace:validate": "node packages/contracts/src/cli/trace-validate.ts"
+    "trace:validate": "node packages/contracts/src/cli/trace-validate.ts",
+    "replay:build": "pnpm --filter @fulfill402/web run replay:build",
+    "replay:preview": "pnpm --filter @fulfill402/web run replay:preview",
+    "test:replay": "pnpm --filter @fulfill402/web run test:replay",
+    "replay:walkthrough": "pnpm --filter @fulfill402/web run replay:walkthrough"
   }
 }

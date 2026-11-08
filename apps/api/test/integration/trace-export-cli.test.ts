@@ -36,6 +36,8 @@ let base: string;
 let port: number;
 let auth: Awaited<ReturnType<typeof createAuth>>;
 let runId: string;
+/** TCP connections the loopback API accepted during the test: zero proves a CLI failed before any request. */
+let connections = 0;
 /** Every directory this test created, removed after it, so nothing survives under the OS temp root. */
 const temporaryDirs: string[] = [];
 
@@ -116,7 +118,9 @@ beforeEach(async () => {
   const app = createApp({ health: async () => { throw new Error("not used"); }, webDistDir: dist,
     logger: createLogger("m6b-trace-export-cli", "error"),
     purchase: { pool, adapter: createSimulatedAdapter(pool), auth, publicOrigin: base } });
+  connections = 0;
   server = app.listen(port, "127.0.0.1");
+  server.on("connection", () => { connections += 1; });
   await new Promise<void>(resolve => server.once("listening", resolve));
   runId = (await createRun(pool, { paymentMode: "simulated", fixtureHash: DATASET_SHA256 })).runId;
   // Two committed events on top of run.started, so the export carries exactly three.
@@ -187,6 +191,8 @@ describe("M6b trace:export CLI", () => {
     expect(result.stdout).toBe("");
     expect(result.stderr).toBe("trace:export: the API refused the operator bootstrap code\n");
     expect(result.stderr.includes(WRONG_CODE)).toBe(false);
+    // Refused by the API, not by a local check: the CLI did connect.
+    expect(connections).toBeGreaterThan(0);
     expect(existsSync(out)).toBe(false);
     expect(existsSync(`${out}.partial`)).toBe(false);
     expect(existsSync(join(dir, "traces"))).toBe(false);
@@ -199,6 +205,7 @@ describe("M6b trace:export CLI", () => {
     expect(result.code).toBe(1);
     expect(result.stdout).toBe("");
     expect(result.stderr).toBe("trace:export: local settings are missing; run pnpm lab:init first\n");
+    expect(connections).toBe(0);
     expect(await operatorSessions()).toBe(0);
   });
 });
