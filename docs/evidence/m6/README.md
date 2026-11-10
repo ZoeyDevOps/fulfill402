@@ -56,7 +56,7 @@ M4's `m4-scenario-*.json` files are the historical record and are not this evide
 
 ## M6b — static replay, static-only proof and walkthrough (code revision `a1415a2`)
 
-Produced on 9 November 2026 (UTC) from the code at **`a1415a2aa59c2ba194320ed6734ff6d5a5010c7b`** on `agent/fulfill402-m6b-2319`, based on `main` at `0a8a949` (PR #9). The commit that adds this section changes only documentation and evidence. Same host, toolchain and browser as M6a. The database is a disposable `postgres:17` container (17.11) on a loopback port with tmpfs data and a random password that was never printed or kept. The replay reads the five M6a traces recorded at `8e2c65f`: everything it shows is **simulated-payment** evidence and none of it is chain evidence.
+Produced on 9 November 2026 local time (CET, UTC+1) from the code at **`a1415a2aa59c2ba194320ed6734ff6d5a5010c7b`**; the recorded files are stamped `2026-11-08T23:31Z` and `2026-11-08T23:32Z`, which is just after midnight local on `agent/fulfill402-m6b-2319`, based on `main` at `0a8a949` (PR #9). The commit that adds this section changes only documentation and evidence. Same host, toolchain and browser as M6a. The database is a disposable `postgres:17` container (17.11) on a loopback port with tmpfs data and a random password that was never printed or kept. The replay reads the five M6a traces recorded at `8e2c65f`: everything it shows is **simulated-payment** evidence and none of it is chain evidence.
 
 ### Commands and results at `a1415a2`
 

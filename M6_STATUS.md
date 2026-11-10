@@ -2,7 +2,7 @@
 
 **M6b (9 November 2026)** delivers items 4, 5 and 6 and a subprocess test of `pnpm trace:export`. It is on task branch `agent/fulfill402-m6b-2319`, based on `main` at `0a8a949` (PR #9). The tested code revision is `a1415a2`; the commit after it adds only documentation and evidence. It was merged as PR #10 (merge commit `5231a36`, 10 November 2026); a documentation correction is under review on the same task branch. **Item 2 stays blocked**, so M6 is still not complete. The M6b details are in the [M6b section](#m6b--items-4-5-and-6-at-a1415a2) below; the M6a text after the item table is unchanged.
 
-M6a (items 1, 3 and 7) is implemented on task branch `agent/fulfill402-m6a-0417`, on top of the M5 merge `3943986` (PR #7). The tested code revision is `8e2c65f`; the commit after it adds only documentation and evidence. M6a was merged as PR #8 (`5596036`), and its follow-up as PR #9 (`0a8a949`). After M6a, items 2, 4, 5 and 6 were open. M6b delivers 4, 5 and 6; item 2 is still blocked. Nothing here implies acceptance of M6b, merge or release.
+M6a (items 1, 3 and 7) is implemented on task branch `agent/fulfill402-m6a-0417`, on top of the M5 merge `3943986` (PR #7). The tested code revision is `8e2c65f`; the commit after it adds only documentation and evidence. M6a was merged as PR #8 (`5596036`), and its follow-up as PR #9 (`0a8a949`). After M6a, items 2, 4, 5 and 6 were open. M6b delivers 4, 5 and 6; item 2 is still blocked. Nothing in this M6a paragraph implies acceptance of M6a or a release.
 
 - Decisions: [ADR-066 and ADR-067](docs/M6_DECISIONS.md).
 - Evidence index: [docs/evidence/m6/README.md](docs/evidence/m6/README.md). Files: [docs/evidence/m6/8e2c65f/](docs/evidence/m6/8e2c65f/).
