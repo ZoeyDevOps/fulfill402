@@ -4,5 +4,5 @@
     "lib": ["es2024", "dom", "dom.iterable"],
     "jsx": "react-jsx"
   },
-  "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src", "test", "replay", "vite.config.ts", "vitest.config.ts"]
 }

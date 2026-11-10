@@ -1,14 +1,24 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FullResult, Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 
-/** Writes docs/evidence/m5/playwright-summary.json: titles, outcomes and durations only — no paths, no output. */
-const OUT = fileURLToPath(new URL("../../../../docs/evidence/m5/", import.meta.url));
+/**
+ * Writes a Playwright summary (default docs/evidence/m5/playwright-summary.json): titles, outcomes and
+ * durations only — no paths, no output. A relative outDir resolves against the repository root.
+ */
+const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
 export default class SummaryReporter implements Reporter {
+  #outDir: string;
+  #fileName: string;
   #tests: { title: string; status: string; durationMs: number; attachments: Record<string, unknown> }[] = [];
   #started = Date.now();
+
+  constructor(options: { outDir?: string; fileName?: string } = {}) {
+    this.#outDir = resolve(REPO_ROOT, options.outDir ?? "docs/evidence/m5");
+    this.#fileName = options.fileName ?? "playwright-summary.json";
+  }
 
   onTestEnd(test: TestCase, result: TestResult): void {
     const attachments: Record<string, unknown> = {};
@@ -19,7 +29,7 @@ export default class SummaryReporter implements Reporter {
   }
 
   onEnd(result: FullResult): void {
-    mkdirSync(OUT, { recursive: true });
+    mkdirSync(this.#outDir, { recursive: true });
     const summary = {
       schema: "fulfill402.e2e-summary.v1",
       generatedAt: new Date().toISOString(),
@@ -33,6 +43,6 @@ export default class SummaryReporter implements Reporter {
       },
       tests: this.#tests,
     };
-    writeFileSync(join(OUT, "playwright-summary.json"), `${JSON.stringify(summary, null, 2)}\n`);
+    writeFileSync(join(this.#outDir, this.#fileName), `${JSON.stringify(summary, null, 2)}\n`);
   }
 }

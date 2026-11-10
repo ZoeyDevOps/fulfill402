@@ -43,6 +43,8 @@ These are implementation requirements; they do not run in the planning-only pack
 | pnpm trace:validate -- PATH | Validate schema and redaction of an exported trace |
 | pnpm replay:build | Build static replay with sanitized recorded runs |
 | pnpm replay:preview | Serve read-only replay locally |
+| pnpm test:replay | Build the replay and prove in Chromium, with no API, database, worker or RPC, that it requests only static assets and trace files |
+| pnpm replay:walkthrough | Build the replay and record the 90–120 s walkthrough (`walkthrough.webm` + `walkthrough.json`) from the recorded simulated runs |
 | pnpm lint | Lint source |
 | pnpm format:check | Check formatting |
 | pnpm typecheck | Compile/type-check workspace contracts |

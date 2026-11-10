@@ -1,6 +1,37 @@
 # Fulfill402 — handoff
 
-## Current state — 8 November 2026 (M6 slice A delivered, M6 not complete)
+## Current state — 9 November 2026 (M6 slice B delivered on its task branch, M6 not complete)
+- **Assignment:** FULFILL402-M6b (M6 items 4, 5 and 6, plus a subprocess test of `pnpm trace:export`). Branch `agent/fulfill402-m6b-2319`, base `0a8a949` (`main` after PR #9). Tested code revision `a1415a2`; the documentation and evidence commit follows it. Nothing here implies acceptance, merge or release.
+- **Delivered:**
+  - `apps/web/replay/`: a separate static replay. It has a checked manifest, a trace source that validates before rendering through `recordedSource`, a pure player, and `replay:build` that copies the five `8e2c65f` traces unchanged. The page is read only and keeps its labels and states honest.
+  - `apps/web/replay/{serve,preview}.ts`: a GET/HEAD static server and `pnpm replay:preview`.
+  - `apps/web/test/replay/`: the static-only Chromium proof, with a request guard and negative controls, and the walkthrough recorder.
+  - `apps/web/test/unit/replay-{data,view,bundle}` tests, and `apps/api/test/integration/trace-export-cli.test.ts`.
+  - Root scripts `replay:build`, `replay:preview`, `test:replay` and `replay:walkthrough`. The Playwright summary reporter takes `outDir`/`fileName`; the M5 default is unchanged.
+- **Checks at `a1415a2`** (Node 24.22.0, pnpm 12.14.0, disposable PostgreSQL 17.11):
+
+  | Check | Exit | Result |
+  | --- | --- | --- |
+  | `typecheck` | 0 | |
+  | `build` | 0 | |
+  | `test` | 0 | 290 passed, 7 platform-skipped |
+  | `test:integration` | 0 | 121 passed, including the `trace:export` CLI test (4) |
+  | `test:e2e` | 0 | 4 passed |
+  | `test:replay` | 0 | 3 passed |
+  | Recorded replay run | 0 | 4 passed: static-only and walkthrough |
+  | Bundle scan | 0 | |
+  | `trace:validate` | 0 ×5 | |
+
+  Details: [M6_STATUS.md](M6_STATUS.md#m6b--items-4-5-and-6-at-a1415a2) and [the evidence index](docs/evidence/m6/README.md#m6b--static-replay-static-only-proof-and-walkthrough-code-revision-a1415a2).
+- **Evidence:** [docs/evidence/m6/a1415a2/](docs/evidence/m6/a1415a2/) holds three screenshots, `replay-playwright-summary.json`, `replay-bundle.json` and `walkthrough/walkthrough.{webm,json}`. The walkthrough is 102 566 ms of wall clock (the container reports 111.76 s), SHA-256 `f647e792…b0cd`, seven labelled simulated segments.
+- **Not run:** `lab:scenarios` (no scenario/API/worker change), Compose/`lab:up`, `trace:export` against a live lab, a GitHub Pages publication, Firefox/WebKit, Linux, assistive technology.
+- **Blocked:** item 2 (funded Base Sepolia) still needs the owner's explicit authorization. It needs a funded testnet buyer wallet, a choice of facilitator and RPC endpoint, and a spend bound. `AVAILABLE_PAYMENT_MODES` is unchanged (`["simulated"]`).
+- **Review findings addressed:** Codex M6b round 1. The WebSocket guard blind spot is fixed in `a1415a2` with a red-green regression. The missing records and the out-of-repo recording are fixed in the documentation commit. Three non-blocking findings are recorded as open in M6_STATUS.md.
+- **Decisions:** no new ADR; the replay follows docs/09, ADR-057 and ADR-059.
+- **Next:** Codex re-review of M6b, then owner integration. The M6 gate stays open until item 2 is authorized and recorded.
+- **Suggested integration commit message:** "Add the static replay of the recorded F1-F4 runs with a static-only proof, a bundle scan, the walkthrough and a trace:export CLI test (M6b)".
+
+## Previous state — 8 November 2026 (M6 slice A; merged as PR #8, follow-up PR #9)
 - M0–M5 are merged into `main`; the base for this slice is the M5 merge `3943986` (PR #7). M6 slice A (playbook items 1, 3 and 7) is on `agent/fulfill402-m6a-0417`, code revision `8e2c65f`, with the documentation and evidence commit after it. Nothing here implies acceptance, merge or release.
 - Status, the item table, checks and limits: [M6_STATUS.md](M6_STATUS.md). Decisions: ADR-066 to ADR-068 in [docs/M6_DECISIONS.md](docs/M6_DECISIONS.md). Evidence: [docs/evidence/m6/README.md](docs/evidence/m6/README.md) and [docs/evidence/m6/8e2c65f/](docs/evidence/m6/8e2c65f/).
 - Delivered: recorded F1–F4 in simulated mode on real processes with named barriers (five summaries, all checks passed, `revision 8e2c65f`, `treeClean: true`); `GET /api/runs/:id/export` with `fulfill402.trace.v1`, a shared allowlist projection, `validateTrace`, `pnpm trace:validate` and `pnpm trace:export`; the M6 status, decisions and evidence index.

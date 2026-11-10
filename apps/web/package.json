@@ -10,7 +10,11 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run test/unit",
-    "test:e2e": "vite build && playwright test"
+    "test:e2e": "vite build && playwright test",
+    "replay:build": "vite build --config replay/vite.config.ts",
+    "replay:preview": "node replay/preview.ts",
+    "test:replay": "vite build --config replay/vite.config.ts && playwright test --config test/replay/playwright.config.ts --project static-only",
+    "replay:walkthrough": "vite build --config replay/vite.config.ts && playwright test --config test/replay/playwright.config.ts --project walkthrough"
   },
   "dependencies": {
     "@fulfill402/contracts": "workspace:*",

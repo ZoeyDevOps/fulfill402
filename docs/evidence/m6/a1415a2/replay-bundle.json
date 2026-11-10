@@ -1,0 +1,27 @@
+{
+  "suite": "replay-bundle",
+  "recordedAt": "2026-11-08T23:32:15.046Z",
+  "node": "v24.22.0",
+  "platform": "win32-x64",
+  "entries": [
+    {
+      "check": "replay_bundle_scan",
+      "observed": {
+        "files": 9,
+        "scripts": 1,
+        "sourceMaps": 0,
+        "labControlChunks": 0,
+        "seededValues": 6,
+        "foundInAssets": 0,
+        "externalHosts": [
+          "json-schema.org",
+          "react.dev",
+          "www.w3.org"
+        ],
+        "traces": 5,
+        "tracesValid": 5,
+        "events": 84
+      }
+    }
+  ]
+}

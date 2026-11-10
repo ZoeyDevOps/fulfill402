@@ -1,6 +1,8 @@
-# M6 real evidence and static replay status (slice M6a delivered; M6 not complete)
+# M6 real evidence and static replay status (slices M6a and M6b delivered; M6 not complete)
 
-M6a (items 1, 3 and 7) is implemented on task branch `agent/fulfill402-m6a-0417`, on top of the M5 merge `3943986` (PR #7). The tested code revision is `8e2c65f`; the commit after it adds only documentation and evidence. It awaits Codex review and owner integration. Nothing here implies acceptance, merge or release. Items 2, 4, 5 and 6 are open, and item 2 is blocked.
+**M6b (9 November 2026)** delivers items 4, 5 and 6 and a subprocess test of `pnpm trace:export`. It is on task branch `agent/fulfill402-m6b-2319`, based on `main` at `0a8a949` (PR #9). The tested code revision is `a1415a2`; the commit after it adds only documentation and evidence. It awaits Codex re-review and owner integration. **Item 2 stays blocked**, so M6 is still not complete. The M6b details are in the [M6b section](#m6b--items-4-5-and-6-at-a1415a2) below; the M6a text after the item table is unchanged.
+
+M6a (items 1, 3 and 7) is implemented on task branch `agent/fulfill402-m6a-0417`, on top of the M5 merge `3943986` (PR #7). The tested code revision is `8e2c65f`; the commit after it adds only documentation and evidence. M6a was merged as PR #8 (`5596036`), and its follow-up as PR #9 (`0a8a949`). After M6a, items 2, 4, 5 and 6 were open. M6b delivers 4, 5 and 6; item 2 is still blocked. Nothing here implies acceptance of M6b, merge or release.
 
 - Decisions: [ADR-066 and ADR-067](docs/M6_DECISIONS.md).
 - Evidence index: [docs/evidence/m6/README.md](docs/evidence/m6/README.md). Files: [docs/evidence/m6/8e2c65f/](docs/evidence/m6/8e2c65f/).
@@ -12,10 +14,46 @@ M6a (items 1, 3 and 7) is implemented on task branch `agent/fulfill402-m6a-0417`
 | 1 | Run and record F1–F4 in simulated mode | **Recorded at `8e2c65f`.** `pnpm lab:scenarios` exit 0 (4 tests). Five summaries carry `revision`, `treeClean: true` and every check passed (F1 11/11, F2 9/9, F3 8/8, F4 restart-worker 7/7, F4 full restart with retained state 8/8). This is simulated-payment evidence on real processes and PostgreSQL 17, not chain evidence |
 | 2 | Funded Base Sepolia verification and settlement-to-DB recovery | **Blocked — not attempted.** It needs the owner's explicit authorization to fund and use a Base Sepolia buyer wallet and to select a facilitator and RPC endpoint (testnet ETH for gas and test USDC; the spending limit; where the credentials live). After that it needs an assignment that enables the funded mode. `AVAILABLE_PAYMENT_MODES` is unchanged (`["simulated"]`), and no simulated or stubbed-RPC result stands in for it |
 | 3 | Sanitize traces through the shared allowlisted export schema | **Delivered.** `GET /api/runs/:id/export` (operator; every refusal is the unknown-run 404), `fulfill402.trace.v1` with `validateTrace`, `pnpm trace:validate`, `pnpm trace:export`. Five scenario traces validated with exit 0. Seeded-secret, auth-indistinguishability, version, size, run-id, sequence and allowlist tests pass |
-| 4 | Build the static replay from those trace files | **Open (not in this slice).** The traces it would read are in the evidence directory; the replay build does not exist |
-| 5 | Confirm the replay makes no live API, payment or RPC requests | **Open (not in this slice)** |
-| 6 | Record the 90–120 s walkthrough | **Open (not in this slice)** |
-| 7 | Record the real environment, versions, durations and limitations | **Delivered for M6a.** Host, toolchain, database and browser, every command with its exit code, the skips with their reasons, and one-host durations are in the evidence index. The startup notes (HANDOFF, START_HERE, M5_STATUS) now match git |
+| 4 | Build the static replay from those trace files | **Delivered in M6b at `a1415a2`.** `pnpm replay:build` builds a separate Vite root with a relative base. It revalidates the five `8e2c65f` traces on their exact bytes and copies them unchanged next to a checked manifest; a bad trace fails the build. The page validates each trace again and renders it through `recordedSource` on the shared timeline and inspector. It has play, pause, step and scrub controls, scenario moments and `#<id>` navigation. It labels every view "Recorded run — read only" and every scenario simulated, and keeps failed, invalid, empty and unknown states distinct |
+| 5 | Confirm the replay makes no live API, payment or RPC requests | **Delivered in M6b at `a1415a2`.** `pnpm test:replay` exit 0 (3 Chromium tests). The built replay is served alone; the only requests are the page, two assets, the manifest and the five traces, with 0 violations. Two negative controls are blocked and recorded: API, query, foreign-origin and `POST` requests, and a WebSocket from the page fixture. A scan of the production bundle found no `lab-controls` chunk, no live defaults, no database client, no seeded secret and no source map, and all traces valid ([evidence](docs/evidence/m6/README.md#item-5--no-live-api-payment-or-rpc-request)) |
+| 6 | Record the 90–120 s walkthrough | **Delivered in M6b at `a1415a2`.** [`walkthrough.webm`](docs/evidence/m6/a1415a2/walkthrough/walkthrough.webm) records 102 566 ms of wall clock (the container reports 111.76 s), SHA-256 `f647e792…b0cd`. Its seven segments are each labelled with scenario, run and SIMULATED. It was recorded from the static replay with no API, database, worker or RPC running ([index](docs/evidence/m6/README.md#item-6--the-walkthrough)) |
+| 7 | Record the real environment, versions, durations and limitations | **Delivered for M6a and M6b** (the M6b command matrix is in the evidence index). For M6a: Host, toolchain, database and browser, every command with its exit code, the skips with their reasons, and one-host durations are in the evidence index. The startup notes (HANDOFF, START_HERE, M5_STATUS) now match git |
+
+## M6b — items 4, 5 and 6 at `a1415a2`
+
+- Commits: `3ca3682` adds the `trace:export` subprocess test. `9fe0e58` adds the replay, its static-only proof, the bundle scan and the walkthrough recorder. `a1415a2` is the round-1 fix. A documentation and evidence commit follows.
+- Checks at `a1415a2` (Node 24.22.0, pnpm 12.14.0, disposable PostgreSQL 17.11), each with its exit code:
+
+  | Check | Exit | Result |
+  | --- | --- | --- |
+  | `typecheck` | 0 | |
+  | `build` | 0 | |
+  | `pnpm test` | 0 | 290 passed, 7 platform-skipped |
+  | `pnpm test:integration` | 0 | 121 passed, including `trace-export-cli.test.ts` (4) on PostgreSQL |
+  | `pnpm test:e2e` | 0 | 4 passed; the M5 summary still goes to its default path |
+  | `pnpm test:replay` | 0 | 3 passed |
+  | Recorded replay run (static-only and walkthrough) | 0 | 4 passed |
+  | `replay-bundle` scan | 0 | |
+  | `trace:validate` | 0 ×5 | |
+
+  Exact commands: [the evidence index](docs/evidence/m6/README.md#commands-and-results-at-a1415a2).
+- **Not run:** `lab:scenarios` (no scenario, API or worker code changed), Compose/`lab:up`, `trace:export` against a live lab, a GitHub Pages publication (the subpath is proved only under a local `/fulfill402/` base), Firefox/WebKit, Linux, assistive technology and funded Base Sepolia (item 2, blocked).
+- No ADR was added: the replay follows docs/09, ADR-057 (one renderer behind `TimelineSource`) and ADR-059 (the lab controls live only in the live dashboard's lazy chunk).
+
+### M6b review round 1 (Codex, `REQUEST_CHANGES`)
+
+| Finding | Status |
+| --- | --- |
+| [blocking] The request guard watched only pages created after it was installed, so a WebSocket from the page fixture escaped the static-only proof | **Fixed in `a1415a2`.** Every WebSocket of the context is routed without a server connection and recorded, and existing and later pages are observed. A new Chromium regression opens one from the fixture page and requires a violation and zero server upgrades; it was red before the fix |
+| [blocking] M6_STATUS, the evidence index and HANDOFF still described the pre-M6b state, and the recording existed only outside the repository | **Fixed in the documentation commit.** This section, the [M6b evidence section](docs/evidence/m6/README.md#m6b--static-replay-static-only-proof-and-walkthrough-code-revision-a1415a2) and HANDOFF were added. The recording was re-made at `a1415a2` and committed under `docs/evidence/m6/a1415a2/walkthrough/`, with its hash, measured durations and segment labels |
+| [non-blocking] `walkthrough.json` measures from page creation, while the media is 111.76 s | **Open.** Both durations are reported; the JSON's segment offsets are not video timestamps |
+| [non-blocking] A failed or pending load shows "Showing 0 of 0 events" beside `unknown` totals | **Open.** The trace state and totals say the load failed, but the player counter still shows zeros |
+| [non-blocking] `trace-export-cli.test.ts` teardown throws a second error when setup fails, for example when `F402_TEST_ADMIN_URL` is unset | **Open.** It does not affect a configured run (7/7 passed) |
+
+### M6b limits
+
+- The walkthrough is 13.2 MB of VP9 committed under its own directory, so it can be excluded at integration if it should be hosted elsewhere. Its captions are an overlay added by the recorder, not part of the replay.
+- The replay bundle carries the contracts validator (one 336 kB minified script, 103 kB gzip), so the browser revalidates traces with the same code as `trace:validate`.
 
 ## Checks at `8e2c65f` (Node 24.22.0, pnpm 12.14.0, disposable PostgreSQL 17)
 
