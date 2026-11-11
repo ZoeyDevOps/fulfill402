@@ -3,9 +3,9 @@
 **Owner and maintainer:** [zoeydevops](https://github.com/zoeydevops)  
 **Tagline:** A crash-recovery playground for paid AI-agent jobs over x402.  
 **Package date:** 19 October 2026  
-**Status:** M0–M5 are merged into `main` (the M5 merge is `3943986`, PR #7); M6 slice A — sanitized trace export plus recorded F1–F4 simulated evidence — is merged as PR #8 with the follow-up PR #9 (`0a8a949`); M6 slice B — the static replay, its static-only proof and the walkthrough — is merged as PR #10 (merge commit `5231a36`); a correction to these notes is itself under review on the same task branch. M6 is not complete: its funded testnet item is blocked on owner authorization, and every payment claim in this repository is simulated. See [M6_STATUS.md](M6_STATUS.md).
+**Status:** M0–M6 slices are merged into `main` (the latest merge is `2297f21`, PR #11). M7, the GitHub launch, is on task branch `agent/fulfill402-m7-1055` and is not merged; no tag or release exists. v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070). See [M7_STATUS.md](M7_STATUS.md) and [HANDOFF.md](HANDOFF.md).
 
-This is a portfolio engineering project. It needs no pilot customers, proprietary dataset, paid LLM subscription at runtime, or real customer information. Its evidence comes from a runnable lab, a real testnet integration, reproducible failures, and honest documentation.
+This is a portfolio engineering project. It needs no pilot customers, proprietary dataset, paid LLM subscription at runtime, or real customer information. Its evidence comes from a runnable lab with simulated payments, reproducible failures, and honest documentation. A funded testnet integration is not part of v0.1.0 ([ADR-070](docs/M7_DECISIONS.md)).
 
 ## What you are building, in plain English
 
@@ -23,7 +23,7 @@ The web interface explains what happened with real application events. A separat
 | Durable queue | pg-boss, sharing Postgres 17 with application data |
 | Payment | x402 v2, EVM exact, EIP-3009 path; Base Sepolia only |
 | Default experience | Deterministic simulated payment adapter; no real money or faucets |
-| Real integration | Optional Base Sepolia profile using official x402 SDKs |
+| Real integration | Optional Base Sepolia profile using official x402 SDKs; not built in v0.1.0 (ADR-070) |
 | Result storage | Small canonical JSON report stored in Postgres |
 | Live timeline | Same-origin authenticated fetch stream using SSE framing, plus cursor replay |
 | Public demo | Static read-only replay, deployed separately from the live backend |
@@ -70,5 +70,5 @@ The shared policy is in [AGENTS.md](AGENTS.md). A milestone task authorizes its 
 
 An improved master prompt, agent instructions, product requirements, architecture and state diagrams, API contracts, failure specifications, testing plan, toolkit and repository map, build milestones, GitHub issue backlog, launch checklist, task-branch and owner-integration workflow, issue/PR templates, license, synthetic sample input, and its expected report.
 
-It is build-ready planning, not a completed application. The [review](docs/14_ARCHITECTURE_REVIEW.md) identifies the remaining evidence that must be collected during implementation.
+The planning documents remain the contract. What each milestone built, and what was and was not verified, is in the M0–M7 status files. The [review](docs/14_ARCHITECTURE_REVIEW.md) identified the evidence to collect during implementation.
 

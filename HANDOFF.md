@@ -1,6 +1,32 @@
 # Fulfill402 — handoff
 
-## Current state — 10 November 2026 (M6 slice B merged as PR #10; M6 not complete)
+## Current state — 11 November 2026 (M7 on a task branch; not merged, not released)
+- **Assignment:** FULFILL402-M7 (GitHub launch). Branch `agent/fulfill402-m7-1055`, base `2297f21` (`main` after PR #11). It holds Wave 1 (`4cfd518` to `4913c11`), the lead finish (`2c0ba68`) and the round-2 review fixes (the commit that adds this section). Nothing is merged, tagged or published. Status, the command matrix and the not-run list: [M7_STATUS.md](M7_STATUS.md).
+- **Scope:** v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
+- **Delivered:**
+  - `README.md` rewritten from the repository, and the Compose limitation (ADR-052) noted in `docs/09_UI_AND_DEMO.md`.
+  - [docs/M7_DECISIONS.md](docs/M7_DECISIONS.md) (ADR-070), indexed in `docs/13_DECISIONS_AND_SOURCES.md`. `M6_STATUS.md` carries the same scope.
+  - `.github/workflows/ci.yml` (PR and `main`, `contents: read`, SHA-pinned actions, PostgreSQL 17.11 service), `scripts/ci/secret-scan.sh` and [docs/CI_AND_RELEASE.md](docs/CI_AND_RELEASE.md).
+  - The M7 dependency inventory in `THIRD_PARTY_NOTICES.md`, `SECURITY.md` matched to the real routes, and `CHANGELOG.md`.
+  - [docs/evidence/m7/authorship-and-tree-audit.md](docs/evidence/m7/authorship-and-tree-audit.md); the launch checklist annotated line by line; corrected M3/M4 status headers.
+- **Checks** (Node 24.22.0, pnpm 12.14.0, Windows 11):
+  - At `4913c11`: `typecheck` 0; `test` 0 (290 passed, 7 platform-skipped); `build` 0; `app.test.ts` 0 (7); `replay:build` 0; `trace:validate` 0 ×5; `test:replay` 0 (3).
+  - On the round-2 candidate: the workflow's runnable steps 0 ×9, the workflow structure check 0, and both secret-scan negative controls 1, as intended.
+- **Not run:**
+  - `test:integration`, `test:e2e` and `lab:scenarios`: no PostgreSQL here. CI runs the first two.
+  - Compose and the README's Compose sequence; a fresh clone; the workflow on GitHub.
+  - Linux, Firefox/WebKit, assistive technology, and funded Base Sepolia.
+- **Blocked (owner):** funded Base Sepolia (M6 item 2, checklist section C) under ADR-070.
+- **Owner actions:**
+  - Delete `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65`. They carry 12 assistant-authored commits, none of them in `main`.
+  - Open the PR so the CI workflow runs for the first time, and review the result.
+  - Repository settings: labels, topics, About text, private vulnerability reporting, alerts and branch rules.
+  - Merge, tag `v0.1.0`, and publish the release and the replay.
+- **Review findings addressed:** the lead review of Wave 1 and adversary round 2. Both lists are in M7_STATUS.md under "Lead review of Wave 1".
+- **Next:** the owner's review and the first CI run. Open assistant items: a format and lint script, a fresh-clone run, and executing the README's Compose sequence and container recipe.
+- **Suggested integration commit message:** "Prepare the simulation-only v0.1.0 launch: README, CI, scope record, audit, notices and launch checklist (M7)"
+
+## Previous state — 10 November 2026 (M6 slice B, merged as PR #10)
 - **Assignment:** FULFILL402-M6b (M6 items 4, 5 and 6, plus a subprocess test of `pnpm trace:export`). Branch `agent/fulfill402-m6b-2319`, base `0a8a949` (`main` after PR #9). Tested code revision `a1415a2`; the documentation and evidence commit follows it. **The owner merged this slice as PR #10, merge commit `5231a36`.** A documentation correction is under review on the same task branch. Nothing here implies acceptance of the remaining milestone items.
 - **Delivered:**
   - `apps/web/replay/`: a separate static replay. It has a checked manifest, a trace source that validates before rendering through `recordedSource`, a pure player, and `replay:build` that copies the five `8e2c65f` traces unchanged. The page is read only and keeps its labels and states honest.
@@ -83,7 +109,7 @@
 
 ## Remaining uncertainties and owner actions
 - The repository-local name is `ZoeyDevOps`; the selected privacy-safe email is `299224361+ZoeyDevOps@users.noreply.github.com`. This exact address was found in existing commits attributed by GitHub to `ZoeyDevOps`, and the authenticated account ID was independently confirmed as `299224361`. The personal email is not used in Git configuration, files, or commit metadata. No account privacy settings or token scopes changed.
-- Branch rules are not enabled. GitHub returned a private-repository plan restriction (HTTP 403) on rulesets. See solo-maintainer settings in [owner setup](docs/OWNER_SETUP.md); no CI checks exist yet.
+- Branch rules are not enabled. GitHub returned a private-repository plan restriction (HTTP 403) on rulesets. See solo-maintainer settings in [owner setup](docs/OWNER_SETUP.md); the M7 CI workflow exists on the task branch but has never run on GitHub.
 - Claude connection, actual cloud runtime/settings loading, Node 24 provisioning, Postgres 17 startup, Docker/image access, and exact dependency compatibility remain untested. Official cloud tool defaults do not establish this project's required stack.
 - Official SDK lifecycle/202/retry/reconciliation behavior and pg-boss retry/expiration/attempt semantics remain M0 evidence gates.
 - Exact Node patch, pnpm/packages, and Postgres image digest remain to be pinned at M0; native cloud database tests also require server/package provenance and do not verify the container path. Funded proof may be explicitly deferred under M0 for unavailable access; it is still required before M7/verified-testnet claims.

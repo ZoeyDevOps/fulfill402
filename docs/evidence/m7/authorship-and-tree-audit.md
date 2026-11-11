@@ -13,6 +13,20 @@ Method: read-only. Every command was run from the worktree root with `BASE=2297f
 
 Reading the tables: a pipe character inside a command is escaped as `\|` so the Markdown table renders; run the commands with a plain `|`. For `grep`-style checks exit `1` means "no match", which is the expected clean result.
 
+### Scan patterns (exact)
+
+Three rows bind a pattern set instead of spelling it inside the cell. Copy these two definitions into the shell
+before running the command in the table; nothing else in the rows is abbreviated:
+
+```bash
+SHAPES='f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@'
+DIGEST='f402_buyer_[0-9a-f]{64}|Bearer [A-Za-z0-9._-]{8,}|\b[0-9a-f]{64}\b|0x[0-9a-fA-F]{130}'
+```
+
+`SHAPES` is the value the CI job runs through `scripts/ci/secret-scan.sh`, so a reader and the pipeline scan the
+same shapes. The rows below were re-run with these exact definitions on 11 November 2026; where an earlier draft of
+this document recorded a different count, the number here is the one the command now prints.
+
 ## Authorship
 
 | # | Command | Exit | Result |
@@ -35,8 +49,8 @@ The first run of this audit was made in the isolated builder clone. Its branch p
 | # | Command | Exit | Result |
 | --- | --- | --- | --- |
 | B1 | `git ls-files \| grep -inE '(^\|/)[.]env\|[.](pem\|key\|p12\|pfx)$\|id_rsa\|(^\|/)[.]local/'` | 1 | No match: no `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa` or `.local/` path is tracked. |
-| B2 | `git grep -nIE '<buyer-token, PEM header, GitHub/Stripe/AWS token, 130-hex payload and postgres-URL-with-password shapes>' $BASE \| cut -d: -f1-3` | 0 | 10 hits in 8 files, each path:line classified in the table below. No hit is a live credential. |
-| B3 | `git log --all -G'<buyer-token shape>\|PRIVATE KEY header\|<GitHub token shape>\|<AWS key id shape>' --format='%h %an %s'` | 0 | 4 commits list below; all by the owner identity. The matches are detector patterns and test fixtures, not committed credentials. |
+| B2 | `git grep -nIE "$SHAPES" $BASE \| cut -d: -f1-3` | 0 | **10 matching lines in 8 tracked files**, each classified in the table below. No hit is a live credential. The same shapes through `bash scripts/ci/secret-scan.sh tracked` print `secret-scan: tracked files clean` and exit 0 at this commit, because that script allowlists the reviewed fixture paths it names in `REVIEWED` — the two results are consistent: 10 raw hits, all reviewed. |
+| B3 | `git log --all -G"$SHAPES" --format='%h %an %s'` | 0 | **9 commits**, listed below: 6 by the owner identity and 3 authored `Claude <noreply@anthropic.com>` on the historical branches (A7). Every match is a detector pattern, a test fixture or the `.env` writer template — not a committed credential. |
 | B4 | `git check-ignore -v .env .env.local .local/x node_modules/x a.trace.raw.json test-results/x playwright-report/x k.pem` | 0 | All 8 paths ignored, one rule line each: `.gitignore:8:.env`, `:9:.env.*` (`.env.local`), `:11:.local/`, `:1:node_modules/`, `:13:*.trace.raw.json`, `:7:test-results/`, `:6:playwright-report/`, `:21:*.pem`. Every probe was ignored. |
 | B5 | `git grep -nE 'docker[.]sock\|privileged' $BASE -- compose.yaml Dockerfile` | 0 | One hit, a prose comment: `compose.yaml:4` — "No service mounts the Docker socket, runs privileged, or accepts commands." No `docker.sock` mount and no `privileged:` setting in either file. |
 | B6 | `git ls-files CLAUDE.md .claude BLOCKED.md` | 0 | Three tracked paths: `.claude/settings.json`, `BLOCKED.md`, `CLAUDE.md`. Recorded as an observation; nothing was changed. |
@@ -60,12 +74,17 @@ The first run of this audit was made in the isolated builder clone. Its branch p
 
 | Commit | Author | Subject |
 | --- | --- | --- |
+| `9fe0e58` | ZoeyDevOps | M6b: static replay of the recorded F1-F4 runs, its static-only proof and walkthrough recorder |
 | `e68535b` | ZoeyDevOps | Hold the trace export to per-key vocabularies and canonical bytes, and type the writers' reasons |
 | `8e2c65f` | ZoeyDevOps | Export a run's committed events as a validated fulfill402.trace.v1 file through the dashboard's allowlist, and record each scenario's trace and tested revision |
+| `9ed8241` | ZoeyDevOps | Record M4 decisions, scenario evidence and integration results at 00f1bee |
 | `0e84a54` | ZoeyDevOps | Add the workspace, persistence, and deterministic report foundation |
 | `5af83ad` | ZoeyDevOps | Verify M0 payment, database, and queue compatibility |
+| `7d63782` | Claude | Build the M1 workspace, persistence and deterministic report |
+| `f603eab` | Claude | Require buyer credential for M0 recovery and harden evidence guard |
+| `b18d752` | Claude | Add M0 compatibility spikes, pins, and evidence |
 
-These are the commits that introduced the fixtures, the validator's shape table and the `.env` writer template. None of the four adds a value that would work against a live service.
+These are the commits that introduced the fixtures, the validator's shape table and the `.env` writer template. None of the nine adds a value that would work against a live service. The three assistant-authored ones are the M0 spike and M1 work that the owner re-committed on `main` as `5af83ad`, `0e84a54` and later commits, so the same fixture content exists twice in history under two authors.
 
 ## Evidence, traces and replay bundle
 
@@ -76,9 +95,9 @@ These are the commits that introduced the fixtures, the validator's shape table 
 | C3 | `pnpm trace:validate -- docs/evidence/m6/8e2c65f/trace-F3.json` | 0 | `valid ... run b665b211-5ec6-4d0a-a98c-26fdcba73777 (simulated, ACTIVE), 14 events, seq 1..14` |
 | C4 | `pnpm trace:validate -- docs/evidence/m6/8e2c65f/trace-F4-full-restart.json` | 0 | `valid ... run c617075e-862e-4af5-938b-a5aaa57d93b2 (simulated, ACTIVE), 19 events, seq 1..19` |
 | C5 | `pnpm trace:validate -- docs/evidence/m6/8e2c65f/trace-F4-restart-worker.json` | 0 | `valid ... run b665b211-5ec6-4d0a-a98c-26fdcba73777 (simulated, ACTIVE), 21 events, seq 1..21` |
-| C6 | `git grep -cIE '<prefix/Bearer/64-hex/130-hex pattern>' $BASE -- docs/evidence` | 0 | 18 files, 29 matching lines. Every 64-hex value is a SHA-256 digest; breakdown below. No token, key or password value. |
+| C6 | `git grep -cIE "$DIGEST" $BASE -- docs/evidence` | 0 | **18 files, 24 matching lines**, broken down below. Every 64-hex value is a SHA-256 digest; the remaining lines are prose describing the `Bearer` scheme. No token, key or password value. |
 | C7 | `pnpm replay:build` | 0 | `vite v8.3.4`, 127 modules transformed, `built in 104ms`; wrote `apps/web/build/replay` (index.html, `traces/index.json` + 5 trace JSONs, one CSS and one JS asset). Build output stays under the gitignored `apps/web/build` (`.gitignore:4:build/`). |
-| C8 | `grep -rlE '<prefix>\|Bearer \|PEM header\|postgres URL' apps/web/build/replay` | 0 | One file matched: `apps/web/build/replay/assets/index-Btm8z9IJ.js`. The matches are the bundle's own redaction rules — the `/f402_/i` prefix rule, the `Bearer value` rule label and the `/-----BEGIN/` scanner patterns — not a credential value. Occurrence counts in that file: prefix 3, `Bearer ` 1, PEM header 2, postgres URL 0. |
+| C8 | `grep -rlE "$SHAPES" apps/web/build/replay` | 1 | No match, exit 1 — the built bundle contains no secret shape. A wider prose pattern (`prefix\|Bearer \|PEM header\|postgres URL`) does match one file, `assets/index-Btm8z9IJ.js`, because the bundle ships its own redaction rules as strings (the `/f402_/i` prefix rule, a `Bearer` rule label, the `-----BEGIN` scanner literal); that is a rule table, not a credential, and it is why the strict shape scan is the one recorded as the result. |
 | C9 | `find apps/web/build/replay -name '*.map'` | 0 | No output: no source maps in the bundle. |
 | C10 | `grep -rl 'lab-controls' apps/web/build/replay` | 1 | No match: the public replay contains no lab-controls reference (expected clean result). |
 
@@ -87,14 +106,14 @@ These are the commits that introduced the fixtures, the validator's shape table 
 | File | Lines | What matched |
 | --- | --- | --- |
 | `bootstrap.md` | 1 | SHA-256 digest quoted in prose (baseline hash verification). |
-| `compatibility.md` | 6 | One container image digest (`postgres:17` index digest) plus five prose lines describing the token shape, the `Bearer` scheme and the scan rules. |
+| `compatibility.md` | 3 | One container image index digest plus two prose lines describing the token shape and the `Bearer` scheme. |
 | `m0-integration.json` | 4 | `sha256:` values under keys `nodeImageDigest`, `postgresImageDigest`, `install`, `check`. |
 | `m1/README.md` | 1 | SHA-256 of the unchanged 574-byte report output. |
 | `m1/independent-review.json` | 1 | Key `sha256`. |
 | `m1/report.json` | 2 | Keys `datasetSha256`, `sha256`. |
 | `m3a-integration-4073b3a.md` | 1 | Disposable container image digest. |
-| `m3b-integration-70b6ca8.md` | 1 | Disposable container image digest. |
-| `m3b-integration.md` | 1 | Disposable container image digest. |
+| `m3b-integration-70b6ca8.md` | 1 | One match on that line (digest or `Bearer` prose); the file also records the 24.19.0 toolchain. |
+| `m3b-integration.md` | 1 | One match on that line, same file family as above. |
 | `m4-integration-00f1bee.md` | 1 | Disposable container image digest. |
 | `m4-integration-8972eea.md` | 1 | Disposable container image digest. |
 | `m4-scenario-F1.json` | 1 | Key `resultSha256`. |
@@ -102,8 +121,9 @@ These are the commits that introduced the fixtures, the validator's shape table 
 | `m4-scenarios.md` | 1 | Disposable container image digest. |
 | `m6/8e2c65f/scenario-F1.json` | 1 | Key `resultSha256`. |
 | `m6/8e2c65f/scenario-F4-restart-worker.json` | 1 | Key `resultSha256`. |
-| `m6/README.md` | 3 | Walkthrough recording SHA-256 plus two prose lines describing the scan rules. |
+| `m6/README.md` | 1 | Walkthrough recording SHA-256. |
 | `m6/a1415a2/walkthrough/walkthrough.json` | 1 | Key `sha256` (recording digest). |
+| **total** | **24** | 18 files. |
 
 Side effects of the prescribed commands, recorded for completeness: the worktree had no `node_modules`, so the first `pnpm trace:validate` performed an implicit workspace install into the gitignored `node_modules` (190 packages), and `pnpm replay:build` wrote the gitignored `apps/web/build`. `git status --porcelain -uall` lists this audit file and nothing else; the default (directory-collapsing) form prints the single entry `?? docs/evidence/m7/`, which is this file's parent directory.
 
@@ -118,11 +138,11 @@ Side effects of the prescribed commands, recorded for completeness: the worktree
 | F5 | The only provider-name string in the log is `eca5c03`'s subject, a reference to the tracked `docs/CLAUDE_CLOUD.md` guide, not attribution (A5). | info | assistant | None. |
 | F6 | No `.env`, key, certificate, `id_rsa` or `.local/` path is tracked (B1, 0 hits). | info | assistant | None. |
 | F7 | 10 secret-shape hits exist, all of them test fixtures, detector tables or a `printf` template; the one documented literal, `docs/evidence/m4-scenarios.md:10`, is a throwaway password for a disposable `127.0.0.1:55442` container that no longer exists. | owner decision | Zoey | Decide whether to replace the documented throwaway value with a placeholder in the evidence document. Nothing here is a live credential, so this is not blocking and no value was printed. |
-| F8 | History scan finds four commits whose diffs match the secret shapes (`e68535b`, `8e2c65f`, `0e84a54`, `5af83ad`), all owner-authored and all fixture or template additions. No credential was ever committed. | info | assistant | None; no history rewrite is warranted. |
+| F8 | History scan finds nine commits whose diffs match the secret shapes: `9fe0e58`, `e68535b`, `8e2c65f`, `9ed8241`, `0e84a54`, `5af83ad` by the owner identity and `7d63782`, `f603eab`, `b18d752` by `Claude <noreply@anthropic.com>` on the historical branches. Every one is a fixture, a detector table or the `.env` writer template. No credential was ever committed. | info | assistant | None; no history rewrite is warranted. |
 | F9 | All probed sensitive paths are ignored by the rules at `.gitignore` lines 1, 6, 7, 8, 9, 11, 13 and 21 (B4). | info | assistant | None. |
 | F10 | `compose.yaml:4` is the only `docker.sock`/`privileged` hit and it is the sentence stating neither is used; no mount or flag exists (B5). | info | assistant | None. |
 | F11 | All five M6 traces validate as `fulfill402.trace.v1`, simulated, with contiguous `seq` from 1 (C1–C5). | info | assistant | None. |
-| F12 | All 29 matching lines under `docs/evidence` are SHA-256 digests (container image, dataset, result, recording) or prose about the scan rules (C6). | info | assistant | None. |
+| F12 | All 24 matching lines under `docs/evidence` are SHA-256 digests (container image, dataset, result, recording) or prose about the scan rules (C6). | info | assistant | None. |
 | F13 | `pnpm replay:build` succeeds; the bundle has no source maps and no `lab-controls` reference; its only prefix/Bearer/PEM strings are its own redaction rules (C7–C10). | info | assistant | None. |
 | F14 | Prescribed commands had two ignored side effects: an implicit pnpm install into `node_modules` and the `apps/web/build` output. `git status --porcelain` lists only this audit file. | info | assistant | None; both paths are gitignored and neither is staged. |
 

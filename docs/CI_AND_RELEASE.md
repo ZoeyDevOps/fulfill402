@@ -1,6 +1,35 @@
 # CI and release specification
 
-No active workflow is shipped in the planning-only package because the runtime scripts do not exist yet. Add real workflows at M7; do not add an always-green placeholder.
+M7 adds the PR workflow below as [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). **It has never run on GitHub-hosted runners:** it is on an unmerged task branch, and nothing has been pushed by an assistant. Its first run is the owner's review step. The testnet workflow and the replay deployment are not built. v0.1.0 is simulation-only (ADR-070, [M7 decisions](M7_DECISIONS.md)).
+
+## Implemented workflow (M7)
+
+| Setting | Value |
+| --- | --- |
+| Triggers | `pull_request` (fork PRs get a read-only token and no secrets) and `push` to `main`. There is no `pull_request_target` and no `workflow_run` trigger. |
+| Permissions | `contents: read` for the whole workflow. Checkout runs with `persist-credentials: false`. No step commits, pushes or uploads anything. |
+| Runner | `ubuntu-24.04`, one job, 45-minute timeout. A newer run on the same PR cancels an older one. |
+| Toolchain | Node from `.node-version` (24.22.0) through `actions/setup-node`; pnpm from the `packageManager` field (`pnpm@12.14.0`) through Corepack, bundled with Node 24, as in the Dockerfile. A step fails the job if either version differs. |
+| Database | A `postgres:17.11` service with the same index digest as `compose.yaml`. Its throwaway password is derived from the run id and is not a secret. The integration, scenario and end-to-end suites create and drop their own databases and roles. |
+
+Pinned actions. Each SHA was read on 11 November 2026 from the GitHub API for the latest release tag, through both `/commits/<tag>` and `/git/ref/tags/<tag>`. Both endpoints returned a commit object with the same SHA:
+
+| Action | Release | Commit SHA |
+| --- | --- | --- |
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-node` | v7.1.0 | `949feb2413d6458794dcd2491c4babbbce0c15c1` |
+
+Steps, mapped to the jobs listed under "PR workflow":
+1. Install: the toolchain check, then `pnpm install --frozen-lockfile --ignore-scripts`.
+2. `pnpm typecheck` and `pnpm test`. No format or lint script exists, so neither runs (an open checklist item).
+3. `pnpm test:integration` against the service database. It includes the F1–F4 scenario suite, which writes no evidence unless `F402_SCENARIO_EVIDENCE_DIR` is set.
+4. `pnpm build`.
+5. `pnpm test:replay` (static-only proof) and `pnpm test:e2e` (the dashboard against real API and worker processes), both on Playwright Chromium installed in the job. `test:e2e` rewrites `docs/evidence/m5` in the throwaway checkout, and nothing is committed.
+6. `pnpm trace:validate` on the five recorded traces, then [`scripts/ci/secret-scan.sh`](../scripts/ci/secret-scan.sh). The `tracked` mode scans every tracked file, and the `bundle` mode scans the built replay for secret shapes, source maps and lab controls. The scan prints path:line only. The files it skips are the reviewed fixtures listed in the [M7 audit](evidence/m7/authorship-and-tree-audit.md) (B2), and a new match anywhere else fails it.
+
+No dependency cache is configured; every run installs from the registry against the frozen lockfile. No failure evidence is uploaded.
+
+Local validation is recorded in [M7_STATUS.md](../M7_STATUS.md). Every step that needs no database ran on Windows with the pinned toolchain and exited 0. The scan's negative controls fail as intended. The workflow file passes a structural check: tab-free, 2-space indents, SHA-pinned actions, read-only permissions, existing scripts. No YAML parser or actionlint was available, `pnpm test:integration` and `pnpm test:e2e` need PostgreSQL and were not run for this revision, and the Linux-only tests that skip on Windows have never run. The first GitHub run is the real proof.
 
 ## PR workflow
 Trigger on pull_request and pushes to the owner-selected main branch. Use permissions: contents: read. Pin verified full commit SHAs for third-party actions after checking the actual upstream release.

@@ -90,20 +90,20 @@ Caution: `pnpm test:e2e` rewrites the tracked M5 screenshots and `docs/evidence/
 
 ### Compose lab (dashboard and one simulated purchase)
 
-Last verified: delivered in M1 ([M1_STATUS.md](M1_STATUS.md)). Not re-verified at this revision: M4, M5 and M6 all list Compose as not run.
+Last verified: delivered in M1 ([M1_STATUS.md](M1_STATUS.md)). Not re-verified at this revision: M4, M5 and M6 all list Compose as not run, and this sequence was not executed for this README.
 
 Under Compose the browser reaches the API through a port mapping, so every F1-F4 control answers 403 by design (ADR-052); run the scenarios as in the previous section.
 
 ```bash
 pnpm lab:init
 pnpm lab:doctor
-pnpm lab:up
+pnpm lab:up --headless
 pnpm lab:run
 pnpm lab:buyer purchase --run <id>
 pnpm lab:down
 ```
 
-`pnpm lab:up --headless` starts the stack without the buyer daemon, which is what `pnpm lab:buyer purchase --run <id>` needs, because the CLI refuses to run beside the daemon. Open `http://127.0.0.1:3402` for the dashboard. `pnpm lab:init` writes the ignored local settings and the operator bootstrap code under `.local/`; neither is printed as a credential.
+`--headless` matters. A plain `pnpm lab:up` also starts the buyer daemon, which holds the buyer lock, and the buyer CLI refuses to purchase while the daemon holds it. Open `http://127.0.0.1:3402` for the dashboard. `pnpm lab:init` writes the ignored local settings and the operator bootstrap code under `.local/`; neither is printed as a credential.
 
 ## Evidence and status
 

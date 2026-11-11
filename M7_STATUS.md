@@ -1,4 +1,4 @@
-# M7 GitHub launch status (Wave 1 on a task branch; not merged, not released)
+# M7 GitHub launch status (on a task branch; not merged, not released)
 
 This is Wave 1 of M7, on task branch `agent/fulfill402-m7-1055`, based on `2297f2142c41c94aadf3277982189934c7157d5b` (`main` after PR #11). The M6b evidence commit `287bdee` is an ancestor of this branch (command 3 below). Nothing here is merged, tagged or published: the checks below ran at `4913c11`, the integrated Wave 1 candidate. Its code is identical to `2297f21`; every Wave 1 commit changes documentation only. The owner still has to integrate, merge, tag `v0.1.0` and publish. v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
 
@@ -7,10 +7,10 @@ This is Wave 1 of M7, on task branch `agent/fulfill402-m7-1055`, based on `2297f
 | # | Item | Outcome |
 | --- | --- | --- |
 | 1 | README | **Delivered in Wave 1.** `README.md` replaced with the launch content and the `docs/09_UI_AND_DEMO.md` note |
-| 2 | CI | **Open.** No workflow exists. `.github/workflows/ci.yml` and `docs/CI_AND_RELEASE.md` were outside this wave's files. They need their own assignment, with each action SHA verified upstream. Owner: assistant |
+| 2 | CI | **Delivered; never run on GitHub.** `.github/workflows/ci.yml` runs on `pull_request` and on pushes to `main` with `contents: read`, two SHA-pinned actions and a PostgreSQL 17.11 service. It runs install, typecheck, unit tests, build, integration (F1–F4 included), trace validation, the static replay proof, the dashboard end-to-end suite and `scripts/ci/secret-scan.sh`. [docs/CI_AND_RELEASE.md](docs/CI_AND_RELEASE.md) records the pins and how they were verified. Local validation is in rows 17–21. The first GitHub run happens when the owner opens the PR |
 | 3 | Notices, security and changelog | **Delivered.** `THIRD_PARTY_NOTICES.md`, `SECURITY.md` and `CHANGELOG.md` are in place. `.github/CODEOWNERS` is unchanged and still reads `* @zoeydevops` |
 | 4 | Audit | **Delivered in Wave 1.** `docs/evidence/m7/authorship-and-tree-audit.md` |
-| 5 | Launch documents | **Delivered in part.** This file and `docs/11_GITHUB_LAUNCH_CHECKLIST.md`; `HANDOFF.md` and `START_HERE.md` were outside this wave's files, are not updated, and still describe the state before M7. Owner: assistant |
+| 5 | Launch documents | **Delivered.** This file, `docs/11_GITHUB_LAUNCH_CHECKLIST.md`, `HANDOFF.md` and `START_HERE.md` |
 | 6 | Scope record | **Delivered in Wave 1.** `docs/M7_DECISIONS.md`, ADR-070 |
 
 ## Command matrix
@@ -34,19 +34,29 @@ Run in Git Bash from the worktree root with `C:/Users/Zoey/Hermes/tools/fulfill4
 | 13 | `pnpm trace:validate -- docs/evidence/m6/8e2c65f/trace-F4-full-restart.json` | 0 | `valid fulfill402.trace.v1`, 19 events, seq 1..19 | `4913c11` |
 | 14 | `pnpm trace:validate -- docs/evidence/m6/8e2c65f/trace-F4-restart-worker.json` | 0 | `valid fulfill402.trace.v1`, 21 events, seq 1..21 | `4913c11` |
 | 15 | `pnpm test:replay` | 0 | 3 passed (pre-installed Chromium; no browser was downloaded): static assets only, honest failed/invalid/empty states, and a blocked WebSocket | `4913c11` |
-| 16 | `pnpm test:integration` | not run | `F402_TEST_ADMIN_URL` is not set in this environment, and no container is started to create one. Owner: Zoey | not run |
+| 16 | `pnpm test:integration` | not run | `F402_TEST_ADMIN_URL` is not set in this environment, and no container is started to create one. The CI workflow runs it against its own PostgreSQL service. Owner: Zoey (first CI run) | not run |
+
+Rows 17–21 cover the CI workflow and the audit re-run. They ran on the round-2 candidate: `2c0ba68` plus the staged changes of the commit that adds this text. That commit adds the workflow, the scan script and documents, and changes no code under `apps/` or `packages/`. Outputs are under the ignored `.local/m7-lead/ci-local/`.
+
+| # | Command | Exit | Counts / result | Revision |
+| --- | --- | --- | --- | --- |
+| 17 | The workflow's runnable steps in order: toolchain check, `pnpm install --frozen-lockfile --ignore-scripts --offline`, `pnpm typecheck`, `pnpm test`, `pnpm build`, the five-trace `trace:validate` loop, `secret-scan.sh tracked`, `pnpm test:replay`, `secret-scan.sh bundle apps/web/build/replay` | 0 ×9 | Same results as rows 4–15: 290 passed and 7 skipped across 9 summaries, 5 traces valid, 3 replay tests passed. Both scans clean. `--offline` was added because this host installs from its store | candidate |
+| 18 | `node .local/m7-lead/wfcheck.cjs` (structural check of `ci.yml`) | 0 | No tabs and 2-space indents; only `actions/checkout` and `actions/setup-node`, each pinned to a 40-hex SHA; `contents: read` and no write grant; no `pull_request_target`, `workflow_run` or `secrets.`; no commit, push or upload; every `pnpm` script exists; the PostgreSQL digest equals `compose.yaml`. **No YAML parser or actionlint was available, so the file was not parsed** | candidate |
+| 19 | `secret-scan.sh bundle` on a copy of the replay with a generated fake buyer token and a `.map` file added | 1 | Reports `index.html:16` and the source map. The negative control fails as intended | candidate |
+| 20 | `secret-scan.sh tracked` with a staged scratch file holding a fake `AKIA` id (unstaged afterwards) | 1 | Reports the scratch file's path:line. The negative control fails as intended | candidate |
+| 21 | Audit B2, B5 and C6 against the staged candidate (`git grep --cached`), and C7–C10 on the rebuilt replay | see audit | [docs/evidence/m7/authorship-and-tree-audit.md](docs/evidence/m7/authorship-and-tree-audit.md) records every command with its literal pattern and exit | candidate |
 
 ## Not run
 
 - **funded Base Sepolia** — blocked, not attempted. It needs the owner's explicit authorization to fund and use a testnet wallet and to choose a facilitator and RPC endpoint; `AVAILABLE_PAYMENT_MODES` stays `["simulated"]` and no simulated or stubbed-RPC result stands in for it (ADR-070). Owner: Zoey.
 - **GitHub Pages publication** — nothing is published; the subpath is proved only under a local `/fulfill402/` base. Owner: Zoey.
 - **Firefox and WebKit** — no owner authorization to fetch those browsers, and browsers are never downloaded here; Chromium only. Owner: Zoey.
-- **Linux** — no Linux host in this environment; Windows 11 only. Owner: Zoey.
+- **Linux** — no Linux host in this environment; Windows 11 only. The CI workflow's first run on `ubuntu-24.04` would also be the first Linux run of the tests that skip on Windows. Owner: Zoey.
 - **assistive technology** — no screen-reader or keyboard-only pass was performed. Owner: Zoey.
-- **Compose `lab:up`** — not run here, and not run since M4; the scenarios run as host processes. Owner: Zoey.
+- **Compose `lab:up`** — not run here, and not run since M4; the scenarios run as host processes. The README's Compose sequence (`lab:up --headless`, `lab:run`, `lab:buyer purchase`) is therefore unverified at this revision. Owner: Zoey.
 - **A fresh clone on a clean machine** — not run; this worktree already had a warm pnpm store and no clone was taken. Owner: assistant (a clean-machine run), then Zoey.
-- **The PR workflow on GitHub-hosted runners** — it has never run; no workflow is committed yet, so nothing can be said about it. Owner: assistant (the workflow assignment), then Zoey.
-- **`pnpm test:e2e`** — not run, because it rewrites the tracked M5 screenshots and `docs/evidence/m5/playwright-summary.json`; that would dirty the tree this matrix is recorded on. Owner: Zoey.
+- **The PR workflow on GitHub-hosted runners** — it has never run. The workflow is committed on this unmerged branch, and only the owner pushes it or opens the PR. Owner: Zoey.
+- **`pnpm test:e2e`** — not run here: it needs PostgreSQL, and it rewrites the tracked M5 screenshots and `docs/evidence/m5/playwright-summary.json`. The CI workflow runs it in a throwaway checkout. Owner: Zoey (first CI run).
 - **`pnpm lab:scenarios`** — not run: no scenario, API or worker code changed in M7, `F402_TEST_ADMIN_URL` is unset and no container is started; the recorded run stays the one at `8e2c65f`. Owner: Zoey.
 - **`trace:export` against a live lab** — not run; it needs `lab:init` plus `lab:up` (Compose), which is out of scope here. Owner: Zoey.
 - **Command 16, `pnpm test:integration`** — skipped because `F402_TEST_ADMIN_URL` was unset and no database container is started (see the matrix). Owner: Zoey.
@@ -57,11 +67,10 @@ Run in Git Bash from the worktree root with `C:/Users/Zoey/Hermes/tools/fulfill4
 - Set the repository metadata and governance: labels, milestone issues, topics, the About text and the website URL (after publication), private vulnerability reporting, alerts, and branch rules.
 - Mark the PRs ready, merge, tag `v0.1.0`, publish the release and the replay, then test as a signed-out visitor.
 
-## Open after Wave 1 (owner: assistant, next assignment)
+## Open (owner: assistant)
 
-- The CI workflow (`.github/workflows/ci.yml`) with minimum permissions and action SHAs verified upstream, and `docs/CI_AND_RELEASE.md` brought into line with it.
-- `HANDOFF.md` and `START_HERE.md`.
-- The runs that need services or a clean machine: the integration suite against a disposable PostgreSQL, a fresh clone, and the workflow on GitHub-hosted runners.
+- A format and lint script: none exists, so CI runs neither.
+- The runs that need services or a clean machine: a fresh clone, the README's Compose sequence and container recipe, and a review of the first CI run's result.
 
 ## Lead review of Wave 1
 
@@ -71,3 +80,9 @@ The lead's integration pass corrected the following:
 - SECURITY.md claimed every request is Host-checked. `GET /api/health` and the built dashboard files are not, and the page now lists both.
 - In the launch checklist, the GitHub Pages line was ticked without publication and the README line was left open after the README met it. The bootstrap lines cited the wrong evidence. All three are corrected.
 - The dependency inventory was first generated under Node 24.19.0. It was re-run under the pinned 24.22.0 with identical counts.
+
+Round 2, after the adversary's review:
+- Added the CI workflow, `scripts/ci/secret-scan.sh` and the matching `docs/CI_AND_RELEASE.md` section (item 2).
+- Updated `HANDOFF.md` and `START_HERE.md` (item 5). START_HERE no longer says the evidence includes a real testnet integration.
+- The audit's B2, B3, C6 and C8 rows had shown placeholders instead of their patterns. They now record the literal commands, and B2, B5 and C6–C10 were re-run against this candidate.
+- The README's Compose block now starts the lab with `--headless`, so the buyer CLI can purchase. The checklist line 'Replace planning README only after the described commands genuinely work' is open again until that sequence and the container recipe are executed.

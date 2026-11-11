@@ -1,0 +1,91 @@
+# Deterministic checks for pull requests and main (docs/CI_AND_RELEASE.md). Simulated payments only:
+# no secret, wallet, faucet, RPC endpoint or paid service is used, and nothing is committed or published.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        # Same image and index digest as compose.yaml.
+        image: postgres:17.11@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
+        env:
+          # A per-run throwaway for a database that lives only inside this job.
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      F402_TEST_ADMIN_URL: postgres://postgres:ci-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/postgres
+    steps:
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      # actions/setup-node v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Toolchain (Node from .node-version, pnpm from packageManager through Corepack)
+        run: |
+          corepack enable pnpm
+          test "$(node --version)" = "v$(cat .node-version)"
+          test "pnpm@$(pnpm --version)" = "$(node -p 'require("./package.json").packageManager')"
+
+      - name: Install (frozen lockfile, no lifecycle scripts)
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Integration tests (PostgreSQL 17, real processes, F1-F4 scenarios)
+        run: pnpm test:integration
+
+      - name: Validate the recorded traces
+        run: |
+          for t in F1 F2 F3 F4-full-restart F4-restart-worker; do
+            pnpm trace:validate -- "docs/evidence/m6/8e2c65f/trace-$t.json"
+          done
+
+      - name: Secret-shape scan of tracked files
+        run: bash scripts/ci/secret-scan.sh tracked
+
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @fulfill402/web exec playwright install --with-deps chromium
+
+      - name: Static replay proof (no API, payment or RPC request)
+        run: pnpm test:replay
+
+      - name: Secret-shape scan of the built replay
+        run: bash scripts/ci/secret-scan.sh bundle apps/web/build/replay
+
+      - name: Dashboard end-to-end against the local lab processes
+        # Rewrites docs/evidence/m5 in this throwaway checkout only; CI never commits.
+        run: pnpm test:e2e

@@ -48,16 +48,16 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [ ] No mainnet, real-money, audited, or broad compatibility claim appears. — **Open:** blocked by ADR-070; no funded Base Sepolia slice is authorized. Owner: Zoey.
 
 ## D. Tests and CI
-- [ ] Formatting, lint, typecheck, unit, real Postgres integration, build, and Playwright checks pass. — **Open:** no format or lint script exists. Owner: assistant.
+- [ ] Formatting, lint, typecheck, unit, real Postgres integration, build, and Playwright checks pass. — **Open:** no format or lint script exists, and the CI workflow that runs the other checks has never run on GitHub. Owner: assistant.
 - [x] Tests use checkpoints rather than arbitrary sleeps. — `docs/M4_DECISIONS.md` (ADR-051); `M4_STATUS.md`
 - [x] Concurrent event/reconnect test proves no cursor loss. — `M5_STATUS.md`
 - [x] Redaction tests seed tokens/signatures and inspect logs, exports, and bundle output. — `M6_STATUS.md` item 3
-- [ ] Actions use minimum permissions and pinned verified commit SHAs. — **Open:** no workflow exists. `.github/workflows/ci.yml` and `docs/CI_AND_RELEASE.md` were outside this wave's files and need their own assignment. Owner: assistant.
-- [ ] Untrusted fork PRs cannot access testnet or publication secrets. — **Open:** no workflow exists. `.github/workflows/ci.yml` and `docs/CI_AND_RELEASE.md` were outside this wave's files and need their own assignment. Owner: assistant.
-- [ ] No pull_request_target workflow executes untrusted PR code. — **Open:** no workflow exists. `.github/workflows/ci.yml` and `docs/CI_AND_RELEASE.md` were outside this wave's files and need their own assignment. Owner: assistant.
-- [ ] Deterministic CI requires no wallet funds, paid LLM, or faucet. — **Open:** no workflow exists. `.github/workflows/ci.yml` and `docs/CI_AND_RELEASE.md` were outside this wave's files and need their own assignment. Owner: assistant.
+- [x] Actions use minimum permissions and pinned verified commit SHAs. — `.github/workflows/ci.yml` (`contents: read`; two actions pinned to SHAs read from the GitHub API); `docs/CI_AND_RELEASE.md`
+- [x] Untrusted fork PRs cannot access testnet or publication secrets. — `.github/workflows/ci.yml` uses no secret and runs on `pull_request`, which gives fork PRs a read-only token; `docs/CI_AND_RELEASE.md`
+- [x] No pull_request_target workflow executes untrusted PR code. — `.github/workflows/ci.yml` is the only workflow; its triggers are `pull_request` and `push` to `main`
+- [x] Deterministic CI requires no wallet funds, paid LLM, or faucet. — `.github/workflows/ci.yml` (simulated payments only; no secret; a PostgreSQL service inside the job)
 - [ ] Manual testnet checks are separately labeled, with honest skipped/blocked status. — **Open:** blocked by ADR-070; no testnet workflow. Owner: Zoey.
-- [ ] CI never commits generated files as a bot. — **Open:** no workflow exists. `.github/workflows/ci.yml` and `docs/CI_AND_RELEASE.md` were outside this wave's files and need their own assignment. Owner: assistant.
+- [x] CI never commits generated files as a bot. — `.github/workflows/ci.yml` (`contents: read`, `persist-credentials: false`, no commit, push or upload step)
 - [x] README badges correspond to real successful workflows. — `README.md` advertises no badge
 
 ## E. Security and repository hygiene
@@ -75,7 +75,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [x] Rotate any actual exposed secret; deleting a file from the tip alone does not remove historical exposure. — `docs/evidence/m7/authorship-and-tree-audit.md`
 
 ## F. Documentation and demo
-- [x] Replace planning README only after the described commands genuinely work. — `README.md`
+- [ ] Replace planning README only after the described commands genuinely work. — **Open:** the README commands that need no services ran at `4913c11` (`M7_STATUS.md`). Its Compose sequence (`lab:up --headless`, `lab:run`, `lab:buyer purchase`) and its PostgreSQL container recipe were not executed at this revision. Owner: assistant.
 - [ ] Fresh clone works with the documented Node/Docker requirements. — **Open:** fresh clone on a clean machine not run. Owner: assistant.
 - [ ] Windows/PowerShell instructions use supported quoting and commands. — **Open:** PowerShell forms not executed in a clean session. Owner: assistant.
 - [x] Docker stop/start retains volumes; destructive reset is clearly separate. — `M1_STATUS.md`; `M2_STATUS.md`; `scripts/lab/down.ts`
@@ -115,6 +115,7 @@ Only the owner can take these steps; an assistant takes none of them. The open i
 - Delete `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65`. They carry assistant-authored commits outside `main`, and their pull-request pages stay visible on GitHub after the branches are deleted.
 - Set the repository labels and the milestone issues; set the About topics, the About text, and the website URL after the replay is published.
 - Enable private vulnerability reporting, the dependency and security alerts, and the branch rules that protect the default branch.
+- Open the M7 pull request so the CI workflow runs for the first time, and review its result.
 - Mark the pull requests ready, merge them, tag `v0.1.0`, publish the release and the replay, and test the repository as a signed-out visitor.
 
 ## Optional post-launch polish
