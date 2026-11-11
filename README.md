@@ -80,9 +80,16 @@ export F402_TEST_ADMIN_URL="postgres://f402_admin:$(cat .local/pg-admin-password
 Then:
 
 ```bash
+pnpm build
 pnpm test:integration
 F402_SCENARIO_EVIDENCE_DIR=.local/scenarios pnpm lab:scenarios
 ```
+
+`pnpm build` is not optional here: the integration suite starts the API, which serves the built dashboard,
+and on a clone that has never been built it fails with `Error: build the dashboard first: pnpm build` (6
+process cases fail, 5 are skipped). The `pnpm build` line in the no-services block above satisfies it, and
+`pnpm test:e2e` produces the same build as a side effect. A fresh-clone run on 11 November 2026 recorded both
+the failure and the passing retry: [docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md).
 
 `F402_SCENARIO_EVIDENCE_DIR` matters: `pnpm lab:scenarios` otherwise writes into the tracked `docs/evidence/`. Each suite creates and drops its own databases. Remove the container with `docker rm -f fulfill402-test-pg`.
 
