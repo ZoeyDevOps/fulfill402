@@ -62,6 +62,23 @@ describe("M6b replay view", () => {
     }
   });
 
+  it.each([
+    { name: "loading", trace: { kind: "loading" }, label: "Loading recorded run F1…", unknown: true },
+    { name: "unavailable", trace: { kind: "unavailable", status: 404 }, label: "Recorded run F1 could not be loaded (HTTP 404). This is a failed load, not an empty replay.", unknown: true },
+    { name: "invalid", trace: { kind: "invalid", reason: "sequence", at: "events[1].seq" }, label: "Recorded run F1 is invalid (sequence at events[1].seq) and is not shown.", unknown: true },
+    { name: "empty", trace: { kind: "loaded", trace: emptyTrace }, label: "Showing 0 of 0 events", unknown: false },
+  ] satisfies { name: string; trace: ReplayViewProps["trace"]; label: string; unknown: boolean }[])("the $name player labels its known or unknown total honestly", ({ trace, label, unknown }) => {
+    const html = render({ trace });
+    expect(testId(html, "position")).toBe(label);
+    expect(html).toContain(`aria-valuetext="${label}"`);
+    if (unknown) {
+      expect(testId(html, "event-total")).toBe("unknown");
+      expect(html).not.toContain("0 of 0");
+    } else {
+      expect(testId(html, "event-total")).toBe("0");
+    }
+  });
+
   it("a failed load is not an empty run and unknown is not zero", () => {
     const html = render({ trace: { kind: "unavailable", status: 404 } });
     expect(stateOf(html, "trace-state")).toBe("unavailable");
