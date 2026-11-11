@@ -96,7 +96,7 @@ The historical list below describes the earlier run only. Rows 22–36 and the f
 ## Open (owner: assistant)
 
 - A format and lint script: none exists, so CI runs neither.
-- The full in-order README verification, a cold-machine run and the first CI run remain open. The host-build prerequisite for standalone integration is no longer open: `README.md` names `pnpm build` in the integration block and the failure is recorded in the evidence document.
+- A cold-machine run and the first CI run remain open. The full in-order README verification is closed: `docs/evidence/m7/readme-sequence-9620c63.md` records every documented command, in order, from an empty checkout at `9620c63`, each exiting 0. The host-build prerequisite for standalone integration is no longer open: `README.md` names `pnpm build` in the integration block and the failure is recorded in the evidence document.
 
 ## Lead review of Wave 1
 
