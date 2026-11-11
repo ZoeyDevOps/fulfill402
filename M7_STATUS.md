@@ -6,7 +6,7 @@ This is Wave 1 of M7, on task branch `agent/fulfill402-m7-1055`, based on `2297f
 
 | # | Item | Outcome |
 | --- | --- | --- |
-| 1 | README | **Delivered in Wave 1.** `README.md` replaced with the launch content and the `docs/09_UI_AND_DEMO.md` note |
+| 1 | README | **Partially verified at `cef5b5e`; broad in-order gate remains open.** A genuinely new clone completed install and the Compose run/purchase/shutdown sequence. The first integration run failed without host dashboard assets (110 passed, 6 failed, 5 setup-skipped); e2e built them and passed 4/4, then integration passed 121/121. The earlier no-services README block was not run in full. Make the host build prerequisite explicit for standalone integration and verify the complete README order. [Fresh-clone evidence](docs/evidence/m7/fresh-clone-cef5b5e.md) |
 | 2 | CI | **Delivered; never run on GitHub.** `.github/workflows/ci.yml` runs on `pull_request` and on pushes to `main` with `contents: read`, two SHA-pinned actions and a PostgreSQL 17.11 service. It runs install, typecheck, unit tests, build, integration (F1–F4 included), trace validation, the static replay proof, the dashboard end-to-end suite and `scripts/ci/secret-scan.sh`. [docs/CI_AND_RELEASE.md](docs/CI_AND_RELEASE.md) records the pins and how they were verified. Local validation is in rows 17–21. The first GitHub run happens when the owner opens the PR |
 | 3 | Notices, security and changelog | **Delivered.** `THIRD_PARTY_NOTICES.md`, `SECURITY.md` and `CHANGELOG.md` are in place. `.github/CODEOWNERS` is unchanged and still reads `* @zoeydevops` |
 | 4 | Audit | **Delivered in Wave 1.** `docs/evidence/m7/authorship-and-tree-audit.md` |
@@ -46,7 +46,33 @@ Rows 17–21 cover the CI workflow and the audit re-run. They ran on the round-2
 | 20 | `secret-scan.sh tracked` with a staged scratch file holding a fake `AKIA` id (unstaged afterwards) | 1 | Reports the scratch file's path:line. The negative control fails as intended | candidate |
 | 21 | Audit B2, B5 and C6 against the staged candidate (`git grep --cached`), and C7–C10 on the rebuilt replay | see audit | [docs/evidence/m7/authorship-and-tree-audit.md](docs/evidence/m7/authorship-and-tree-audit.md) records every command with its literal pattern and exit | candidate |
 
-## Not run
+## Fresh-clone verification at `cef5b5e` — 11 November 2026
+
+Rows 22–36 ran from a genuinely new clone of `cef5b5ed35ca5d491620d150fdb462b0ffe97371`, on `verify/m7-fresh-clone`. Source HEAD remained at that exact revision throughout testing; only the three permitted evidence/status/checklist files are changed by the subsequent evidence commit. The package store and Docker build cache were warm; the checkout was empty before cloning. [Full commands, timings, first error, containers, cleanup and not-run list](docs/evidence/m7/fresh-clone-cef5b5e.md).
+
+| # | Command | Exit | Counts / result | Revision |
+| --- | --- | --- | --- | --- |
+| 22 | `git clone --branch agent/fulfill402-m7-1055 --single-branch https://github.com/ZoeyDevOps/fulfill402.git <new-empty-directory>` | 0 | New absent destination; no checkout, node_modules or root .env reused | `cef5b5e` |
+| 23 | `git rev-parse HEAD`; `git status --porcelain` | 0 / 0 | Exact full assigned SHA; clean tree before tests and diagnostic retry | `cef5b5e` |
+| 24 | `pnpm install --frozen-lockfile` | 0 | 12 workspaces; 190 packages reused / added, 0 downloaded; no offline or ignore-scripts flag | `cef5b5e` |
+| 25 | `pnpm lab:init` | 0 | Five credential files and compose.env newly created; no values printed | `cef5b5e` |
+| 26 | `pnpm lab:doctor` | 0 | All 9 checks passed; no lab volumes before startup | `cef5b5e` |
+| 27 | `pnpm lab:up --headless` | 0 | 28.053 s including build to healthy/host ready; 4 service containers | `cef5b5e` |
+| 28 | `pnpm lab:run` | 0 | Active simulated run created | `cef5b5e` |
+| 29 | `pnpm lab:buyer purchase --run 434114f5-c805-46db-870e-7d95a80728ab` | 0 | Admitted, SETTLED, QUEUED; one automatically removed buyer-cli container; no daemon | `cef5b5e` |
+| 30 | `pnpm lab:down` | 0 | 4 services and lab network removed; retained volumes cleaned up separately | `cef5b5e` |
+| 31 | README Git Bash disposable-PostgreSQL recipe | 0 | `fulfill402-test-pg`, PostgreSQL 17.11 on loopback port 55432; exact commands in evidence | `cef5b5e` |
+| 32 | README PowerShell `F402_TEST_ADMIN_URL` assignment | 0 | Evaluated before suites without printing the credential; successful database connections | `cef5b5e` |
+| 33 | `pnpm test:integration` (first attempt) | **1** | **110 passed, 6 failed, 5 setup-skipped; 16 passed / 4 failed files.** `Error: build the dashboard first: pnpm build` | `cef5b5e` |
+| 34 | `pnpm test:e2e` | 0 | Host dashboard build, then 4 Chromium tests passed, 0 skipped | `cef5b5e` |
+| 35 | `pnpm test:integration` (diagnostic retry after e2e build) | 0 | 121 passed, 0 skipped, 20 files; earlier failure retained as a distinct result | `cef5b5e` |
+| 36 | Conditional `pnpm test:replay` | not run | No `test:replay` command is listed in this revision's README; assignment condition not met | `cef5b5e` |
+
+The first-pass integration failure exposes a host-build precondition in the assignment's shortened sequence. The README already lists `pnpm build` in its earlier no-services block; this run did not execute that entire block and does not prove it fails. The M7 implementer owns an explicit standalone-integration prerequisite and complete in-order verification; Zoey accepts the gate. Compose run creation/purchase succeeded; no ADR-052 change is needed for those observed commands.
+
+## Not run in the original Wave 1 verification
+
+The historical list below describes the earlier run only. Rows 22–36 and the fresh-clone evidence supersede its Compose, clone, integration and e2e omissions for this host; the fresh-clone evidence's not-run list is current for this follow-up.
 
 - **funded Base Sepolia** — blocked, not attempted. It needs the owner's explicit authorization to fund and use a testnet wallet and to choose a facilitator and RPC endpoint; `AVAILABLE_PAYMENT_MODES` stays `["simulated"]` and no simulated or stubbed-RPC result stands in for it (ADR-070). Owner: Zoey.
 - **GitHub Pages publication** — nothing is published; the subpath is proved only under a local `/fulfill402/` base. Owner: Zoey.
@@ -70,7 +96,7 @@ Rows 17–21 cover the CI workflow and the audit re-run. They ran on the round-2
 ## Open (owner: assistant)
 
 - A format and lint script: none exists, so CI runs neither.
-- The runs that need services or a clean machine: a fresh clone, the README's Compose sequence and container recipe, and a review of the first CI run's result.
+- The full in-order README verification and explicit host-build prerequisite for standalone integration remain open after the first-pass failure above. A cold-machine run and review of the first CI run are also not done. The fresh checkout, Compose purchase sequence, Git Bash container recipe and PowerShell connection assignment were exercised in rows 22–36.
 
 ## Lead review of Wave 1
 
