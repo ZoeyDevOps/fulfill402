@@ -3,7 +3,7 @@
 **Owner and maintainer:** [zoeydevops](https://github.com/zoeydevops)  
 **Tagline:** A crash-recovery playground for paid AI-agent jobs over x402.  
 **Package date:** 19 October 2026  
-**Status:** M0–M6 slices are merged into `main` (the latest merge is `2297f21`, PR #11). M7, the GitHub launch, is on task branch `agent/fulfill402-m7-1055` and is not merged; no tag or release exists. v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070). See [M7_STATUS.md](M7_STATUS.md) and [HANDOFF.md](HANDOFF.md).
+**Status:** M0–M6 are merged into `main` (newest merge `1622461`, PR #12). M7, the GitHub launch, is on task branch `agent/fulfill402-m7-1055` and is not merged; no tag or release exists. v0.1.0 is simulation-only: every payment comes from the simulated adapter. See [M7_STATUS.md](M7_STATUS.md).
 
 This is a portfolio engineering project. It needs no pilot customers, proprietary dataset, paid LLM subscription at runtime, or real customer information. Its evidence comes from a runnable lab with simulated payments, reproducible failures, and honest documentation. A funded testnet integration is not part of v0.1.0 ([ADR-070](docs/M7_DECISIONS.md)).
 

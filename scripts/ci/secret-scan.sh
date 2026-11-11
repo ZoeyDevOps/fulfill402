@@ -18,7 +18,7 @@ set -uo pipefail
 #   - a credential assignment whatever the case of its name (DB_RUNTIME_PASSWORD=, operatorBootstrapCode:)
 #   - a bare long base64/hex value on its own line: what scripts/lab/init.ts writes, PEM key bodies, and
 #     unlabelled generated secrets
-SHAPES='f402_session_[0-9a-f]{64}|f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|0x[0-9a-fA-F]{64}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@|Bearer [A-Za-z0-9._-]{16,}|([Pp]assword|PASSWORD|[Ss]ecret|SECRET|[Tt]oken|TOKEN|[Cc]ode|CODE)["]?[[:space:]]*[:=][[:space:]]*["]?[0-9a-f]{32,64}|^[0-9a-f]{32,64}$'
+SHAPES='f402_session_[0-9a-f]{64}|f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|0x[0-9a-fA-F]{64}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@|Bearer [A-Za-z0-9._-]{16,}|([Pp]assword|PASSWORD|[Ss]ecret|SECRET|[Tt]oken|TOKEN|[Cc]ode|CODE)[^A-Za-z0-9_]{0,2}[:=]?[^0-9a-fA-F]{0,2}[0-9a-f]{32,64}|^[0-9a-f]{32,64}$'
 
 # path:git-blob-hash of every tracked file that legitimately contains a shape. Classified row by row in
 # docs/evidence/m7/authorship-and-tree-audit.md. Generate candidates with `secret-scan.sh list`, then read
@@ -123,6 +123,7 @@ case "${1:-}" in
       "operator_""BootstrapCode=$boot32"
       "{\"code\":\"$boot32\"}"
       "pass""word=$hex64"
+      "DB_""RUNTIME_PASSWORD='$hex64'"
       "Bear""er abcdefghijklmnopqrstuvwxyz"
       "$hex64"
     )

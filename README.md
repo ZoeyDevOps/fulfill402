@@ -2,7 +2,7 @@
 
 **A crash-recovery playground for paid AI-agent jobs over x402.**
 
-**Status:** M0–M6 slices are merged into `main` (the latest merge is `2297f21`, PR #11). M7 launch work is in progress on a task branch, and no tag or release exists. v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
+**Status:** in development. M0–M6 are merged into `main` (newest merge `1622461`, PR #12); M7, the launch slice, sits on task branch `agent/fulfill402-m7-1055` and is not merged. Every payment is simulated: no funded testnet purchase has been made, and ADR-070 scopes v0.1.0 to simulated payments.
 
 The recorded evidence comes from one Windows host (Node 24.22.0, pnpm@12.14.0, a disposable PostgreSQL 17 container, Chromium).
 
