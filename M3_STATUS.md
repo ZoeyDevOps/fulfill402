@@ -1,4 +1,4 @@
-# M3 durable execution status (M3a merged, M3b delivered)
+# M3 durable execution status (merged: M3a as PR #4 `da10d7f`, M3b as PR #5 `bbf379d`)
 
 M3a (outbox dispatch, generations, fenced execution, exhaustion recovery) is merged into `main` at `da10d7f`. **M3b** (settlement reconciliation, chain evidence, result reads, restart and upgrade proofs) is implemented on task branch `agent/fulfill402-m3b-1734`, based on `da10d7f`. It awaits review and owner integration; nothing here implies acceptance, merge or release. M4 is not started. Decisions: [ADR-042 to ADR-049](docs/M3_DECISIONS.md). Evidence: [docs/evidence/m3b-integration-70b6ca8.md](docs/evidence/m3b-integration-70b6ca8.md) (review round 1, tested revision `70b6ca8`); the first delivery's record is [docs/evidence/m3b-integration.md](docs/evidence/m3b-integration.md) (`e298cbf`). Open decision: [BLOCKED.md](BLOCKED.md). Earlier records: [M2](M2_STATUS.md), [M1](M1_STATUS.md), [M0](M0_STATUS.md).
 
