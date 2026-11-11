@@ -1,7 +1,7 @@
 # Fulfill402 — handoff
 
-## Current state — 9 November 2026 (M6 slice B delivered on its task branch, M6 not complete)
-- **Assignment:** FULFILL402-M6b (M6 items 4, 5 and 6, plus a subprocess test of `pnpm trace:export`). Branch `agent/fulfill402-m6b-2319`, base `0a8a949` (`main` after PR #9). Tested code revision `a1415a2`; the documentation and evidence commit follows it. Nothing here implies acceptance, merge or release.
+## Current state — 10 November 2026 (M6 slice B merged as PR #10; M6 not complete)
+- **Assignment:** FULFILL402-M6b (M6 items 4, 5 and 6, plus a subprocess test of `pnpm trace:export`). Branch `agent/fulfill402-m6b-2319`, base `0a8a949` (`main` after PR #9). Tested code revision `a1415a2`; the documentation and evidence commit follows it. **The owner merged this slice as PR #10, merge commit `5231a36`.** A documentation correction is under review on the same task branch. Nothing here implies acceptance of the remaining milestone items.
 - **Delivered:**
   - `apps/web/replay/`: a separate static replay. It has a checked manifest, a trace source that validates before rendering through `recordedSource`, a pure player, and `replay:build` that copies the five `8e2c65f` traces unchanged. The page is read only and keeps its labels and states honest.
   - `apps/web/replay/{serve,preview}.ts`: a GET/HEAD static server and `pnpm replay:preview`.
@@ -28,8 +28,8 @@
 - **Blocked:** item 2 (funded Base Sepolia) still needs the owner's explicit authorization. It needs a funded testnet buyer wallet, a choice of facilitator and RPC endpoint, and a spend bound. `AVAILABLE_PAYMENT_MODES` is unchanged (`["simulated"]`).
 - **Review findings addressed:** Codex M6b round 1. The WebSocket guard blind spot is fixed in `a1415a2` with a red-green regression. The missing records and the out-of-repo recording are fixed in the documentation commit. Three non-blocking findings are recorded as open in M6_STATUS.md.
 - **Decisions:** no new ADR; the replay follows docs/09, ADR-057 and ADR-059.
-- **Next:** Codex re-review of M6b, then owner integration. The M6 gate stays open until item 2 is authorized and recorded.
-- **Suggested integration commit message:** "Add the static replay of the recorded F1-F4 runs with a static-only proof, a bundle scan, the walkthrough and a trace:export CLI test (M6b)".
+- **Next:** the documentation correction in review on the same branch, then the M7 launch slice. M6's gate stays open until item 2 is authorized and recorded; while it is open, v0.1.0 is a simulation-only release.
+- **Integrated as:** "Merge pull request #10 from ZoeyDevOps/agent/fulfill402-m6b-2319" (`5231a36`, 10 November 2026).
 
 ## Previous state — 8 November 2026 (M6 slice A; merged as PR #8, follow-up PR #9)
 - M0–M5 are merged into `main`; the base for this slice is the M5 merge `3943986` (PR #7). M6 slice A (playbook items 1, 3 and 7) is on `agent/fulfill402-m6a-0417`, code revision `8e2c65f`, with the documentation and evidence commit after it. Nothing here implies acceptance, merge or release.

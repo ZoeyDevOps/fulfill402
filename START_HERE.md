@@ -3,7 +3,7 @@
 **Owner and maintainer:** [zoeydevops](https://github.com/zoeydevops)  
 **Tagline:** A crash-recovery playground for paid AI-agent jobs over x402.  
 **Package date:** 19 October 2026  
-**Status:** M0–M5 are merged into `main` (the M5 merge is `3943986`, PR #7). M6 slice A — sanitized trace export plus recorded F1–F4 simulated evidence — is delivered for review on `agent/fulfill402-m6a-0417`; M6 is not complete and its funded testnet item is blocked on owner authorization. See [M6_STATUS.md](M6_STATUS.md).
+**Status:** M0–M5 are merged into `main` (the M5 merge is `3943986`, PR #7); M6 slice A — sanitized trace export plus recorded F1–F4 simulated evidence — is merged as PR #8 with the follow-up PR #9 (`0a8a949`); M6 slice B — the static replay, its static-only proof and the walkthrough — is merged as PR #10 (merge commit `5231a36`); a correction to these notes is itself under review on the same task branch. M6 is not complete: its funded testnet item is blocked on owner authorization, and every payment claim in this repository is simulated. See [M6_STATUS.md](M6_STATUS.md).
 
 This is a portfolio engineering project. It needs no pilot customers, proprietary dataset, paid LLM subscription at runtime, or real customer information. Its evidence comes from a runnable lab, a real testnet integration, reproducible failures, and honest documentation.
 
