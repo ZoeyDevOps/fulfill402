@@ -22,6 +22,9 @@ Planning baseline: 19 October 2026. External references describe upstream behavi
 | ADR-014 | Static read-only public replay | Easy public access; interactive faults remain local |
 | ADR-015 | Assistant task branches, owner-authored default-branch integration, manual releases | Enables Claude cloud; Zoey verifies squash author/committer/trailers |
 | ADR-016 | MIT with dependency notices | Permissive distribution; notices still required |
+| ADR-070 | v0.1.0 is simulation-only; funded Base Sepolia (M6 item 2, checklist C) stays open and owner-gated ([M7 decisions](M7_DECISIONS.md)) | Honest scope; no verified-testnet claim until an owner-authorized funded slice |
+
+ADR-017 onward are recorded in the milestone decision files, docs/M0_DECISIONS.md through docs/M7_DECISIONS.md.
 
 ## SDK and protocol sources
 - [Official x402 repository](https://github.com/x402-foundation/x402) — reference packages, examples, and specifications.
