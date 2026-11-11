@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- M7 Wave 1 (task branch, not merged): README rewritten from the repository; ADR-070 records the simulation-only v0.1.0 scope; authorship and tree audit; current dependency inventory; SECURITY.md matches the real surface; launch checklist and M7 status.
+- M7 Wave 1 (task branch, not merged): README rewritten from the repository; ADR-070 records the simulation-only v0.1.0 scope; authorship and tree audit; current dependency inventory; SECURITY.md matches the real surface; launch checklist and M7 status. No CI workflow exists yet.
 - M6b (PR #10, `5231a36`; record correction PR #11, `2297f21`): static replay of the five recorded simulated traces, revalidated at build time and in the browser; static-only Playwright proof; production-bundle scan; walkthrough recording.
 - M6a (PR #8, `5596036`; follow-up PR #9, `0a8a949`): operator-only sanitized `fulfill402.trace.v1` export with unknown-run 404 refusals; one allowlist shared with the dashboard; `pnpm trace:export` and `pnpm trace:validate`; recorded F1-F4 simulated evidence stamped with revision and tree state.
 - M5 review round 1: the dashboard's stream keeps its run and cursor across failed snapshot reads and resumes after `Last-Event-ID` (never from 0); the page starts the purchase by instructing the local buyer (`commands/purchase`, `buyer follow`, a read-only buyer instruction route, applied by the API when the buyer's order arrives); F1 shows a held, released or recorded-dropped response instead of claiming a loss when the barrier parks; shutdown ends open event streams so the server can close.

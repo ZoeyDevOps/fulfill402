@@ -49,7 +49,7 @@ Notes:
 - MPL-2.0 lightningcss remains a build tool only; the dashboard bundle does not contain it.
 
 ## M7 dependency inventory (11 November 2026)
-Generated with `pnpm licenses list --json` from `pnpm-lock.yaml` at `2297f21`, after `pnpm install --offline --frozen-lockfile --ignore-scripts` (pnpm 12.14.0, Node 24.19.0): `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard and replay bundles (one package). Counts are installed package versions as the commands report them. Workspace packages `@fulfill402/*` are first-party and excluded; none appear in any graph.
+Generated with `pnpm licenses list --json` from `pnpm-lock.yaml` at `2297f21`, after `pnpm install --offline --frozen-lockfile --ignore-scripts` (pnpm 12.14.0): `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard and replay bundles (one package). Counts are installed package versions as the commands report them. The inventory was first generated under Node 24.19.0, then re-run under the pinned Node 24.22.0 at `4913c11` with identical counts. Workspace packages `@fulfill402/*` are first-party and excluded; none appear in any graph.
 
 | License | Whole workspace (190) | Service image production graph (103) | Web bundles (39) |
 | --- | --- | --- | --- |

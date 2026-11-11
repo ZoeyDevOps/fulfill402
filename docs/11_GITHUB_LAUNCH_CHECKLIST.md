@@ -6,8 +6,8 @@
 v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
 
 ## A. Ownership and repository setup
-- [x] Create a fresh private repository owned by zoeydevops without importing another project's history (19 October 2026; empty). — `docs/evidence/m7/authorship-and-tree-audit.md`
-- [x] Use description: “A crash-recovery playground for paid AI-agent jobs over x402.” — `docs/evidence/m7/authorship-and-tree-audit.md`
+- [x] Create a fresh private repository owned by zoeydevops without importing another project's history (19 October 2026; empty). — `docs/evidence/bootstrap.md` (`gh repo create zoeydevops/fulfill402 --private`; inspected as private and empty)
+- [x] Use description: “A crash-recovery playground for paid AI-agent jobs over x402.” — `docs/evidence/bootstrap.md` (`--description` at creation); `README.md` line 3 carries the same text
 - [x] Configure local Git name and a verified GitHub-associated email; verify before first commit. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [x] Follow AGENTS.md: assistant task-branch commits/pushes; owner-authored default-branch integration, merges, and releases. Initial bootstrap commit/push remain Zoey's actions. — `docs/evidence/m7/authorship-and-tree-audit.md`; `AGENTS.md`
 - [x] Keep CODEOWNERS pointed at @zoeydevops. — `.github/CODEOWNERS` (`* @zoeydevops`)
@@ -52,12 +52,12 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [x] Tests use checkpoints rather than arbitrary sleeps. — `docs/M4_DECISIONS.md` (ADR-051); `M4_STATUS.md`
 - [x] Concurrent event/reconnect test proves no cursor loss. — `M5_STATUS.md`
 - [x] Redaction tests seed tokens/signatures and inspect logs, exports, and bundle output. — `M6_STATUS.md` item 3
-- [ ] Actions use minimum permissions and pinned verified commit SHAs. — **Pending lead finish:** .github/workflows/ci.yml and docs/CI_AND_RELEASE.md (this wave). Owner: assistant.
-- [ ] Untrusted fork PRs cannot access testnet or publication secrets. — **Pending lead finish:** .github/workflows/ci.yml and docs/CI_AND_RELEASE.md (this wave). Owner: assistant.
-- [ ] No pull_request_target workflow executes untrusted PR code. — **Pending lead finish:** .github/workflows/ci.yml and docs/CI_AND_RELEASE.md (this wave). Owner: assistant.
-- [ ] Deterministic CI requires no wallet funds, paid LLM, or faucet. — **Pending lead finish:** .github/workflows/ci.yml and docs/CI_AND_RELEASE.md (this wave). Owner: assistant.
+- [ ] Actions use minimum permissions and pinned verified commit SHAs. — **Open:** no workflow exists. `.github/workflows/ci.yml` and `docs/CI_AND_RELEASE.md` were outside this wave's files and need their own assignment. Owner: assistant.
+- [ ] Untrusted fork PRs cannot access testnet or publication secrets. — **Open:** no workflow exists. `.github/workflows/ci.yml` and `docs/CI_AND_RELEASE.md` were outside this wave's files and need their own assignment. Owner: assistant.
+- [ ] No pull_request_target workflow executes untrusted PR code. — **Open:** no workflow exists. `.github/workflows/ci.yml` and `docs/CI_AND_RELEASE.md` were outside this wave's files and need their own assignment. Owner: assistant.
+- [ ] Deterministic CI requires no wallet funds, paid LLM, or faucet. — **Open:** no workflow exists. `.github/workflows/ci.yml` and `docs/CI_AND_RELEASE.md` were outside this wave's files and need their own assignment. Owner: assistant.
 - [ ] Manual testnet checks are separately labeled, with honest skipped/blocked status. — **Open:** blocked by ADR-070; no testnet workflow. Owner: Zoey.
-- [ ] CI never commits generated files as a bot. — **Pending lead finish:** .github/workflows/ci.yml and docs/CI_AND_RELEASE.md (this wave). Owner: assistant.
+- [ ] CI never commits generated files as a bot. — **Open:** no workflow exists. `.github/workflows/ci.yml` and `docs/CI_AND_RELEASE.md` were outside this wave's files and need their own assignment. Owner: assistant.
 - [x] README badges correspond to real successful workflows. — `README.md` advertises no badge
 
 ## E. Security and repository hygiene
@@ -80,17 +80,17 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [ ] Windows/PowerShell instructions use supported quoting and commands. — **Open:** PowerShell forms not executed in a clean session. Owner: assistant.
 - [x] Docker stop/start retains volumes; destructive reset is clearly separate. — `M1_STATUS.md`; `M2_STATUS.md`; `scripts/lab/down.ts`
 - [x] Explain simulation versus optional testnet configuration. — `README.md`; `docs/M7_DECISIONS.md`
-- [ ] Include architecture diagram, invariants, limitations, and test commands. — **Open:** `README.md` at `2297f21` links docs/01, docs/04 and docs/11 but not docs/02 or docs/03, and lists no test commands; the launch README of this wave must supply both. Owner: assistant.
+- [x] Include architecture diagram, invariants, limitations, and test commands. — `README.md`: it links docs/02 (Mermaid diagrams), docs/03 and docs/04, and has the sections “What it does not claim” and “Running it”
 - [x] Screenshots/video show the actual application and no secrets. — `docs/evidence/m5/`; `docs/evidence/m6/a1415a2/walkthrough/`; `docs/evidence/m7/authorship-and-tree-audit.md` (C6–C10)
 - [x] Public replay is read-only and has no live API/payment/RPC access. — `M6_STATUS.md` item 5
-- [x] Verify GitHub Pages repository base path and direct asset URLs. — `M6_STATUS.md` items 4–5 (relative base proved under a local `/fulfill402/` path)
+- [ ] Verify GitHub Pages repository base path and direct asset URLs. — **Open:** the replay is not published. The relative base is proved only under a local `/fulfill402/` path (`M6_STATUS.md` items 4–5). Owner: Zoey.
 - [ ] Keyboard navigation, contrast, reduced motion, and error states checked. — **Open:** assistive technology not run. Owner: assistant.
 - [ ] CONTRIBUTING.md, SECURITY.md, CHANGELOG.md, issue templates, PR template, and notices are current. — **Open:** SECURITY.md, CHANGELOG.md and the notices are updated in this wave; CONTRIBUTING.md and the templates were not reviewed. Owner: assistant.
 - [ ] README, release, replay, video, and docs links work after publishing. — **Open:** the repository is unpublished, so the post-publication links are untested; check them after publication. Owner: Zoey.
 
 ## G. Authorship verification before release
 - [ ] Zoey reviews the complete diff and stages only intended files. — **Open:** the owner review and staging have not happened. Owner: Zoey.
-- [ ] Every default-branch implementation commit author is the intended verified Zoey identity; inspect committers too. Assistant task history is not merged accidentally. — **Open:** `git log --format='%cn <%ce>' 2297f21 | sort | uniq -c` gives 43 `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` and 11 `GitHub <noreply@github.com>`, and all 54 commits are authored by ZoeyDevOps; four branches still carry assistant-authored commits outside `main` — `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65` — and the owner confirms none of their history is merged. Owner: Zoey.
+- [ ] Every default-branch implementation commit author is the intended verified Zoey identity; inspect committers too. Assistant task history is not merged accidentally. — **Open:** `git log --format='%cn <%ce>' 2297f21 | sort | uniq -c` gives 43 `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` and 11 `GitHub <noreply@github.com>`, and all 54 commits are authored by ZoeyDevOps; four branches still carry assistant-authored commits outside `main` — `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65` — with 12 assistant-authored commits, none of them an ancestor of `2297f21` (audit A8); the owner deletes them before publication. Owner: Zoey.
 - [x] Commit messages contain no AI/provider Co-authored-by or other unwanted attribution trailers. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [x] No imported fork/bot commit history is merged accidentally. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [ ] Prepare a fresh owner-authored integration squash from current main; inspect author, committer, message, and trailers. Verify any GitHub-created merge/squash metadata too. — **Open:** the owner-authored integration squash does not exist yet. Owner: Zoey.
@@ -110,7 +110,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 
 ## Owner actions before publication
 
-These are the only remaining steps, and only the owner can take them. An assistant does none of them.
+Only the owner can take these steps; an assistant takes none of them. The open items above marked `Owner: assistant` are separate.
 
 - Delete `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65`. They carry assistant-authored commits outside `main`, and their pull-request pages stay visible on GitHub after the branches are deleted.
 - Set the repository labels and the milestone issues; set the About topics, the About text, and the website URL after the replay is published.

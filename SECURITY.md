@@ -8,10 +8,12 @@ No version has been released. When the owner publishes v0.1.0, only the latest r
 
 ## What is exposed
 
-Every route below is defined in `apps/api/src/routes.ts`, `dashboard.ts`, `export.ts` or `lab.ts`, mounted by `app.ts` under `/api` or `/api/lab`. Every request is Host-checked against the configured loopback origin; a mutation also needs a local `Origin` unless it carries the buyer bearer, and a JSON body.
+The routes below are defined in `apps/api/src/app.ts`, `routes.ts`, `dashboard.ts`, `export.ts` and `lab.ts`; `app.ts` mounts the routers under `/api` and `/api/lab`. Every route except `GET /api/health` and the built dashboard files is Host-checked against the configured loopback origin. A mutation also needs a JSON body and a local `Origin`, unless it carries the buyer bearer.
 
 | Surface | Caller | Notes |
 | --- | --- | --- |
+| `GET /api/health` | anyone who can reach the port | Readiness probe with no authentication and no Host check (`app.ts`); any other method answers `405`. |
+| The built dashboard files | anyone who can reach the port | Static files; a client route gets the app shell. They hold no credential and no data. |
 | `POST /api/session` | operator, with the local operator code | Exchanges the code for an `HttpOnly`, `SameSite=Strict` session cookie scoped to `/api`; five attempts per minute per process, then `429`. |
 | `DELETE /api/session` | operator session, local `Origin` | Revokes the caller's session cookie. |
 | `POST /api/runs` | operator session | Fixed body (`paymentMode: "simulated"`, the bundled fixture hash); at most one ACTIVE run. |

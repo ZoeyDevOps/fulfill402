@@ -24,15 +24,17 @@ Maintained by [zoeydevops](https://github.com/zoeydevops). Licensed under MIT.
 
 Production readiness, audited wallet security, universal exactly-once execution, automatic refunds, chain finality, verified testnet settlement or any on-chain transfer, broad x402 compatibility, or protection against database loss.
 
+There is no testnet mode to switch on. The only payment mode this build accepts is `simulated` (`AVAILABLE_PAYMENT_MODES` in `packages/contracts/src/constants.ts`). The optional read-only `RECONCILER_RPC_URL_FILE` reader ([ADR-050](docs/M3_DECISIONS.md)) is not evidence of any chain use, because no real-mode payment can be created.
+
 The scope is fixed in [docs/01_PRODUCT.md](docs/01_PRODUCT.md), the guarantees in [docs/04_PAYMENTS_AND_RECOVERY.md](docs/04_PAYMENTS_AND_RECOVERY.md), the scope decision in [docs/M7_DECISIONS.md](docs/M7_DECISIONS.md) (ADR-070), and the release gates in [docs/11_GITHUB_LAUNCH_CHECKLIST.md](docs/11_GITHUB_LAUNCH_CHECKLIST.md).
 
 ## Running it
 
 ### Checks and the recorded replay (no services)
 
-Last verified: this task's own run on 11 November 2026 at `2297f21`, on one Windows host — every command below except `pnpm replay:preview` exited 0 (install, typecheck, test with 290 passed and 7 platform-skipped, build, trace:validate, replay:build). `pnpm replay:preview` is cited instead of re-run: [M6_STATUS.md](M6_STATUS.md) records it run by hand at `9fe0e58`.
+Last verified: 11 November 2026 at `4913c11`, whose code is identical to `2297f21`, on one Windows host ([M7_STATUS.md](M7_STATUS.md)). Every command below except `pnpm replay:preview` exited 0: install, typecheck, test (290 passed and 7 platform-skipped), build, trace:validate and replay:build. Install ran as `pnpm install --offline --frozen-lockfile --ignore-scripts` against a warm package store. `pnpm replay:preview` was not re-run; the [M6 evidence index](docs/evidence/m6/README.md) records a manual run at `9fe0e58`.
 
-Prerequisites: Node 24.22.0 and pnpm@12.14.0, the versions in `package.json` (`engines` and `packageManager`). Nothing below needs Docker, PostgreSQL or a network connection beyond the local package store.
+Prerequisites: Node 24.22.0 and pnpm@12.14.0, the versions in `package.json` (`engines` and `packageManager`). Only `pnpm install` needs the network, to fill the package store. Nothing below needs Docker or PostgreSQL.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -48,24 +50,20 @@ pnpm replay:preview
 
 ### Recovery scenarios F1–F4 (host processes, needs PostgreSQL 17)
 
-Last verified: M6a at `8e2c65f` ([M6_STATUS.md](M6_STATUS.md)) — `pnpm test:integration` 0 (116 passed) and `pnpm lab:scenarios` 0 (F1 11/11, F2 9/9, F3 8/8, F4 restart-worker 7/7, F4 full restart 8/8). Not re-run for this README.
+Last verified: `pnpm lab:scenarios` exited 0 in M6a at `8e2c65f` (F1 11/11, F2 9/9, F3 8/8, F4 restart-worker 7/7, F4 full restart 8/8), and `pnpm test:integration` exited 0 in M6b at `a1415a2` (121 passed) ([M6_STATUS.md](M6_STATUS.md), [evidence index](docs/evidence/m6/README.md)). Neither was re-run for this README. The container commands below follow the recorded disposable setup, but these exact commands were not executed.
 
 Every lab control is loopback-only by TCP peer address and reads no forwarded header (ADR-052), so the scenarios run as host processes rather than through a port mapping.
 
-Start a disposable `postgres:17` container published on `127.0.0.1` only. Its admin password is generated into an ignored file under `.local/` and is never echoed:
+Start a disposable `postgres:17` container published on `127.0.0.1` only. Its admin password is generated into ignored files under `.local/` and is never echoed:
 
 ```bash
 mkdir -p .local
-node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("base64url") + "\n")' > .local/pg-admin-password
-docker run -d --name fulfill402-test-pg \
-  -e POSTGRES_USER=f402_admin \
-  -e POSTGRES_PASSWORD_FILE=/run/secrets/pg-admin-password \
-  -v "$(pwd)/.local/pg-admin-password:/run/secrets/pg-admin-password:ro" \
-  -p 127.0.0.1:55432:5432 \
-  postgres:17
+node -e 'const fs = require("node:fs"); const p = require("node:crypto").randomBytes(24).toString("hex"); fs.writeFileSync(".local/pg-admin-password", p); fs.writeFileSync(".local/pg-admin.env", "POSTGRES_PASSWORD=" + p + "\n")'
+docker run -d --name fulfill402-test-pg --env-file .local/pg-admin.env \
+  -e POSTGRES_USER=f402_admin -p 127.0.0.1:55432:5432 postgres:17
 ```
 
-On Windows, run this from Git Bash; if Docker Desktop rejects the mounted path, use `$(pwd -W)`, which gives the native `C:/…` form of the same directory.
+On Windows, run this block from Git Bash. It passes no absolute container path, so Git Bash's path conversion does not change it. The password stays in the container's environment, which is acceptable only because the container is disposable and loopback-bound.
 
 Point the suites at it, in PowerShell:
 
