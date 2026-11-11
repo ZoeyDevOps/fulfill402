@@ -30,8 +30,8 @@ A second, separate clean checkout of the same revision reproduced both halves of
 
 | Condition | Command | Exit | Result |
 | --- | --- | ---: | --- |
-| `cef5b5e`, no `apps/web/dist` | `pnpm test:integration` with `F402_TEST_ADMIN_URL` on a disposable `postgres:17` | 1 | `Error: build the dashboard first: pnpm build`; 6 failed, 5 skipped, 4 of 10 files failed |
-| after `pnpm build` (exit 0, `apps/web/dist/index.html` present) | same command | 0 | **121 passed, 0 skipped, 20 files** |
+| `cef5b5e`, no `apps/web/dist` | `pnpm test:integration` with `F402_TEST_ADMIN_URL` on a disposable `postgres:17` | 1 | `Error: build the dashboard first: pnpm build`; **root run: 4 of 20 files failed**; inside it the API package ran 66 tests in 10 files with 6 failed and 5 skipped |
+| after `pnpm build` (exit 0, `apps/web/dist/index.html` present) | same command | 0 | **root run: 121 passed, 0 skipped, 20 files** (API package: 66 passed in 10 files) |
 
 This is why the README's integration section now lists `pnpm build` as a step. Neither run used the warm
 worktree of the branch or the verification clone above; each started from its own checkout of `cef5b5e`.
