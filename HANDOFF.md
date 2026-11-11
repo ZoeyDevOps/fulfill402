@@ -1,5 +1,14 @@
 # Fulfill402 — handoff
 
+## M6b follow-ups — 11 November 2026 (local task branch)
+
+- **Assignment:** close findings 1, 2 and 3, in that order, on `fix/m6b-followups`, base `2297f21`. All three are implemented and proved failing before/passing after; no M7 work, push, PR, merge, tag or conductor run.
+- **Delivered:** state-specific player and accessible labels for unknown replay totals, guarded trace-export integration-fixture cleanup with a deliberate setup-failure regression, and saved-video duration validation with a temporary trimmed-video negative control. `fulfill402.walkthrough.v2` separates media duration, wall clock and segment-offset labels. The evidence index and M6 status match these fixes.
+- **Checks:** `pnpm typecheck` 0 (11 projects); `pnpm test` 0 (295 passed, 7 existing platform skips, 28 files); replay build 0; static-only 0 (3 passed); walkthrough 0 (3 passed, saved media 111,760 ms, wall clock 102,494 ms); `pnpm test:integration` 0 (121 passed, 20 files, disposable PostgreSQL 17.11). The extra live-web build required by the integration harness also exits 0. [Exact commands, red/green proof and limits](docs/evidence/m6/followups.md).
+- **Ownership and evidence:** work ran in an isolated worktree. The source checkout's `M3_STATUS.md` and `M4_STATUS.md` owner edits were left untouched. New recordings and logs are ignored local artifacts; no large asset was committed. The disposable database and credential files were cleaned up.
+- **Not run:** funded Base Sepolia, Compose/`lab:up`, live-lab CLI export, live dashboard e2e, publication, Firefox/WebKit, Linux and assistive technology. No skipped check is a pass. The funded M6 item remains blocked on owner authorization.
+- **Gate:** local task branch ready for owner review; stop after the report. Suggested integration message: "Correct M6b replay states, fixture cleanup and video duration checks".
+
 ## Current state — 10 November 2026 (M6 slice B merged as PR #10; M6 not complete)
 - **Assignment:** FULFILL402-M6b (M6 items 4, 5 and 6, plus a subprocess test of `pnpm trace:export`). Branch `agent/fulfill402-m6b-2319`, base `0a8a949` (`main` after PR #9). Tested code revision `a1415a2`; the documentation and evidence commit follows it. **The owner merged this slice as PR #10, merge commit `5231a36`.** A documentation correction is under review on the same task branch. Nothing here implies acceptance of the remaining milestone items.
 - **Delivered:**
