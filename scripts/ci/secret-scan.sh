@@ -18,7 +18,7 @@ set -uo pipefail
 #   - a credential assignment whatever the case of its name (DB_RUNTIME_PASSWORD=, operatorBootstrapCode:)
 #   - a bare long base64/hex value on its own line: what scripts/lab/init.ts writes, PEM key bodies, and
 #     unlabelled generated secrets
-SHAPES='f402_session_[0-9a-f]{64}|f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|0x[0-9a-fA-F]{64}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@|Bearer [A-Za-z0-9._-]{16,}|[A-Za-z_][A-Za-z0-9_]*(PASSWORD|password|[Ss]ecret|SECRET|[Tt]oken|TOKEN|[Cc]ode|CODE)[^0-9a-fA-F]{0,6}[0-9a-f]{32,64}|^[0-9a-f]{32,64}$'
+SHAPES='f402_session_[0-9a-f]{64}|f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|0x[0-9a-fA-F]{64}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@|Bearer [A-Za-z0-9._-]{16,}|([Pp]assword|PASSWORD|[Ss]ecret|SECRET|[Tt]oken|TOKEN|[Cc]ode|CODE)["]?[[:space:]]*[:=][[:space:]]*["]?[0-9a-f]{32,64}|^[0-9a-f]{32,64}$'
 
 # path:git-blob-hash of every tracked file that legitimately contains a shape. Classified row by row in
 # docs/evidence/m7/authorship-and-tree-audit.md. Generate candidates with `secret-scan.sh list`, then read
@@ -31,6 +31,7 @@ REVIEWED_FILES=(
   "fixtures/expected-report.sha256:019be14558560c99f55b8625a965a9e8b91dcb67"
   "packages/contracts/test/unit/safe-payload.test.ts:d91a2cf0419cf287d66942a311b979715ca3b053"
   "packages/contracts/test/unit/trace.test.ts:227f612c45eda5a3da8a114edee7b72c3e6b5622"
+  "packages/db/test/unit/migrations.test.ts:0ec86c41d54b7da8a78d0f8448b39b566eaf71c2"
   "packages/payments/src/chain-evidence.ts:89db9122df25294ac2a1a7fbda60a6e768af3c4c"
   "scripts/lab/test/doctor.test.ts:f8d00b38a92f9ba8360b6adb8a748a27f4c4ce45"
   "scripts/m0/postgres17-native.sh:e36c02b178119156447fe8c414cd695958b8116c"
@@ -120,6 +121,8 @@ case "${1:-}" in
       "post$(printf 'gres')://someone:a-password@127.0.0.1:5432/db"
       "DB_""RUNTIME_PASSWORD=$hex64"
       "operator_""BootstrapCode=$boot32"
+      "{\"code\":\"$boot32\"}"
+      "pass""word=$hex64"
       "Bear""er abcdefghijklmnopqrstuvwxyz"
       "$hex64"
     )

@@ -22,8 +22,8 @@ Pinned actions. Each SHA was read on 11 November 2026 from the GitHub API for th
 Steps, mapped to the jobs listed under "PR workflow":
 1. Install: the toolchain check, then `pnpm install --frozen-lockfile --ignore-scripts`.
 2. `pnpm typecheck` and `pnpm test`. No format or lint script exists, so neither runs (an open checklist item).
-3. `pnpm test:integration` against the service database. It includes the F1–F4 scenario suite, which writes no evidence unless `F402_SCENARIO_EVIDENCE_DIR` is set.
-4. `pnpm build`.
+3. `pnpm build`. The integration suite starts the API, which serves the built dashboard, so this must precede it; without it the suite fails with `build the dashboard first: pnpm build` (`docs/evidence/m7/fresh-clone-cef5b5e.md`).
+4. `pnpm test:integration` against the service database. It includes the F1–F4 scenario suite, which writes no evidence unless `F402_SCENARIO_EVIDENCE_DIR` is set.
 5. `pnpm test:replay` (static-only proof) and `pnpm test:e2e` (the dashboard against real API and worker processes), both on Playwright Chromium installed in the job. `test:e2e` rewrites `docs/evidence/m5` in the throwaway checkout, and nothing is committed.
 6. `pnpm trace:validate` on the five recorded traces, then [`scripts/ci/secret-scan.sh`](../scripts/ci/secret-scan.sh). The `tracked` mode scans every tracked file, and the `bundle` mode scans the built replay for secret shapes, source maps and lab controls. The scan prints path:line only. The files it skips are the reviewed fixtures listed in the [M7 audit](evidence/m7/authorship-and-tree-audit.md) (B2), and a new match anywhere else fails it.
 

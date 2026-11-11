@@ -96,7 +96,7 @@ The historical list below describes the earlier run only. Rows 22–36 and the f
 ## Open (owner: assistant)
 
 - A format and lint script: none exists, so CI runs neither.
-- The full in-order README verification and explicit host-build prerequisite for standalone integration remain open after the first-pass failure above. A cold-machine run and review of the first CI run are also not done. The fresh checkout, Compose purchase sequence, Git Bash container recipe and PowerShell connection assignment were exercised in rows 22–36.
+- The full in-order README verification, a cold-machine run and the first CI run remain open. The host-build prerequisite for standalone integration is no longer open: `README.md` names `pnpm build` in the integration block and the failure is recorded in the evidence document.
 
 ## Lead review of Wave 1
 
