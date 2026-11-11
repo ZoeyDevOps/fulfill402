@@ -12,7 +12,7 @@ The routes below are defined in `apps/api/src/app.ts`, `routes.ts`, `dashboard.t
 
 | Surface | Caller | Notes |
 | --- | --- | --- |
-| `GET /api/health` | anyone who can reach the port | Readiness probe with no authentication and no Host check (`app.ts`); any other method answers `405`. |
+| `GET` or `HEAD` `/api/health` | anyone who can reach the port | Readiness probe with no authentication and no Host check (`app.ts`); `HEAD` returns the same status and headers with no body, and every other method answers `405` with `Allow: GET, HEAD`. |
 | The built dashboard files | anyone who can reach the port | Static files; a client route gets the app shell. They hold no credential and no data. |
 | `POST /api/session` | operator, with the local operator code | Exchanges the code for an `HttpOnly`, `SameSite=Strict` session cookie scoped to `/api`; five attempts per minute per process, then `429`. |
 | `DELETE /api/session` | operator session, local `Origin` | Revokes the caller's session cookie. |
@@ -26,14 +26,14 @@ The routes below are defined in `apps/api/src/app.ts`, `routes.ts`, `dashboard.t
 | `GET /api/dashboard` | operator session | One `REPEATABLE READ` snapshot of committed state, with its event cursor. |
 | `GET /api/runs/:runId/events` | operator session | SSE framing over a plain GET, resumed from `Last-Event-ID`, polled from the database. |
 | `GET /api/runs/:runId/export` | operator session only | The sanitized `fulfill402.trace.v1` export. Every refusal is the unknown-run `404` (ADR-066), so a caller without the operator session learns nothing about a run. |
-| `POST /api/lab/runs/:runId/commands/purchase` | operator session, loopback peer, local `Origin` | Arms the local buyer's one purchase instruction. |
-| `POST /api/lab/runs/:runId/scenarios/drop-response` | operator session, loopback peer, local `Origin` | F1: drops the HTTP response after committed admission. |
-| `POST /api/lab/runs/:runId/scenarios/duplicate-purchase` | operator session, loopback peer, local `Origin` | F2: arms the duplicate submission of one journaled authorization. |
-| `POST /api/lab/runs/:runId/scenarios/crash-worker` | operator session, loopback peer, local `Origin` | F3: kills the supervising worker's own parked child at a fixed checkpoint. |
-| `POST /api/lab/runs/:runId/scenarios/restart-recover` | operator session, loopback peer, local `Origin` | F4: restarts the worker through the same fixed entrypoint. |
-| `POST /api/lab/runs/:runId/checkpoints/:name/release` | operator session, loopback peer, local `Origin` | Releases one persisted barrier; a second release is refused and recorded. |
-| `POST /api/lab/runs/:runId/commands/duplicate-purchase/consume` | operator session, loopback peer, local `Origin` | Consumes the armed F2 control once. |
-| `GET /api/lab/runs/:runId/controls` | operator session, loopback peer, local `Origin` | Read-only barriers, commands and recorded process exits for a headless runner. |
+| `POST /api/lab/runs/:runId/commands/purchase` | operator session, loopback peer, and an `Origin` header that is absent or equal to the local origin | Arms the local buyer's one purchase instruction. |
+| `POST /api/lab/runs/:runId/scenarios/drop-response` | operator session, loopback peer, and an `Origin` header that is absent or equal to the local origin | F1: drops the HTTP response after committed admission. |
+| `POST /api/lab/runs/:runId/scenarios/duplicate-purchase` | operator session, loopback peer, and an `Origin` header that is absent or equal to the local origin | F2: arms the duplicate submission of one journaled authorization. |
+| `POST /api/lab/runs/:runId/scenarios/crash-worker` | operator session, loopback peer, and an `Origin` header that is absent or equal to the local origin | F3: kills the supervising worker's own parked child at a fixed checkpoint. |
+| `POST /api/lab/runs/:runId/scenarios/restart-recover` | operator session, loopback peer, and an `Origin` header that is absent or equal to the local origin | F4: restarts the worker through the same fixed entrypoint. |
+| `POST /api/lab/runs/:runId/checkpoints/:name/release` | operator session, loopback peer, and an `Origin` header that is absent or equal to the local origin | Releases one persisted barrier; a second release is refused and recorded. |
+| `POST /api/lab/runs/:runId/commands/duplicate-purchase/consume` | operator session, loopback peer, and an `Origin` header that is absent or equal to the local origin | Consumes the armed F2 control once. |
+| `GET /api/lab/runs/:runId/controls` | operator session, loopback peer, and an `Origin` header that is absent or equal to the local origin | Read-only barriers, commands and recorded process exits for a headless runner. |
 
 `/api/lab/*` is mounted only when `LAB_CONTROLS_ENABLED` is set; without it those paths do not exist (`404`, like any unknown `/api` path). The lab router checks the TCP peer address of the connection itself — `X-Forwarded-For` is never read — and refuses anything that is not loopback (`403`), then requires the operator session and the local `Origin` on every route. Request bodies are fixed shapes naming a run and one control; none carries a command, PID, path, URL or user-supplied code (ADR-052). The buyer bearer credential is refused on every lab route.
 

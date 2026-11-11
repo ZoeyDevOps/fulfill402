@@ -74,6 +74,9 @@ jobs:
             pnpm trace:validate -- "docs/evidence/m6/8e2c65f/trace-$t.json"
           done
 
+      - name: Secret-shape scanner controls (every shape detected, plain text ignored)
+        run: bash scripts/ci/secret-scan.sh selftest
+
       - name: Secret-shape scan of tracked files
         run: bash scripts/ci/secret-scan.sh tracked
 

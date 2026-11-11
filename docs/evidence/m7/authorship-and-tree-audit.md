@@ -19,13 +19,18 @@ Three rows bind a pattern set instead of spelling it inside the cell. Copy these
 before running the command in the table; nothing else in the rows is abbreviated:
 
 ```bash
-SHAPES='f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@'
+SHAPES='f402_session_[0-9a-f]{64}|f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|0x[0-9a-fA-F]{64}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@'
 DIGEST='f402_buyer_[0-9a-f]{64}|Bearer [A-Za-z0-9._-]{8,}|\b[0-9a-f]{64}\b|0x[0-9a-fA-F]{130}'
 ```
 
 `SHAPES` is the value the CI job runs through `scripts/ci/secret-scan.sh`, so a reader and the pipeline scan the
 same shapes. The rows below were re-run with these exact definitions on 11 November 2026; where an earlier draft of
 this document recorded a different count, the number here is the one the command now prints.
+
+Two shapes were added after review found the set incomplete: the operator session token the API mints
+(`f402_session_` and 64 hex, `apps/api/src/auth.ts`) and a bare 32-byte `0x` private key. Running
+`bash scripts/ci/secret-scan.sh selftest` proves all nine shapes are detected and six plain-text controls are
+not; CI runs that self-test before the real scan.
 
 ## Authorship
 
@@ -49,7 +54,7 @@ The first run of this audit was made in the isolated builder clone. Its branch p
 | # | Command | Exit | Result |
 | --- | --- | --- | --- |
 | B1 | `git ls-files \| grep -inE '(^\|/)[.]env\|[.](pem\|key\|p12\|pfx)$\|id_rsa\|(^\|/)[.]local/'` | 1 | No match: no `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa` or `.local/` path is tracked. |
-| B2 | `git grep -nIE "$SHAPES" $BASE \| cut -d: -f1-3` | 0 | **10 matching lines in 8 tracked files**, each classified in the table below. No hit is a live credential. The same shapes through `bash scripts/ci/secret-scan.sh tracked` print `secret-scan: tracked files clean` and exit 0 at this commit, because that script allowlists the reviewed fixture paths it names in `REVIEWED` — the two results are consistent: 10 raw hits, all reviewed. |
+| B2 | `git grep -nIE "$SHAPES" $BASE \| cut -d: -f1-3` | 0 | **12 matching lines in 9 tracked files**, each classified in the table below. No hit is a live credential. The same shapes through `bash scripts/ci/secret-scan.sh tracked` print `secret-scan: tracked files clean (12 reviewed matches, none unreviewed)` and exit 0, because that script lists those twelve matches individually by `path:line` — a match on any other line fails the scan. |
 | B3 | `git log --all -G"$SHAPES" --format='%h %an %s'` | 0 | **9 commits**, listed below: 6 by the owner identity and 3 authored `Claude <noreply@anthropic.com>` on the historical branches (A7). Every match is a detector pattern, a test fixture or the `.env` writer template — not a committed credential. |
 | B4 | `git check-ignore -v .env .env.local .local/x node_modules/x a.trace.raw.json test-results/x playwright-report/x k.pem` | 0 | All 8 paths ignored, one rule line each: `.gitignore:8:.env`, `:9:.env.*` (`.env.local`), `:11:.local/`, `:1:node_modules/`, `:13:*.trace.raw.json`, `:7:test-results/`, `:6:playwright-report/`, `:21:*.pem`. Every probe was ignored. |
 | B5 | `git grep -nE 'docker[.]sock\|privileged' $BASE -- compose.yaml Dockerfile` | 0 | One hit, a prose comment: `compose.yaml:4` — "No service mounts the Docker socket, runs privileged, or accepts commands." No `docker.sock` mount and no `privileged:` setting in either file. |
@@ -65,6 +70,8 @@ The first run of this audit was made in the isolated builder clone. Its branch p
 | `packages/contracts/test/unit/safe-payload.test.ts:13` | PEM header | Deliberate test seed: fixed PEM-header fixture for the payload sanitizer test. |
 | `packages/contracts/test/unit/trace.test.ts:150` | PEM header | Deliberate test seed: one element of an array of fixture strings that the trace validator must reject. |
 | `packages/contracts/test/unit/trace.test.ts:158` | AWS key id | Deliberate test seed: fake `AKIA`-prefixed id inside the `shapes` fixture array of the same validator test. |
+| `packages/payments/src/chain-evidence.ts:5` | 64-hex `0x` value | Public constant, not a secret: the ERC-20 `Transfer` event topic, `keccak256("Transfer(address,address,uint256)")`, checked against viem in the tests. |
+| `packages/payments/src/chain-evidence.ts:6` | 64-hex `0x` value | Public constant: the EIP-3009 `AuthorizationUsed` event topic, same source file and test. |
 | `scripts/lab/test/doctor.test.ts:17` | postgres URL with password | Deliberate test seed: the `LEAK` constant that proves `lab:doctor` reports a leaked database URL. |
 | `scripts/m0/postgres17-native.sh:62` | postgres URL with password | Not a credential: the matched text is the `printf` format template that interpolates the role, a freshly generated password, the port and the database name into the ignored `.env` file at run time. |
 | `spikes/m0/test/evidence.test.ts:78` | postgres URL with password | Deliberate test seed: fixture row of the "URL with credentials" detection case. |
@@ -137,7 +144,7 @@ Side effects of the prescribed commands, recorded for completeness: the worktree
 | F4 | No commit body contains a `Co-Authored-By`, `Signed-off-by`, `Generated-by` or `Assisted-by` trailer (A4 = 0). | info | assistant | None; keep it that way for later milestones. |
 | F5 | The only provider-name string in the log is `eca5c03`'s subject, a reference to the tracked `docs/CLAUDE_CLOUD.md` guide, not attribution (A5). | info | assistant | None. |
 | F6 | No `.env`, key, certificate, `id_rsa` or `.local/` path is tracked (B1, 0 hits). | info | assistant | None. |
-| F7 | 10 secret-shape hits exist, all of them test fixtures, detector tables or a `printf` template; the one documented literal, `docs/evidence/m4-scenarios.md:10`, is a throwaway password for a disposable `127.0.0.1:55442` container that no longer exists. | owner decision | Zoey | Decide whether to replace the documented throwaway value with a placeholder in the evidence document. Nothing here is a live credential, so this is not blocking and no value was printed. |
+| F7 | 12 secret-shape hits exist, all of them test fixtures, detector tables, two public event topics or a `printf` template; the one documented literal, `docs/evidence/m4-scenarios.md:10`, is a throwaway password for a disposable `127.0.0.1:55442` container that no longer exists. | owner decision | Zoey | Decide whether to replace the documented throwaway value with a placeholder in the evidence document. Nothing here is a live credential, so this is not blocking and no value was printed. |
 | F8 | History scan finds nine commits whose diffs match the secret shapes: `9fe0e58`, `e68535b`, `8e2c65f`, `9ed8241`, `0e84a54`, `5af83ad` by the owner identity and `7d63782`, `f603eab`, `b18d752` by `Claude <noreply@anthropic.com>` on the historical branches. Every one is a fixture, a detector table or the `.env` writer template. No credential was ever committed. | info | assistant | None; no history rewrite is warranted. |
 | F9 | All probed sensitive paths are ignored by the rules at `.gitignore` lines 1, 6, 7, 8, 9, 11, 13 and 21 (B4). | info | assistant | None. |
 | F10 | `compose.yaml:4` is the only `docker.sock`/`privileged` hit and it is the sentence stating neither is used; no mount or flag exists (B5). | info | assistant | None. |
