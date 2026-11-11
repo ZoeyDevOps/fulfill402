@@ -24,6 +24,17 @@ The next required command, **`pnpm test:e2e`, exited 0 with 4 passed and 0 skipp
 
 The README already lists `pnpm build` in its earlier no-services block. That entire block was not executed by this numbered assignment, which placed integration immediately after Compose shutdown. Accordingly this result proves the assigned order's missing host-build precondition, **not** a failure of the README's full earlier build block. The broad claim that every README command works in order remains unverified.
 
+## Independent reproduction of the first failure
+
+A second, separate clean checkout of the same revision reproduced both halves of the result:
+
+| Condition | Command | Exit | Result |
+| --- | --- | ---: | --- |
+| `cef5b5e`, no `apps/web/dist` | `pnpm test:integration` with `F402_TEST_ADMIN_URL` on a disposable `postgres:17` | 1 | `Error: build the dashboard first: pnpm build`; 6 failed, 5 skipped, 4 of 10 files failed |
+| after `pnpm build` (exit 0, `apps/web/dist/index.html` present) | same command | 0 | **121 passed, 0 skipped, 20 files** |
+
+This is why the README's integration section now lists `pnpm build` as a step. Neither run used the warm
+worktree of the branch or the verification clone above; each started from its own checkout of `cef5b5e`.
 ## Host and empty-clone proof
 
 - Windows 11 Pro 10.0.26200, 64-bit; PowerShell commands ran in fresh `-NoProfile` processes.

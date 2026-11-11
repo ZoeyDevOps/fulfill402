@@ -27,10 +27,22 @@ DIGEST='f402_buyer_[0-9a-f]{64}|Bearer [A-Za-z0-9._-]{8,}|\b[0-9a-f]{64}\b|0x[0-
 same shapes. The rows below were re-run with these exact definitions on 11 November 2026; where an earlier draft of
 this document recorded a different count, the number here is the one the command now prints.
 
-Two shapes were added after review found the set incomplete: the operator session token the API mints
-(`f402_session_` and 64 hex, `apps/api/src/auth.ts`) and a bare 32-byte `0x` private key. Running
-`bash scripts/ci/secret-scan.sh selftest` proves all nine shapes are detected and six plain-text controls are
-not; CI runs that self-test before the real scan.
+`SHAPES` above is quoted from `scripts/ci/secret-scan.sh` and is the same expression the CI job runs, so the table's counts and the pipeline agree. It grew after review found the set incomplete: the operator session
+token the API mints (`f402_session_` and 64 hex, `apps/api/src/auth.ts`), a bare 32-byte `0x` private key, a
+credential assignment whatever the case of its name (`DB_RUNTIME_PASSWORD=`, `operatorBootstrapCode:`), a
+generic `Bearer` credential, and a bare 32-to-64 hex value alone on a line — which is the shape
+`scripts/lab/init.ts` writes into its gitignored files. `bash scripts/ci/secret-scan.sh selftest` proves all
+thirteen shapes are detected and nine plain-text controls are not; CI runs that self-test before the real scan.
+
+Exemptions are pinned by file content, not by line: `REVIEWED_FILES` holds `path:git-hash-object` for each file
+whose every match was reviewed, so editing a pinned file — appending a key body under a reviewed PEM header,
+replacing a fixture value, adding one line — changes its hash and the scan fails with `reviewed file changed
+since review`. Three controls were run against the committed scanner: a base64 body inserted under the PEM
+header in `apps/api/test/integration/export.test.ts` (exit 2, file changed), `DB_RUNTIME_PASSWORD=` with 64 hex
+appended to `SECURITY.md` (exit 1, unreviewed shape), and a bare 32-hex line appended to `CONTRIBUTING.md`
+(exit 1). The clean tree exits 0. This is a backstop against accidental commits, not a secret detector: a shape
+scan cannot tell a random 64-hex password from a SHA-256 digest, which is why benign matches are pinned file by
+file and classified below.
 
 ## Authorship
 

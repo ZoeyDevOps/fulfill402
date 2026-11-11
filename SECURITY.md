@@ -8,7 +8,7 @@ No version has been released. When the owner publishes v0.1.0, only the latest r
 
 ## What is exposed
 
-The routes below are defined in `apps/api/src/app.ts`, `routes.ts`, `dashboard.ts`, `export.ts` and `lab.ts`; `app.ts` mounts the routers under `/api` and `/api/lab`. Every route except `GET /api/health` and the built dashboard files is Host-checked against the configured loopback origin. A mutation also needs a JSON body and a local `Origin`, unless it carries the buyer bearer.
+The routes below are defined in `apps/api/src/app.ts`, `routes.ts`, `dashboard.ts`, `export.ts` and `lab.ts`; `app.ts` mounts the routers under `/api` and `/api/lab`. Every route except `/api/health` (both `GET`, which reads readiness, and `HEAD`, which returns the same headers with no body) and the built dashboard files is Host-checked against the configured loopback origin. A mutation needs a JSON body and the local `Origin`, unless it carries the buyer bearer. The one read-only lab route, `GET /api/lab/runs/:runId/controls`, is the only lab surface that accepts an absent `Origin`; every lab mutation refuses one.
 
 | Surface | Caller | Notes |
 | --- | --- | --- |

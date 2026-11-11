@@ -13,8 +13,8 @@
   - At `4913c11`: `typecheck` 0; `test` 0 (290 passed, 7 platform-skipped); `build` 0; `app.test.ts` 0 (7); `replay:build` 0; `trace:validate` 0 ×5; `test:replay` 0 (3).
   - On the round-2 candidate: the workflow's runnable steps 0 ×9, the workflow structure check 0, and both secret-scan negative controls 1, as intended.
 - **Not run:**
-  - `test:integration`, `test:e2e` and `lab:scenarios`: no PostgreSQL here. CI runs the first two.
-  - Compose and the README's Compose sequence; a fresh clone; the workflow on GitHub.
+  - `test:integration`, `test:e2e` and `lab:scenarios`: not run in this branch's own worktree (no PostgreSQL there). They were run from a fresh clone at `cef5b5e`: `test:integration` 121 passed after the dashboard build, `test:e2e` 4 passed — see `docs/evidence/m7/fresh-clone-cef5b5e.md`.
+  - The workflow on GitHub (it has never run there).
   - Linux, Firefox/WebKit, assistive technology, and funded Base Sepolia.
 - **Blocked (owner):** funded Base Sepolia (M6 item 2, checklist section C) under ADR-070.
 - **Owner actions:**
@@ -23,7 +23,7 @@
   - Repository settings: labels, topics, About text, private vulnerability reporting, alerts and branch rules.
   - Merge, tag `v0.1.0`, and publish the release and the replay.
 - **Review findings addressed:** the lead review of Wave 1 and adversary round 2. Both lists are in M7_STATUS.md under "Lead review of Wave 1".
-- **Next:** the owner's review and the first CI run. Open assistant items: a format and lint script, a fresh-clone run, and executing the README's Compose sequence and container recipe.
+- **Next:** the owner's review and the first CI run. Open assistant items: a format and lint script, and a cold-machine pass of the README sequence (the `cef5b5e` run used a warm package store on an existing host). Container recipe.
 - **Suggested integration commit message:** "Prepare the simulation-only v0.1.0 launch: README, CI, scope record, audit, notices and launch checklist (M7)"
 
 ## Previous state — 10 November 2026 (M6 slice B, merged as PR #10)
