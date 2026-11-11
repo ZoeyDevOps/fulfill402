@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { measureWalkthrough } from "./walkthrough-duration.ts";
 import { startStaticServer } from "../../replay/serve.ts";
 import { BASE_PATH, BUILD_DIR, distinctPaths, guardStaticRequests, readBuiltReplay, REPO_ROOT, type BuiltScenario } from "./support.ts";
 
@@ -176,16 +177,17 @@ test("records the 90-120 second walkthrough of the static replay from observed s
     const video = page.video();
     if (!video) throw new Error("the context recorded no video");
     await context.close();
-    const durationMs = Date.now() - t0;
+    const wallClockDurationMs = Date.now() - t0;
     const videoPath = join(OUT_DIR, "walkthrough.webm");
     await video.saveAs(videoPath);
+    const measurement = measureWalkthrough(videoPath, wallClockDurationMs);
+    const { durationMs } = measurement;
     const bytes = readFileSync(videoPath);
     const sha256 = createHash("sha256").update(bytes).digest("hex");
     const record = {
-      schema: "fulfill402.walkthrough.v1",
+      schema: "fulfill402.walkthrough.v2",
       recordedAt: new Date().toISOString(),
-      durationMs,
-      measuredBy: "wall clock from page creation to browser context close; the video covers the page lifetime",
+      ...measurement,
       video: { file: "walkthrough.webm", bytes: bytes.length, sha256, width: WIDTH, height: HEIGHT },
       source: "static replay build served on 127.0.0.1 under /fulfill402/; no API, database, worker or RPC running",
       paymentModes: ["simulated"],

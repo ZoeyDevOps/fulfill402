@@ -62,16 +62,16 @@ function traceState(id: string, trace: ReplayViewProps["trace"]): [string, strin
   return ["loaded", `Recorded run ${id}: ${trace.trace.eventCount} events`];
 }
 
-function Player({ player, playable, onPlay, onPause, onSeek, onStep }: Pick<ReplayViewProps, "player" | "onPlay" | "onPause" | "onSeek" | "onStep"> & { playable: boolean }) {
+function Player({ player, playable, label, onPlay, onPause, onSeek, onStep }: Pick<ReplayViewProps, "player" | "onPlay" | "onPause" | "onSeek" | "onStep"> & { playable: boolean; label: string }) {
   return (
     <div className="player">
       <button type="button" data-testid="play" disabled={!playable || player.playing} onClick={onPlay}>Play</button>
       <button type="button" data-testid="pause" disabled={!playable || !player.playing} onClick={onPause}>Pause</button>
       <button type="button" data-testid="step-back" aria-label="Previous event" disabled={!playable || player.position === 0} onClick={() => onStep(-1)}>‹</button>
       <button type="button" data-testid="step-forward" aria-label="Next event" disabled={!playable || player.position === player.total} onClick={() => onStep(1)}>›</button>
-      <input type="range" data-testid="scrubber" aria-label="Scrub recorded events" aria-valuetext={positionText(player)} disabled={!playable}
+      <input type="range" data-testid="scrubber" aria-label="Scrub recorded events" aria-valuetext={label} disabled={!playable}
         min={0} max={player.total} step={1} value={player.position} onChange={event => onSeek(Number(event.currentTarget.value))} />
-      <span data-testid="position">{positionText(player)}</span>
+      <span data-testid="position">{label}</span>
     </div>
   );
 }
@@ -114,7 +114,7 @@ export function ReplayView(props: ReplayViewProps) {
             <div><dt>Payment mode</dt><dd>{loaded ? loaded.paymentMode : "unknown"}</dd></div>
           </dl>
           <p data-testid="connection" role="status" className="connection">{connection ? connectionText(connection) : "Recorded trace not delivered yet"}</p>
-          <Player {...props} playable={playable} />
+          <Player {...props} playable={playable} label={loaded ? positionText(player) : stateText} />
           <div aria-label="Recorded scenario moments" className="moments">
             {keyMoments(events).map(moment => (
               <button type="button" key={moment.id} data-testid={`moment-${moment.id}`} onClick={() => props.onSeek(moment.position)}>

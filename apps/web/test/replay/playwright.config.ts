@@ -20,6 +20,6 @@ export default defineConfig({
   use: { trace: "off", screenshot: "off", video: "off", actionTimeout: 15_000 },
   projects: [
     { name: "static-only", testMatch: "static-only.spec.ts", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
-    { name: "walkthrough", testMatch: "walkthrough.spec.ts", use: { ...devices["Desktop Chrome"] } },
+    { name: "walkthrough", testMatch: ["walkthrough.spec.ts", "walkthrough-duration.spec.ts"], use: { ...devices["Desktop Chrome"] } },
   ],
 });

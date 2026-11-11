@@ -29,9 +29,9 @@ const buyerToken = `f402_buyer_${"3a".repeat(32)}`;
 const ORDER_ID = "c4a1d2e3-0000-4000-8000-000000000001";
 const UNKNOWN_RUN = "00000000-0000-4000-8000-000000000000";
 
-let db: TestDatabase;
-let pool: ReturnType<typeof createPool>;
-let server: Server;
+let db: TestDatabase | undefined;
+let pool: ReturnType<typeof createPool> | undefined;
+let server: Server | undefined;
 let base: string;
 let port: number;
 let auth: Awaited<ReturnType<typeof createAuth>>;
@@ -97,6 +97,7 @@ async function runNode(script: string, args: readonly string[], localDir: string
 
 /** The operator sessions the database holds: the only durable trace a login leaves behind. */
 async function operatorSessions(): Promise<number> {
+  if (!db) throw new Error("test database was not created");
   const client = new pg.Client({ ...db.admin, application_name: "m6b-cli-sessions" });
   await client.connect();
   try {
@@ -108,6 +109,9 @@ async function operatorSessions(): Promise<number> {
 }
 
 beforeEach(async () => {
+  db = undefined;
+  pool = undefined;
+  server = undefined;
   db = await createMigratedTestDatabase();
   pool = createPool(db.runtime, { applicationName: "m6b-trace-export-cli", max: 6 });
   port = await freePort();
@@ -121,7 +125,7 @@ beforeEach(async () => {
   connections = 0;
   server = app.listen(port, "127.0.0.1");
   server.on("connection", () => { connections += 1; });
-  await new Promise<void>(resolve => server.once("listening", resolve));
+  await new Promise<void>(resolve => server!.once("listening", resolve));
   runId = (await createRun(pool, { paymentMode: "simulated", fixtureHash: DATASET_SHA256 })).runId;
   // Two committed events on top of run.started, so the export carries exactly three.
   await withRunTransaction(pool, runId, tx => tx.appendEvent({ eventType: "order.admitted", entityType: "order", entityId: ORDER_ID,
@@ -131,11 +135,23 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  server.closeAllConnections();
-  await new Promise<void>(resolve => server.close(() => resolve()));
-  await pool.end();
-  await db.drop();
-  for (const dir of temporaryDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  try {
+    if (server) {
+      const activeServer = server;
+      activeServer.closeAllConnections();
+      await new Promise<void>(resolve => activeServer.close(() => resolve()));
+    }
+  } finally {
+    try {
+      await pool?.end();
+    } finally {
+      try {
+        await db?.drop();
+      } finally {
+        for (const dir of temporaryDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  }
 });
 
 describe("M6b trace:export CLI", () => {

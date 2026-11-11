@@ -85,7 +85,7 @@ Produced on 9 November 2026 local time (CET, UTC+1) from the code at **`a1415a2a
 
 - At build time, `replay:build` revalidates each committed trace on its exact bytes and copies it unchanged to `traces/<id>.json`, next to a `fulfill402.replay-manifest.v1` manifest. A tampered, unreadable, outside-`docs/evidence` or mislabelled source fails the build.
 - In the browser, a trace is validated again before use and reaches the shared `EventTimeline`/`EventInspector` only through `recordedSource` (ADR-057).
-- A failed load, an invalid file, an empty run and an unknown scenario are four different states and each gets its own label. One display defect remains and is carried in the follow-up: on a failed or invalid load the player still reads "Showing 0 of 0 events" beside an unknown total, so the count must be read as unavailable, not zero.
+- Loading, unavailable (failed load), invalid and empty runs are distinct states. After the M6b follow-up, the player and its accessible scrubber label use the loading, unavailable or invalid state label while the total is unknown; only a validated empty run shows "Showing 0 of 0 events" and a total of 0. An unknown scenario also keeps its own label.
 - The labels are "Recorded run — read only" in every state and "SIMULATED PAYMENTS — not chain evidence" per scenario; a verified testnet run would get a separate label. The player has play, pause, step and scrub controls, plus jump-to buttons for the scenario moments. Navigation uses `#<id>`.
 
 ### Item 5 — no live API, payment or RPC request
@@ -107,7 +107,7 @@ Produced on 9 November 2026 local time (CET, UTC+1) from the code at **`a1415a2a
 
 It was recorded by driving the built static replay served on 127.0.0.1 under `/fulfill402/`. No API, database, worker or RPC was running, and there were 0 request violations. A caption on every segment names the scenario and run and says SIMULATED.
 
-**Duration:** `durationMs` is **102 566 ms** of wall clock from page creation to browser-context close. `ffprobe` reports a **111.76 s** container duration. Both are within 90–120 s. The segment offsets below are measured from page creation, not taken from video timestamps (review round 1, non-blocking; open).
+**Historical recording duration (v1):** `durationMs` is **102 566 ms** of wall clock from page creation to browser-context close. `ffprobe` reports a **111.76 s** container duration. Both are within 90–120 s. The segment offsets below are measured from page creation, not taken from video timestamps. The M6b follow-up recorder writes `fulfill402.walkthrough.v2`: `durationMs` now comes from `ffprobe format.duration` on the saved video and must be 90–120 s; `wallClockDurationMs` is separately labelled, and `segmentOffsetsMeasuredBy` explicitly says the offsets are wall clock, not video timestamps. The walkthrough project needs `ffprobe` and `ffmpeg` on `PATH`; its regression trims this historical video to a temporary one-second fixture and requires the same media-duration guard to reject it, even with 102 566 ms of wall clock. No trimmed video is committed.
 
 | # | Segment | Scenario · run | Same run as | Offset (s) |
 | --- | --- | --- | --- | --- |
