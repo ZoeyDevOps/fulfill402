@@ -111,5 +111,7 @@ If the video mixes simulated and testnet footage, label each segment. Do not imp
 9. Recover the same order.
 10. Optionally follow the separate Base Sepolia guide.
 
+**Compose limitation (ADR-052).** Steps 3 and 6 cannot be combined under Compose: a port-mapped request is not a loopback peer, so every lab control answers 403 by design. Run F1–F4 as host processes with `pnpm lab:scenarios` (README, "Recovery scenarios"). Step 10 is unavailable in v0.1.0 (ADR-070).
+
 Runtime commands are defined in TOOLKIT.md and must not be advertised as implemented until their milestone passes.
 
