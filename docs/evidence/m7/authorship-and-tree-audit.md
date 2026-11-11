@@ -55,7 +55,7 @@ The first run of this audit was made in the isolated builder clone. Its branch p
 | --- | --- | --- | --- |
 | B1 | `git ls-files \| grep -inE '(^\|/)[.]env\|[.](pem\|key\|p12\|pfx)$\|id_rsa\|(^\|/)[.]local/'` | 1 | No match: no `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa` or `.local/` path is tracked. |
 | B2 | `git grep -nIE "$SHAPES" $BASE \| cut -d: -f1-3` | 0 | **12 matching lines in 9 tracked files**, each classified in the table below. No hit is a live credential. The same shapes through `bash scripts/ci/secret-scan.sh tracked` print `secret-scan: tracked files clean (12 reviewed matches, none unreviewed)` and exit 0, because that script lists those twelve matches individually by `path:line` — a match on any other line fails the scan. |
-| B3 | `git log --all -G"$SHAPES" --format='%h %an %s'` | 0 | **9 commits**, listed below: 6 by the owner identity and 3 authored `Claude <noreply@anthropic.com>` on the historical branches (A7). Every match is a detector pattern, a test fixture or the `.env` writer template — not a committed credential. |
+| B3 | `git log --all -G"$SHAPES" --format='%h %an %s'` | 0 | **13 commits**, listed below: 9 by the owner identity and 4 authored `Claude <noreply@anthropic.com>` on the historical branches (A7). Every match is a detector pattern, a test fixture, a public event topic or the `.env` writer template — not a committed credential. The two shapes added after review raised this from 9 to 13, which is why the count is tied to the pattern definition in this document and not carried over from an earlier draft. |
 | B4 | `git check-ignore -v .env .env.local .local/x node_modules/x a.trace.raw.json test-results/x playwright-report/x k.pem` | 0 | All 8 paths ignored, one rule line each: `.gitignore:8:.env`, `:9:.env.*` (`.env.local`), `:11:.local/`, `:1:node_modules/`, `:13:*.trace.raw.json`, `:7:test-results/`, `:6:playwright-report/`, `:21:*.pem`. Every probe was ignored. |
 | B5 | `git grep -nE 'docker[.]sock\|privileged' $BASE -- compose.yaml Dockerfile` | 0 | One hit, a prose comment: `compose.yaml:4` — "No service mounts the Docker socket, runs privileged, or accepts commands." No `docker.sock` mount and no `privileged:` setting in either file. |
 | B6 | `git ls-files CLAUDE.md .claude BLOCKED.md` | 0 | Three tracked paths: `.claude/settings.json`, `BLOCKED.md`, `CLAUDE.md`. Recorded as an observation; nothing was changed. |
@@ -85,8 +85,12 @@ The first run of this audit was made in the isolated builder clone. Its branch p
 | `e68535b` | ZoeyDevOps | Hold the trace export to per-key vocabularies and canonical bytes, and type the writers' reasons |
 | `8e2c65f` | ZoeyDevOps | Export a run's committed events as a validated fulfill402.trace.v1 file through the dashboard's allowlist, and record each scenario's trace and tested revision |
 | `9ed8241` | ZoeyDevOps | Record M4 decisions, scenario evidence and integration results at 00f1bee |
+| `e298cbf` | ZoeyDevOps | Add wired settlement reconciliation, chain evidence, result reads and restart/upgrade proofs (M3b) |
+| `a1ed0f0` | ZoeyDevOps | FULFILL402-M3-v2: FULFILL402 M3 — durable execution and recovery (pass 2, conductor-assigned) |
+| `033318e` | ZoeyDevOps | Add durable execution, fenced results and settlement reconciliation |
 | `0e84a54` | ZoeyDevOps | Add the workspace, persistence, and deterministic report foundation |
 | `5af83ad` | ZoeyDevOps | Verify M0 payment, database, and queue compatibility |
+| `c3eaf6e` | Claude | M3 checkpoint: durable dispatch, fenced execution, stored results |
 | `7d63782` | Claude | Build the M1 workspace, persistence and deterministic report |
 | `f603eab` | Claude | Require buyer credential for M0 recovery and harden evidence guard |
 | `b18d752` | Claude | Add M0 compatibility spikes, pins, and evidence |
@@ -145,7 +149,7 @@ Side effects of the prescribed commands, recorded for completeness: the worktree
 | F5 | The only provider-name string in the log is `eca5c03`'s subject, a reference to the tracked `docs/CLAUDE_CLOUD.md` guide, not attribution (A5). | info | assistant | None. |
 | F6 | No `.env`, key, certificate, `id_rsa` or `.local/` path is tracked (B1, 0 hits). | info | assistant | None. |
 | F7 | 12 secret-shape hits exist, all of them test fixtures, detector tables, two public event topics or a `printf` template; the one documented literal, `docs/evidence/m4-scenarios.md:10`, is a throwaway password for a disposable `127.0.0.1:55442` container that no longer exists. | owner decision | Zoey | Decide whether to replace the documented throwaway value with a placeholder in the evidence document. Nothing here is a live credential, so this is not blocking and no value was printed. |
-| F8 | History scan finds nine commits whose diffs match the secret shapes: `9fe0e58`, `e68535b`, `8e2c65f`, `9ed8241`, `0e84a54`, `5af83ad` by the owner identity and `7d63782`, `f603eab`, `b18d752` by `Claude <noreply@anthropic.com>` on the historical branches. Every one is a fixture, a detector table or the `.env` writer template. No credential was ever committed. | info | assistant | None; no history rewrite is warranted. |
+| F8 | History scan finds thirteen commits whose diffs match the secret shapes: `9fe0e58`, `e68535b`, `8e2c65f`, `9ed8241`, `e298cbf`, `a1ed0f0`, `033318e`, `0e84a54`, `5af83ad` by the owner identity and `c3eaf6e`, `7d63782`, `f603eab`, `b18d752` by `Claude <noreply@anthropic.com>` on the historical branches. Every one is a fixture, a detector table or the `.env` writer template. No credential was ever committed. | info | assistant | None; no history rewrite is warranted. |
 | F9 | All probed sensitive paths are ignored by the rules at `.gitignore` lines 1, 6, 7, 8, 9, 11, 13 and 21 (B4). | info | assistant | None. |
 | F10 | `compose.yaml:4` is the only `docker.sock`/`privileged` hit and it is the sentence stating neither is used; no mount or flag exists (B5). | info | assistant | None. |
 | F11 | All five M6 traces validate as `fulfill402.trace.v1`, simulated, with contiguous `seq` from 1 (C1–C5). | info | assistant | None. |

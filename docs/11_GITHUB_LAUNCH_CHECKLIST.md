@@ -45,7 +45,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [ ] The settlement-success/DB-write-failure case is reconciled from chain evidence. — **Open:** blocked by ADR-070; no funded Base Sepolia slice is authorized. Owner: Zoey.
 - [ ] Evidence records package versions, network, confirmation depth, timestamp, and result hash. — **Open:** blocked by ADR-070; no funded Base Sepolia slice is authorized. Owner: Zoey.
 - [ ] Simulation and real-chain traces are visibly distinguished. — **Open:** blocked by ADR-070; no funded Base Sepolia slice is authorized. Owner: Zoey.
-- [ ] No mainnet, real-money, audited, or broad compatibility claim appears. — **Open:** blocked by ADR-070; no funded Base Sepolia slice is authorized. Owner: Zoey.
+- [x] No mainnet, real-money, audited, or broad compatibility claim appears. — **Met at this commit, independently of funding.** `git grep -niE 'mainnet|real[- ]money|audited|broad[- ]compat' -- '*.md'` returns 33 tracked lines; every one is either a disclaimer or a refusal path. The two the disclaimer filter leaves are `README.md:25` (the opening of the "not claimed" list) and `docs/05_API_AND_EVENTS.md:76` (the `unsupported_profile` startup refusal). Re-check after any testnet slice, which is when such a claim could first become true.
 
 ## D. Tests and CI
 - [ ] Formatting, lint, typecheck, unit, real Postgres integration, build, and Playwright checks pass. — **Open:** no format or lint script exists, and the CI workflow that runs the other checks has never run on GitHub. Owner: assistant.
@@ -85,7 +85,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [x] Public replay is read-only and has no live API/payment/RPC access. — `M6_STATUS.md` item 5
 - [ ] Verify GitHub Pages repository base path and direct asset URLs. — **Open:** the replay is not published. The relative base is proved only under a local `/fulfill402/` path (`M6_STATUS.md` items 4–5). Owner: Zoey.
 - [ ] Keyboard navigation, contrast, reduced motion, and error states checked. — **Open:** assistive technology not run. Owner: assistant.
-- [ ] CONTRIBUTING.md, SECURITY.md, CHANGELOG.md, issue templates, PR template, and notices are current. — **Open:** SECURITY.md, CHANGELOG.md and the notices are updated in this wave; CONTRIBUTING.md and the templates were not reviewed. Owner: assistant.
+- [x] CONTRIBUTING.md, SECURITY.md, CHANGELOG.md, issue templates, PR template, and notices are current. — **Met at this commit:** CONTRIBUTING.md now lists the commands that exist and the implemented milestones; SECURITY.md matches the real surface (health `GET`/`HEAD`, Origin required on mutations and optional on the read-only controls route); CHANGELOG.md names the merged milestones and the unrun workflow; `THIRD_PARTY_NOTICES.md` covers the shipped dependencies. The issue templates and PR template were read against the code: the PR template's checklist matches ADR-070 and AGENTS.md, and the bug template's payment-mode list now marks the testnet option as not implemented in v0.1.0. Previously open: CONTRIBUTING.md and the templates were not reviewed. Owner: assistant.
 - [ ] README, release, replay, video, and docs links work after publishing. — **Open:** the repository is unpublished, so the post-publication links are untested; check them after publication. Owner: Zoey.
 
 ## G. Authorship verification before release
