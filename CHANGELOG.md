@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- M7 Wave 1 (task branch, not merged): README rewritten from the repository; ADR-070 records the simulation-only v0.1.0 scope; authorship and tree audit; current dependency inventory; SECURITY.md matches the real surface; launch checklist and M7 status.
+- M6b (PR #10, `5231a36`; record correction PR #11, `2297f21`): static replay of the five recorded simulated traces, revalidated at build time and in the browser; static-only Playwright proof; production-bundle scan; walkthrough recording.
+- M6a (PR #8, `5596036`; follow-up PR #9, `0a8a949`): operator-only sanitized `fulfill402.trace.v1` export with unknown-run 404 refusals; one allowlist shared with the dashboard; `pnpm trace:export` and `pnpm trace:validate`; recorded F1-F4 simulated evidence stamped with revision and tree state.
 - M5 review round 1: the dashboard's stream keeps its run and cursor across failed snapshot reads and resumes after `Last-Event-ID` (never from 0); the page starts the purchase by instructing the local buyer (`commands/purchase`, `buyer follow`, a read-only buyer instruction route, applied by the API when the buyer's order arrives); F1 shows a held, released or recorded-dropped response instead of claiming a loss when the barrier parks; shutdown ends open event streams so the server can close.
 - M5: operator dashboard over committed state (`GET /api/dashboard`, one REPEATABLE READ snapshot with its event cursor); operator-only SSE event stream (`GET /api/runs/:id/events`) with `Last-Event-ID` resume, polled from the database and projected through a display allowlist; React cards, evidence counters (unknown stays unknown), F1-F4 controls gated by the docs/09 state matrix from a lazily loaded chunk, event timeline and inspector, a recorded mode that makes no API request; Playwright (Chromium) end-to-end F3 -> F4 run, denied matrix and recorded-mode checks. No migration (schema version 3).
 - M4 review round 1: every lab mutation is operator-only (the buyer's duplicate claim became an operator consume route); crash barriers persist their owning child, so a retained barrier never kills a fresh child and is retired at startup; a kill is claimed before the signal and its observed exit is retried until recorded; spent or unusable commands are refused or cancelled with a recorded reason instead of staying PENDING.
@@ -14,5 +17,5 @@
 - Added the Phase 0 product, architecture, recovery, testing, implementation, and launch plan.
 - Added the improved implementation prompt and owner-controlled Git workflow.
 - Added synthetic fixture input and its expected deterministic report.
-- Application implementation, runtime tests, funded testnet verification, and public demo remain pending.
+- Funded Base Sepolia verification (M6 item 2, checklist C) is not done and is owner-gated; v0.1.0 is simulation-only (ADR-070). No release or replay has been published.
 
