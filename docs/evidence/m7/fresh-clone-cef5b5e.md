@@ -28,13 +28,14 @@ The README already lists `pnpm build` in its earlier no-services block. That ent
 
 A second, separate clean checkout of the same revision reproduced both halves of the result:
 
-| Condition | Command | Exit | Result |
-| --- | --- | ---: | --- |
-| `cef5b5e`, no `apps/web/dist` | `pnpm test:integration` with `F402_TEST_ADMIN_URL` on a disposable `postgres:17` | 1 | `Error: build the dashboard first: pnpm build`; **root run: 4 of 20 files failed**; inside it the API package ran 66 tests in 10 files with 6 failed and 5 skipped |
-| after `pnpm build` (exit 0, `apps/web/dist/index.html` present) | same command | 0 | **root run: 121 passed, 0 skipped, 20 files** (API package: 66 passed in 10 files) |
+| Condition                                                       | Command                                                                          | Exit | Result                                                                                                                                                             |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cef5b5e`, no `apps/web/dist`                                   | `pnpm test:integration` with `F402_TEST_ADMIN_URL` on a disposable `postgres:17` |    1 | `Error: build the dashboard first: pnpm build`; **root run: 4 of 20 files failed**; inside it the API package ran 66 tests in 10 files with 6 failed and 5 skipped |
+| after `pnpm build` (exit 0, `apps/web/dist/index.html` present) | same command                                                                     |    0 | **root run: 121 passed, 0 skipped, 20 files** (API package: 66 passed in 10 files)                                                                                 |
 
 This is why the README's integration section now lists `pnpm build` as a step. Neither run used the warm
 worktree of the branch or the verification clone above; each started from its own checkout of `cef5b5e`.
+
 ## Host and empty-clone proof
 
 - Windows 11 Pro 10.0.26200, 64-bit; PowerShell commands ran in fresh `-NoProfile` processes.
@@ -48,20 +49,20 @@ worktree of the branch or the verification clone above; each started from its ow
 
 Elapsed seconds include command startup and output capture. Test counts are summed from every workspace summary, not just the last one. Full build/startup output and per-command UTC start/end timestamps are in the separately delivered redacted log archive. Displayed local times are CET (UTC+1).
 
-| Order | Command | Exit | Result | Elapsed (s) |
-| --- | --- | --- | --- | ---: |
-| 1 | `pnpm install --frozen-lockfile` | 0 | All 12 workspaces; 190 packages added, 190 reused, 0 downloaded; lockfile unchanged | 6.916 |
-| 2 | `pnpm lab:init` | 0 | Five credential files plus `compose.env` created under ignored `.local/lab/`; no value printed | 0.585 |
-| 3 | `pnpm lab:doctor` | 0 | All 9 checks passed: node, pnpm, profile, lab-files, docker, compose, compose-config, port, volumes | 0.886 |
-| 4 | `pnpm lab:up --headless` | 0 | Image built, migration exited 0; PostgreSQL, API and worker healthy; host API ready | 28.053 |
-| 5 | `pnpm lab:run` | 0 | Created simulated run `434114f5-c805-46db-870e-7d95a80728ab` | 0.594 |
-| 6 | `pnpm lab:buyer purchase --run 434114f5-c805-46db-870e-7d95a80728ab` | 0 | `admitted`, payment `SETTLED`, execution `QUEUED`, recovered `false`; order `a8e6ad55-c196-4103-be9a-3dee0cdaaa73` | 1.644 |
-| 7 | `pnpm lab:down` | 0 | All 4 service containers and the lab network removed; named volumes retained for later cleanup | 2.047 |
-| 8 | README Git Bash disposable-PostgreSQL recipe (literal commands below) | 0 | `fulfill402-test-pg`, PostgreSQL 17.11 on `127.0.0.1:55432`; readiness checked | 0.948 |
-| 9 | README PowerShell `F402_TEST_ADMIN_URL` assignment, then `pnpm test:integration` | 1 | **110 passed, 6 failed, 5 setup-skipped; 16 passed / 4 failed files** | 84.546 |
-| 10 | Same PowerShell assignment, then `pnpm test:e2e` | 0 | Host Vite build (128 modules) followed by **4 Chromium tests passed, 0 skipped** | 26.607 |
-| 11 | Conditional `pnpm test:replay` | not run | The README at this revision contains no `test:replay` command; the assignment conditioned this step on it being listed | — |
-| 12 | Diagnostic retry: same PowerShell assignment, then `pnpm test:integration` | 0 | **121 passed, 0 skipped, 20 passed files**, after e2e built the host dashboard; source tree clean at the assigned SHA | 132.291 |
+| Order | Command                                                                          | Exit    | Result                                                                                                                 | Elapsed (s) |
+| ----- | -------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- | ----------: |
+| 1     | `pnpm install --frozen-lockfile`                                                 | 0       | All 12 workspaces; 190 packages added, 190 reused, 0 downloaded; lockfile unchanged                                    |       6.916 |
+| 2     | `pnpm lab:init`                                                                  | 0       | Five credential files plus `compose.env` created under ignored `.local/lab/`; no value printed                         |       0.585 |
+| 3     | `pnpm lab:doctor`                                                                | 0       | All 9 checks passed: node, pnpm, profile, lab-files, docker, compose, compose-config, port, volumes                    |       0.886 |
+| 4     | `pnpm lab:up --headless`                                                         | 0       | Image built, migration exited 0; PostgreSQL, API and worker healthy; host API ready                                    |      28.053 |
+| 5     | `pnpm lab:run`                                                                   | 0       | Created simulated run `434114f5-c805-46db-870e-7d95a80728ab`                                                           |       0.594 |
+| 6     | `pnpm lab:buyer purchase --run 434114f5-c805-46db-870e-7d95a80728ab`             | 0       | `admitted`, payment `SETTLED`, execution `QUEUED`, recovered `false`; order `a8e6ad55-c196-4103-be9a-3dee0cdaaa73`     |       1.644 |
+| 7     | `pnpm lab:down`                                                                  | 0       | All 4 service containers and the lab network removed; named volumes retained for later cleanup                         |       2.047 |
+| 8     | README Git Bash disposable-PostgreSQL recipe (literal commands below)            | 0       | `fulfill402-test-pg`, PostgreSQL 17.11 on `127.0.0.1:55432`; readiness checked                                         |       0.948 |
+| 9     | README PowerShell `F402_TEST_ADMIN_URL` assignment, then `pnpm test:integration` | 1       | **110 passed, 6 failed, 5 setup-skipped; 16 passed / 4 failed files**                                                  |      84.546 |
+| 10    | Same PowerShell assignment, then `pnpm test:e2e`                                 | 0       | Host Vite build (128 modules) followed by **4 Chromium tests passed, 0 skipped**                                       |      26.607 |
+| 11    | Conditional `pnpm test:replay`                                                   | not run | The README at this revision contains no `test:replay` command; the assignment conditioned this step on it being listed |           — |
+| 12    | Diagnostic retry: same PowerShell assignment, then `pnpm test:integration`       | 0       | **121 passed, 0 skipped, 20 passed files**, after e2e built the host dashboard; source tree clean at the assigned SHA  |     132.291 |
 
 The recipe was run from the clone in Git Bash, using these README commands unchanged:
 

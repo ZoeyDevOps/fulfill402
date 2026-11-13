@@ -15,22 +15,22 @@ The web interface explains what happened with real application events. A separat
 
 ## The decisions already made
 
-| Area | Decision |
-| --- | --- |
-| Language and runtime | TypeScript, strict mode; Node.js 24 LTS |
-| Frontend | React 19, Vite, plain CSS; no additional UI framework required |
-| Backend | Express; node-postgres; explicit SQL migrations |
-| Durable queue | pg-boss, sharing Postgres 17 with application data |
-| Payment | x402 v2, EVM exact, EIP-3009 path; Base Sepolia only |
-| Default experience | Deterministic simulated payment adapter; no real money or faucets |
-| Real integration | Optional Base Sepolia profile using official x402 SDKs; not built in v0.1.0 (ADR-070) |
-| Result storage | Small canonical JSON report stored in Postgres |
-| Live timeline | Same-origin authenticated fetch stream using SSE framing, plus cursor replay |
-| Public demo | Static read-only replay, deployed separately from the live backend |
-| Development | pnpm workspaces, Docker Compose, Windows-friendly Node scripts |
-| Quality checks | Vitest, real Postgres integration tests, Playwright |
-| License | MIT, copyright zoeydevops |
-| Git workflow | Assistants commit/push assigned task branches; Zoey integrates into main, merges, and releases |
+| Area                 | Decision                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| Language and runtime | TypeScript, strict mode; Node.js 24 LTS                                                        |
+| Frontend             | React 19, Vite, plain CSS; no additional UI framework required                                 |
+| Backend              | Express; node-postgres; explicit SQL migrations                                                |
+| Durable queue        | pg-boss, sharing Postgres 17 with application data                                             |
+| Payment              | x402 v2, EVM exact, EIP-3009 path; Base Sepolia only                                           |
+| Default experience   | Deterministic simulated payment adapter; no real money or faucets                              |
+| Real integration     | Optional Base Sepolia profile using official x402 SDKs; not built in v0.1.0 (ADR-070)          |
+| Result storage       | Small canonical JSON report stored in Postgres                                                 |
+| Live timeline        | Same-origin authenticated fetch stream using SSE framing, plus cursor replay                   |
+| Public demo          | Static read-only replay, deployed separately from the live backend                             |
+| Development          | pnpm workspaces, Docker Compose, Windows-friendly Node scripts                                 |
+| Quality checks       | Vitest, real Postgres integration tests, Playwright                                            |
+| License              | MIT, copyright zoeydevops                                                                      |
+| Git workflow         | Assistants commit/push assigned task branches; Zoey integrates into main, merges, and releases |
 
 Exact package versions and SDK APIs must be proven and pinned in milestone M0. Do not invent them from this document. See [toolkit](docs/TOOLKIT.md).
 
@@ -71,4 +71,3 @@ The shared policy is in [AGENTS.md](AGENTS.md). A milestone task authorizes its 
 An improved master prompt, agent instructions, product requirements, architecture and state diagrams, API contracts, failure specifications, testing plan, toolkit and repository map, build milestones, GitHub issue backlog, launch checklist, task-branch and owner-integration workflow, issue/PR templates, license, synthetic sample input, and its expected report.
 
 The planning documents remain the contract. What each milestone built, and what was and was not verified, is in the M0–M7 status files. The [review](docs/14_ARCHITECTURE_REVIEW.md) identified the evidence to collect during implementation.
-

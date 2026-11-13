@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+
 - M7 Wave 1 (task branch, not merged): README rewritten from the repository; ADR-070 records the simulation-only v0.1.0 scope; authorship and tree audit; current dependency inventory; SECURITY.md matches the real surface; launch checklist and M7 status; `.github/workflows/ci.yml` adds the PR and main workflow (it has not run on GitHub yet).
 - M6b (PR #10, `5231a36`; record correction PR #11, `2297f21`): static replay of the five recorded simulated traces, revalidated at build time and in the browser; static-only Playwright proof; production-bundle scan; walkthrough recording.
 - M6a (PR #8, `5596036`; follow-up PR #9, `0a8a949`): operator-only sanitized `fulfill402.trace.v1` export with unknown-run 404 refusals; one allowlist shared with the dashboard; `pnpm trace:export` and `pnpm trace:validate`; recorded F1-F4 simulated evidence stamped with revision and tree state.
@@ -18,4 +19,3 @@
 - Added the improved implementation prompt and owner-controlled Git workflow.
 - Added synthetic fixture input and its expected deterministic report.
 - Funded Base Sepolia verification (M6 item 2, checklist C) is not done and is owner-gated; v0.1.0 is simulation-only (ADR-070). No release or replay has been published.
-

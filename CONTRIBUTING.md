@@ -13,4 +13,3 @@ The initial v0.1.0 implementation is maintainer-curated. The owner reviews and p
 Before proposing new features, check v1 exclusions. Extra chains, marketplaces, runtime LLMs, automatic refunds, and arbitrary code execution are out of scope.
 
 The commands run today, from the repository root with Node 24.22.0 and pnpm 12.14.0: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:integration` (needs `F402_TEST_ADMIN_URL` pointing at a PostgreSQL 17 database it creates and drops), `pnpm test:e2e` and `pnpm test:replay` (Chromium through Playwright), `pnpm trace:validate -- <file>`, and the lab scripts `pnpm lab:init|doctor|up|down|buyer|run|scenarios`. `docs/TOOLKIT.md` is the reference for the lab interface. Payments are simulated unless a testnet slice is explicitly authorized.
-

@@ -1,0 +1,15 @@
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+**/build/
+coverage/
+**/coverage/
+.local/
+**/.local/
+pnpm-lock.yaml
+docs/evidence/**/*.png
+docs/evidence/**/*.webm
+docs/evidence/**/*.json
+*.min.js

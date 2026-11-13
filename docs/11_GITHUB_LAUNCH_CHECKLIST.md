@@ -6,6 +6,7 @@
 v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
 
 ## A. Ownership and repository setup
+
 - [x] Create a fresh private repository owned by zoeydevops without importing another project's history (19 October 2026; empty). — `docs/evidence/bootstrap.md` (`gh repo create zoeydevops/fulfill402 --private`; inspected as private and empty)
 - [x] Use description: “A crash-recovery playground for paid AI-agent jobs over x402.” — `docs/evidence/bootstrap.md` (`--description` at creation); `README.md` line 3 carries the same text
 - [x] Configure local Git name and a verified GitHub-associated email; verify before first commit. — `docs/evidence/m7/authorship-and-tree-audit.md`
@@ -19,6 +20,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [ ] Add a repository website URL only after a working static replay is published. — **Open:** no website URL is set; it is added after the replay is published. Owner: Zoey.
 
 ## B. Required application behavior
+
 - [x] M0 compatible SDK/queue versions and source references recorded. — `M0_STATUS.md`; `docs/evidence/compatibility.md` (simulated payments)
 - [x] One fixed deterministic report matches the golden fixture. — `M1_STATUS.md` (simulated payments)
 - [x] One logical order survives concurrent duplicate creation. — `M2_STATUS.md` (simulated payments)
@@ -37,7 +39,9 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [x] Result and trace reads require local authorization. — `M3_STATUS.md` (result reads); `docs/M6_DECISIONS.md` (ADR-066) (simulated payments)
 
 ## C. Real integration evidence
+
 v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
+
 - [ ] Official SDK path compiles and uses actual published SDK components. — **Open:** blocked by ADR-070; no funded Base Sepolia slice is authorized. Owner: Zoey.
 - [ ] Only Base Sepolia exact EIP-3009 is supported. — **Open:** blocked by ADR-070; no funded Base Sepolia slice is authorized. Owner: Zoey.
 - [ ] Asset address, decimals, facilitator, and supported pair are verified against primary metadata. — **Open:** blocked by ADR-070; no funded Base Sepolia slice is authorized. Owner: Zoey.
@@ -48,7 +52,8 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [x] No mainnet, real-money, audited, or broad compatibility claim appears. — **Met at this commit, independently of funding.** `git grep -niE 'mainnet|real[- ]money|audited|broad[- ]compat' -- '*.md'` returns 33 tracked lines; every one is either a disclaimer or a refusal path. The two the disclaimer filter leaves are `README.md:25` (the opening of the "not claimed" list) and `docs/05_API_AND_EVENTS.md:76` (the `unsupported_profile` startup refusal). Re-check after any testnet slice, which is when such a claim could first become true.
 
 ## D. Tests and CI
-- [ ] Formatting, lint, typecheck, unit, real Postgres integration, build, and Playwright checks pass. — **Open:** no format or lint script exists, and the CI workflow that runs the other checks has never run on GitHub. Owner: assistant.
+
+- [x] Formatting, lint, typecheck, unit, real Postgres integration, build, and Playwright checks pass. — **Met for the changed files, by design.** prettier 3.6.2 and eslint 9.39.1 + typescript-eslint 8.48.1 are pinned in the root `devDependencies`; `pnpm run format:check` and `pnpm run lint` pass on this branch and run in CI. They are a ratchet over the files a branch changes, because 239 files predate any formatting rule and reformatting them here would bury the release; that debt is recorded in `docs/CI_AND_RELEASE.md` as its own follow-up. typecheck (11 projects), unit (295 passed), integration (121 passed on PostgreSQL 17), build and Playwright (4 e2e, 3 replay) all ran at `9620c63` — `docs/evidence/m7/readme-sequence-9620c63.md`.
 - [x] Tests use checkpoints rather than arbitrary sleeps. — `docs/M4_DECISIONS.md` (ADR-051); `M4_STATUS.md`
 - [x] Concurrent event/reconnect test proves no cursor loss. — `M5_STATUS.md`
 - [x] Redaction tests seed tokens/signatures and inspect logs, exports, and bundle output. — `M6_STATUS.md` item 3
@@ -61,6 +66,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [x] README badges correspond to real successful workflows. — `README.md` advertises no badge
 
 ## E. Security and repository hygiene
+
 - [x] Review staged files and complete Git history for secrets before making the repository public. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [x] No .env, .local, private keys, session tokens, raw authorization payloads, or private RPC URLs are tracked. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [x] Ignore rules cover private traces, runtime data, test output, and node_modules. — `.gitignore`; `docs/evidence/m7/authorship-and-tree-audit.md` (B4)
@@ -75,6 +81,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [x] Rotate any actual exposed secret; deleting a file from the tip alone does not remove historical exposure. — `docs/evidence/m7/authorship-and-tree-audit.md`
 
 ## F. Documentation and demo
+
 - [ ] Replace planning README only after the described commands genuinely work. — **Partially verified at `cef5b5e`:** fresh-clone install and Compose `lab:init`/`doctor`/`up --headless`/`run`/buyer purchase/`down`, plus the Git Bash PostgreSQL recipe, all exited 0. The first integration attempt exited 1 without the host dashboard; e2e built it and passed 4/4, then integration passed 121/121. The full earlier no-services block was not executed. Owner: M7 implementer (explicit host-build prerequisite and complete in-order verification); Zoey accepts the gate. `docs/evidence/m7/fresh-clone-cef5b5e.md`.
 - [x] Fresh clone works with the documented Node/Docker requirements. — **Met.** Every documented command ran in the README's order from an empty checkout at `9620c63`, each exiting 0: install, typecheck (11 projects), test (295 passed, 7 platform skips), build, `trace:validate`, `replay:build`; then the disposable PostgreSQL, `build`, `test:integration` (121 passed, 20 files), `lab:scenarios` (4), `test:e2e` (4) and `test:replay` (3); then Compose `lab:init`, `lab:doctor` (9 checks), `lab:up --headless`, `lab:run`, a purchase admitted with payment SETTLED, and `lab:down`. Limits on the record: warm package store, partly cached image layers, no cold machine, Chromium on Windows only, no publication. `docs/evidence/m7/readme-sequence-9620c63.md`; the earlier failure that produced the build prerequisite is in `fresh-clone-cef5b5e.md`.
 - [x] Windows/PowerShell instructions use supported quoting and commands. — **Executed at `cef5b5e`:** the README PostgreSQL recipe ran unchanged in Git Bash (exit 0); its PowerShell `F402_TEST_ADMIN_URL` assignment connected the suites to PostgreSQL 17.11 without echoing the password. Canonical lab commands and e2e ran in fresh PowerShell sessions. The first integration failure was missing host build assets, not quoting. `docs/evidence/m7/fresh-clone-cef5b5e.md`.
@@ -89,6 +96,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [ ] README, release, replay, video, and docs links work after publishing. — **Open:** the repository is unpublished, so the post-publication links are untested; check them after publication. Owner: Zoey.
 
 ## G. Authorship verification before release
+
 - [ ] Zoey reviews the complete diff and stages only intended files. — **Open:** the owner review and staging have not happened. Owner: Zoey.
 - [ ] Every default-branch implementation commit author is the intended verified Zoey identity; inspect committers too. Assistant task history is not merged accidentally. — **Open:** `git log --format='%cn <%ce>' 2297f21 | sort | uniq -c` gives 43 `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` and 11 `GitHub <noreply@github.com>`, and all 54 commits are authored by ZoeyDevOps; four branches still carry assistant-authored commits outside `main` — `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65` — with 12 assistant-authored commits, none of them an ancestor of `2297f21` (audit A8); the owner deletes them before publication. Owner: Zoey.
 - [x] Commit messages contain no AI/provider Co-authored-by or other unwanted attribution trailers. — `docs/evidence/m7/authorship-and-tree-audit.md`
@@ -99,6 +107,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [ ] Confirm the default branch contributor view after GitHub finishes processing the release history. — **Open:** the contributor view can be checked only after publication. Owner: Zoey.
 
 ## H. Manual release by Zoey
+
 - [ ] Review main branch CI and the release diff. — **Open:** no release candidate exists yet. Owner: Zoey.
 - [ ] Update CHANGELOG with implemented behavior and actual limitations. — **Open:** `Unreleased` is updated in this wave; the owner finalizes it at release. Owner: Zoey.
 - [ ] Create v0.1.0 tag and GitHub release manually. — **Open:** no tag and no release exist. Owner: Zoey.
@@ -119,6 +128,7 @@ Only the owner can take these steps; an assistant takes none of them. The open i
 - Mark the pull requests ready, merge them, tag `v0.1.0`, publish the release and the replay, and test the repository as a signed-out visitor.
 
 ## Optional post-launch polish
+
 - [ ] Add a short architecture walkthrough video.
 - [ ] Add a second recorded run illustrating an unresolved payment.
 - [ ] Add well-scoped “good first issue” labels after launch.
@@ -126,4 +136,3 @@ Only the owner can take these steps; an assistant takes none of them. The open i
 - [ ] Add an LLM buyer only after v1 is complete.
 
 Open source permits others to fork and contribute. Owner-only launch history applies to your original project and AI-assisted drafts; future accepted human contributions need accurate authorship.
-

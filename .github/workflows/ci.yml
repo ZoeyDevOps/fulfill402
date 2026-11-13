@@ -40,6 +40,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          # The format and lint steps check the files this branch changes, so the job needs the base ref.
+          fetch-depth: 0
 
       # actions/setup-node v7.1.0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -55,6 +57,16 @@ jobs:
 
       - name: Install (frozen lockfile, no lifecycle scripts)
         run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Format and lint the changed files
+        env:
+          FULFILL402_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
+        # A ratchet: 239 files predate any formatting rule, and reformatting them inside a feature branch
+        # would bury the change. New and changed files must be clean; the existing debt is recorded in
+        # docs/CI_AND_RELEASE.md.
+        run: |
+          pnpm run format:check
+          pnpm run lint
 
       - name: Typecheck
         run: pnpm typecheck
