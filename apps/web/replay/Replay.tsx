@@ -3,8 +3,24 @@ import type { DisplayEvent } from "@fulfill402/contracts";
 import { EventInspector, EventTimeline } from "../src/Timeline.tsx";
 import { connectionText, mergeEvents, type ConnectionState } from "../src/stream.ts";
 import type { ReplayScenario } from "./manifest.ts";
-import { INITIAL_PLAYER, keyMoments, PLAYBACK_INTERVAL_MS, playerReducer, positionText, type PlayerState } from "./player.ts";
-import { failureText, loadManifest, loadTrace, provenanceLabel, staticTraceSource, type LoadOptions, type ManifestResult, type TraceResult } from "./trace-source.ts";
+import {
+  INITIAL_PLAYER,
+  keyMoments,
+  PLAYBACK_INTERVAL_MS,
+  playerReducer,
+  positionText,
+  type PlayerState,
+} from "./player.ts";
+import {
+  failureText,
+  loadManifest,
+  loadTrace,
+  provenanceLabel,
+  staticTraceSource,
+  type LoadOptions,
+  type ManifestResult,
+  type TraceResult,
+} from "./trace-source.ts";
 
 /**
  * The static replay page: recorded runs only, read only, no connection to a lab. Scenario navigation is
@@ -30,23 +46,37 @@ export interface ReplayViewProps {
 const MODE_LABEL = "Recorded run — read only";
 
 function ManifestState({ manifest }: { manifest: ReplayViewProps["manifest"] }) {
-  const [state, text] = manifest.kind === "loading" ? ["loading", "Loading the recorded runs…"]
-    : manifest.kind !== "loaded" ? [manifest.kind, failureText("The list of recorded runs", manifest)]
-    : manifest.manifest.scenarios.length === 0 ? ["empty", "This replay contains no recorded runs."]
-    : ["loaded", `${manifest.manifest.scenarios.length} recorded runs`];
-  return <p data-testid="manifest-state" data-state={state}>{text}</p>;
+  const [state, text] =
+    manifest.kind === "loading"
+      ? ["loading", "Loading the recorded runs…"]
+      : manifest.kind !== "loaded"
+        ? [manifest.kind, failureText("The list of recorded runs", manifest)]
+        : manifest.manifest.scenarios.length === 0
+          ? ["empty", "This replay contains no recorded runs."]
+          : ["loaded", `${manifest.manifest.scenarios.length} recorded runs`];
+  return (
+    <p data-testid="manifest-state" data-state={state}>
+      {text}
+    </p>
+  );
 }
 
 function ScenarioNav({ scenarios, current }: { scenarios: readonly ReplayScenario[]; current: string | null }) {
   return (
     <nav aria-label="Recorded scenarios" className="replay-nav">
       <ul>
-        {scenarios.map(scenario => (
+        {scenarios.map((scenario) => (
           <li key={scenario.id}>
-            <a data-testid={`scenario-${scenario.id}`} href={`#${scenario.id}`} aria-current={scenario.id === current ? "page" : undefined}>
+            <a
+              data-testid={`scenario-${scenario.id}`}
+              href={`#${scenario.id}`}
+              aria-current={scenario.id === current ? "page" : undefined}
+            >
               {scenario.title}
             </a>{" "}
-            <span className="label provenance" data-provenance={scenario.provenance}>{provenanceLabel(scenario.provenance)}</span>
+            <span className="label provenance" data-provenance={scenario.provenance}>
+              {provenanceLabel(scenario.provenance)}
+            </span>
           </li>
         ))}
       </ul>
@@ -62,15 +92,56 @@ function traceState(id: string, trace: ReplayViewProps["trace"]): [string, strin
   return ["loaded", `Recorded run ${id}: ${trace.trace.eventCount} events`];
 }
 
-function Player({ player, playable, label, onPlay, onPause, onSeek, onStep }: Pick<ReplayViewProps, "player" | "onPlay" | "onPause" | "onSeek" | "onStep"> & { playable: boolean; label: string }) {
+function Player({
+  player,
+  playable,
+  label,
+  onPlay,
+  onPause,
+  onSeek,
+  onStep,
+}: Pick<ReplayViewProps, "player" | "onPlay" | "onPause" | "onSeek" | "onStep"> & {
+  playable: boolean;
+  label: string;
+}) {
   return (
     <div className="player">
-      <button type="button" data-testid="play" disabled={!playable || player.playing} onClick={onPlay}>Play</button>
-      <button type="button" data-testid="pause" disabled={!playable || !player.playing} onClick={onPause}>Pause</button>
-      <button type="button" data-testid="step-back" aria-label="Previous event" disabled={!playable || player.position === 0} onClick={() => onStep(-1)}>‹</button>
-      <button type="button" data-testid="step-forward" aria-label="Next event" disabled={!playable || player.position === player.total} onClick={() => onStep(1)}>›</button>
-      <input type="range" data-testid="scrubber" aria-label="Scrub recorded events" aria-valuetext={label} disabled={!playable}
-        min={0} max={player.total} step={1} value={player.position} onChange={event => onSeek(Number(event.currentTarget.value))} />
+      <button type="button" data-testid="play" disabled={!playable || player.playing} onClick={onPlay}>
+        Play
+      </button>
+      <button type="button" data-testid="pause" disabled={!playable || !player.playing} onClick={onPause}>
+        Pause
+      </button>
+      <button
+        type="button"
+        data-testid="step-back"
+        aria-label="Previous event"
+        disabled={!playable || player.position === 0}
+        onClick={() => onStep(-1)}
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        data-testid="step-forward"
+        aria-label="Next event"
+        disabled={!playable || player.position === player.total}
+        onClick={() => onStep(1)}
+      >
+        ›
+      </button>
+      <input
+        type="range"
+        data-testid="scrubber"
+        aria-label="Scrub recorded events"
+        aria-valuetext={label}
+        disabled={!playable}
+        min={0}
+        max={player.total}
+        step={1}
+        value={player.position}
+        onChange={(event) => onSeek(Number(event.currentTarget.value))}
+      />
       <span data-testid="position">{label}</span>
     </div>
   );
@@ -79,7 +150,7 @@ function Player({ player, playable, label, onPlay, onPause, onSeek, onStep }: Pi
 export function ReplayView(props: ReplayViewProps) {
   const { manifest, scenarioId, trace, connection, events, player, selected, onSelect } = props;
   const scenarios = manifest.kind === "loaded" ? manifest.manifest.scenarios : [];
-  const scenario = scenarios.find(item => item.id === scenarioId);
+  const scenario = scenarios.find((item) => item.id === scenarioId);
   const loaded = trace !== null && trace.kind === "loaded" ? trace.trace : null;
   const playable = loaded !== null && events.length > 0;
   const revealed = events.slice(0, player.position);
@@ -88,10 +159,13 @@ export function ReplayView(props: ReplayViewProps) {
     <main className="replay">
       <header>
         <h1>Fulfill402 replay</h1>
-        <span className="label" data-testid="mode-label">{MODE_LABEL}</span>
+        <span className="label" data-testid="mode-label">
+          {MODE_LABEL}
+        </span>
       </header>
       <p className="notice">
-        A static recording of past lab runs. It has no connection to a lab, an API, a wallet or a blockchain, and nothing on this page can change or move anything.
+        A static recording of past lab runs. It has no connection to a lab, an API, a wallet or a blockchain, and
+        nothing on this page can change or move anything.
       </p>
       <ManifestState manifest={manifest} />
       {scenarios.length > 0 && <ScenarioNav scenarios={scenarios} current={scenarioId} />}
@@ -100,34 +174,66 @@ export function ReplayView(props: ReplayViewProps) {
           <h2 id="replay-run-heading">{scenario?.title ?? "Recorded run"}</h2>
           {scenario && (
             <p>
-              <strong data-testid="provenance" data-provenance={scenario.provenance}
-                className={scenario.provenance === "simulated" ? "label provenance simulated" : "label provenance"}>
+              <strong
+                data-testid="provenance"
+                data-provenance={scenario.provenance}
+                className={scenario.provenance === "simulated" ? "label provenance simulated" : "label provenance"}
+              >
                 {provenanceLabel(scenario.provenance)}
               </strong>{" "}
               {scenario.summary} <span className="muted">Recorded at {scenario.revision}</span>
             </p>
           )}
-          <p data-testid="trace-state" data-state={state}>{stateText}</p>
+          <p data-testid="trace-state" data-state={state}>
+            {stateText}
+          </p>
           <dl className="rows">
-            <div><dt>Run</dt><dd><code data-testid="run-id">{loaded ? loaded.runId : "unknown"}</code></dd></div>
-            <div><dt>Events in trace</dt><dd><span data-testid="event-total">{loaded ? loaded.eventCount : "unknown"}</span></dd></div>
-            <div><dt>Payment mode</dt><dd>{loaded ? loaded.paymentMode : "unknown"}</dd></div>
+            <div>
+              <dt>Run</dt>
+              <dd>
+                <code data-testid="run-id">{loaded ? loaded.runId : "unknown"}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Events in trace</dt>
+              <dd>
+                <span data-testid="event-total">{loaded ? loaded.eventCount : "unknown"}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Payment mode</dt>
+              <dd>{loaded ? loaded.paymentMode : "unknown"}</dd>
+            </div>
           </dl>
-          <p data-testid="connection" role="status" className="connection">{connection ? connectionText(connection) : "Recorded trace not delivered yet"}</p>
+          <p data-testid="connection" role="status" className="connection">
+            {connection ? connectionText(connection) : "Recorded trace not delivered yet"}
+          </p>
           <Player {...props} playable={playable} label={loaded ? positionText(player) : stateText} />
-          <div aria-label="Recorded scenario moments" className="moments">
-            {keyMoments(events).map(moment => (
-              <button type="button" key={moment.id} data-testid={`moment-${moment.id}`} onClick={() => props.onSeek(moment.position)}>
+          <div role="group" aria-label="Recorded scenario moments" className="moments">
+            {keyMoments(events).map((moment) => (
+              <button
+                type="button"
+                key={moment.id}
+                data-testid={`moment-${moment.id}`}
+                onClick={() => props.onSeek(moment.position)}
+              >
                 Jump to: {moment.label}
               </button>
             ))}
           </div>
           {loaded && (
             <div className="timeline-layout">
-              {player.position > 0 ? <EventTimeline events={revealed} selected={selected} onSelect={onSelect} />
-                : events.length > 0 ? <p data-testid="at-start" className="muted">Playback is at the start: press Play or drag the scrubber.</p>
-                : null}
-              <EventInspector event={selected === null ? undefined : revealed.find(event => event.seq === selected)} onClose={() => onSelect(null)} />
+              {player.position > 0 ? (
+                <EventTimeline events={revealed} selected={selected} onSelect={onSelect} />
+              ) : events.length > 0 ? (
+                <p data-testid="at-start" className="muted">
+                  Playback is at the start: press Play or drag the scrubber.
+                </p>
+              ) : null}
+              <EventInspector
+                event={selected === null ? undefined : revealed.find((event) => event.seq === selected)}
+                onClose={() => onSelect(null)}
+              />
             </div>
           )}
         </section>
@@ -158,8 +264,12 @@ export function ReplayApp({ options }: { options?: LoadOptions }) {
 
   useEffect(() => {
     let current = true;
-    void loadManifest(optionsRef.current).then(result => { if (current) setManifest(result); });
-    return () => { current = false; };
+    void loadManifest(optionsRef.current).then((result) => {
+      if (current) setManifest(result);
+    });
+    return () => {
+      current = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -170,7 +280,7 @@ export function ReplayApp({ options }: { options?: LoadOptions }) {
 
   const scenarios = manifest.kind === "loaded" ? manifest.manifest.scenarios : null;
   const scenarioId = scenarios === null ? null : hash !== "" ? hash : (scenarios[0]?.id ?? null);
-  const scenario = scenarios?.find(item => item.id === scenarioId);
+  const scenario = scenarios?.find((item) => item.id === scenarioId);
 
   useEffect(() => {
     if (scenarioId === null) return;
@@ -184,13 +294,13 @@ export function ReplayApp({ options }: { options?: LoadOptions }) {
     setTrace({ kind: "loading" });
     let current = true;
     let stop: (() => void) | undefined;
-    void loadTrace(scenario, optionsRef.current).then(result => {
+    void loadTrace(scenario, optionsRef.current).then((result) => {
       if (!current) return;
       setTrace(result);
       if (result.kind !== "loaded") return;
       const { runId } = result.trace;
       stop = staticTraceSource(result.trace).start({
-        onEvents: incoming => setEvents(previous => mergeEvents(previous, incoming, runId)),
+        onEvents: (incoming) => setEvents((previous) => mergeEvents(previous, incoming, runId)),
         onState: setConnection,
       });
     });
@@ -201,7 +311,9 @@ export function ReplayApp({ options }: { options?: LoadOptions }) {
   }, [scenarioId, scenario]);
 
   // Delivered events define the playable length; a new scenario (no events) rewinds to the start.
-  useEffect(() => { dispatch({ type: "reset", total: events.length }); }, [events]);
+  useEffect(() => {
+    dispatch({ type: "reset", total: events.length });
+  }, [events]);
 
   useEffect(() => {
     if (!player.playing) return;
@@ -210,12 +322,24 @@ export function ReplayApp({ options }: { options?: LoadOptions }) {
   }, [player.playing]);
 
   useEffect(() => {
-    if (selected !== null && !events.slice(0, player.position).some(event => event.seq === selected)) setSelected(null);
+    if (selected !== null && !events.slice(0, player.position).some((event) => event.seq === selected))
+      setSelected(null);
   }, [selected, events, player.position]);
 
   return (
-    <ReplayView manifest={manifest} scenarioId={scenarioId} trace={trace} connection={connection} events={events} player={player} selected={selected}
-      onPlay={() => dispatch({ type: "play" })} onPause={() => dispatch({ type: "pause" })}
-      onSeek={position => dispatch({ type: "seek", position })} onStep={delta => dispatch({ type: "step", delta })} onSelect={setSelected} />
+    <ReplayView
+      manifest={manifest}
+      scenarioId={scenarioId}
+      trace={trace}
+      connection={connection}
+      events={events}
+      player={player}
+      selected={selected}
+      onPlay={() => dispatch({ type: "play" })}
+      onPause={() => dispatch({ type: "pause" })}
+      onSeek={(position) => dispatch({ type: "seek", position })}
+      onStep={(delta) => dispatch({ type: "step", delta })}
+      onSelect={setSelected}
+    />
   );
 }

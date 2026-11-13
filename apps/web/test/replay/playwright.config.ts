@@ -19,7 +19,20 @@ export default defineConfig({
   // A blocked action (an overlay, a disabled control) fails within seconds instead of hanging to the test timeout.
   use: { trace: "off", screenshot: "off", video: "off", actionTimeout: 15_000 },
   projects: [
-    { name: "static-only", testMatch: "static-only.spec.ts", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
-    { name: "walkthrough", testMatch: ["walkthrough.spec.ts", "walkthrough-duration.spec.ts"], use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "static-only",
+      testMatch: "static-only.spec.ts",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: "accessibility",
+      testMatch: "accessibility.spec.ts",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: "walkthrough",
+      testMatch: ["walkthrough.spec.ts", "walkthrough-duration.spec.ts"],
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
 });
