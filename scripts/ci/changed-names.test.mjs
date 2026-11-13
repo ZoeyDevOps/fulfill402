@@ -80,3 +80,15 @@ test("an unmodified file is not selected", () => {
   const { selected } = selectChangedFiles({ cwd: repo, base: "origin/main", patterns: ["*.ts"] });
   assert.ok(!selected.includes("base.ts"), `base.ts was untouched but appeared in ${JSON.stringify(selected)}`);
 });
+
+test("an untracked new file is selected", () => {
+  // New files never appear in a diff against HEAD, so before this rule a fresh file escaped both the
+  // formatter and the linter until it was committed.
+  writeFileSync(join(repo, "brand-new.ts"), "export const fresh = 1;");
+
+  const { selected } = selectChangedFiles({ cwd: repo, base: "origin/main", patterns: ["*.ts"] });
+  assert.ok(
+    selected.some((file) => file.endsWith("brand-new.ts")),
+    `expected the untracked file among ${JSON.stringify(selected)}`,
+  );
+});

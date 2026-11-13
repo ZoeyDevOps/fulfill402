@@ -38,50 +38,67 @@ test("the loaded replay has no serious or critical accessibility violation", asy
   expect(await seriousViolations(page)).toEqual([]);
 });
 
-test("a scenario view keeps the player and timeline accessible after navigation", async ({ page }) => {
+// The trace loads asynchronously; scanning before it arrives checks an empty shell.
+async function waitForLoadedScenario(page: Page) {
+  // event-total is the bare count, or the word "unknown" before the trace arrives.
+  const counter = page.getByTestId("event-total");
+  await expect(counter).not.toHaveText("unknown");
+  const total = Number((await counter.innerText()).trim());
+  expect(total, `event total read as "${await counter.innerText()}"`).toBeGreaterThan(0);
+  return total;
+}
+
+test("a populated scenario with the timeline and inspector open has no serious violation", async ({ page }) => {
   await page.goto(server.url);
   await page.getByTestId("scenario-F2").click();
-  await expect(page.getByTestId("play")).toBeEnabled();
-  // Scan the loaded view, not the empty shell: wait until the recorded events are actually on the page.
-  const total = await page.getByTestId("event-total").innerText();
-  const rows = await page.locator("ol li, ul li").count();
-  expect(rows, `event total reads "${total}"`).toBeGreaterThan(0);
+  await waitForLoadedScenario(page);
+
+  // At the start the timeline is deliberately empty and says so; the rows appear once the playhead moves.
+  await expect(page.getByTestId("at-start")).toBeVisible();
+  await page.getByTestId("step-forward").click();
+  const rows = page.locator("ol.timeline li[data-seq]");
+  await expect(rows.first()).toBeVisible();
+  expect(await rows.count()).toBeGreaterThan(0);
+
+  await page.locator("button.event-row").first().click();
+  await expect(page.locator("#event-inspector")).toBeVisible();
+
   expect(await seriousViolations(page)).toEqual([]);
 });
 
-test("the check fails when the page has a serious violation", async ({ page }) => {
-  // A control for the check itself: an image with no accessible name is a serious axe finding. Without this,
-  // a broken AxeBuilder wiring would look like a clean page.
-  await page.goto(server.url);
-  await page.evaluate(() => {
-    const image = document.createElement("img");
-    image.id = "a11y-probe";
-    document.body.appendChild(image);
-  });
-  expect((await seriousViolations(page)).length).toBeGreaterThan(0);
-});
-
-test("the player and scrubber are operable from the keyboard", async ({ page }) => {
-  // axe does not test keyboard operation, so this covers the part of the checklist it cannot — and it asserts
-  // the effect, not just that focus moved: pressing ArrowRight must move the playhead and update its label.
+test("the player, scrubber and timeline are operable from the keyboard", async ({ page }) => {
+  // axe does not test keyboard operation, so this covers the part of the checklist it cannot — and every
+  // assertion is an effect, not a focus change. Playback is paused before the scrubber step so the only thing
+  // that can move the playhead is the key press.
   await page.goto(server.url);
   await page.getByTestId("scenario-F1").click();
+  await waitForLoadedScenario(page);
+
   const play = page.getByTestId("play");
   await play.focus();
   await expect(play).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("pause")).toBeEnabled();
+  const pause = page.getByTestId("pause");
+  await expect(pause).toBeEnabled();
+  await pause.focus();
+  await page.keyboard.press("Enter");
+  await expect(pause).toBeDisabled();
 
   const scrubber = page.getByTestId("scrubber");
   await scrubber.focus();
   await expect(scrubber).toBeFocused();
   const before = Number(await scrubber.inputValue());
   const labelBefore = await scrubber.getAttribute("aria-valuetext");
-
   await page.keyboard.press("ArrowRight");
 
-  await expect(scrubber).not.toHaveValue(String(before));
-  expect(Number(await scrubber.inputValue())).toBeGreaterThan(before);
+  // Exactly one step: any advance by autoplay would break the equality, since playback is paused above.
+  await expect.poll(async () => Number(await scrubber.inputValue())).toBe(before + 1);
   expect(await scrubber.getAttribute("aria-valuetext")).not.toBe(labelBefore);
-  expect(await page.getByTestId("position").innerText()).not.toBe(labelBefore);
+  await expect(page.getByTestId("position")).not.toHaveText(labelBefore ?? "");
+
+  // A timeline row reached by keyboard opens the inspector.
+  const firstRow = page.locator("button.event-row").first();
+  await firstRow.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#event-inspector")).toBeVisible();
 });

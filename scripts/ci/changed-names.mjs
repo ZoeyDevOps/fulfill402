@@ -15,8 +15,7 @@ export function gitNames(args, cwd) {
 }
 
 export function selectChangedFiles({ cwd, base, patterns }) {
-  const baseResolves =
-    spawnSync("git", ["rev-parse", "--verify", "-q", base], { encoding: "utf8", cwd }).status === 0;
+  const baseResolves = spawnSync("git", ["rev-parse", "--verify", "-q", base], { encoding: "utf8", cwd }).status === 0;
 
   let files = gitNames(["diff", "--name-only", "--diff-filter=ACMR", `${base}...HEAD`], cwd) ?? [];
 
@@ -32,6 +31,9 @@ export function selectChangedFiles({ cwd, base, patterns }) {
 
   // Uncommitted work counts too: a pre-commit run must not pass because the change is still in the tree.
   files.push(...(gitNames(["diff", "--name-only", "--diff-filter=ACMR", "HEAD"], cwd) ?? []));
+
+  // A brand-new file is invisible to git diff until it is staged, so an untracked one would never be checked.
+  files.push(...(gitNames(["ls-files", "--others", "--exclude-standard"], cwd) ?? []));
 
   const unique = [...new Set(files)];
   return {

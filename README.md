@@ -32,7 +32,7 @@ The scope is fixed in [docs/01_PRODUCT.md](docs/01_PRODUCT.md), the guarantees i
 
 ### Checks and the recorded replay (no services)
 
-Last verified: 11 November 2026 at `4913c11`, whose code is identical to `2297f21`, on one Windows host ([M7_STATUS.md](M7_STATUS.md)). Every command below except `pnpm replay:preview` exited 0: install, typecheck, test (290 passed and 7 platform-skipped), build, trace:validate and replay:build. Install ran as `pnpm install --offline --frozen-lockfile --ignore-scripts` against a warm package store. `pnpm replay:preview` was not re-run; the [M6 evidence index](docs/evidence/m6/README.md) records a manual run at `9fe0e58`.
+Last verified: every command in this section exited 0 in the ordered run recorded in [readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md), including `pnpm replay:preview`, which served `http://127.0.0.1:4402/fulfill402/` and returned 200 for both the page and the trace index. At the branch head `1983814` the same set was re-run on one Windows host with typecheck, format:check, lint, test (295 passed and 7 platform-skipped), build, trace:validate and replay:build all at exit 0, plus the accessibility project. Install ran as `pnpm install --offline --frozen-lockfile --ignore-scripts` against a warm package store.
 
 Prerequisites: Node 24.22.0 and pnpm@12.14.0, the versions in `package.json` (`engines` and `packageManager`). Only `pnpm install` needs the network, to fill the package store. Nothing below needs Docker or PostgreSQL.
 
@@ -50,7 +50,7 @@ pnpm replay:preview
 
 ### Recovery scenarios F1–F4 (host processes, needs PostgreSQL 17)
 
-Last verified: `pnpm lab:scenarios` exited 0 in M6a at `8e2c65f` (F1 11/11, F2 9/9, F3 8/8, F4 restart-worker 7/7, F4 full restart 8/8) and has not been re-run since; `pnpm test:integration` exited 0 from a fresh clone at `cef5b5e` after `pnpm build` (root run: 121 passed in 20 files) ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). The scenario run is not re-verified at this revision.
+Last verified: `pnpm lab:scenarios` exited 0 in the ordered run at `9620c63` — four scenarios in 37.7 s, evidence under the gitignored `.local/` ([readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md)) — which supersedes the M6a figures at `8e2c65f`. `pnpm test:integration` exited 0 from a fresh clone at `cef5b5e` after `pnpm build` (root run: 121 passed in 20 files) ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). The scenario run has not been repeated at `1983814`. Every change to the lab scripts since `9620c63` is formatting only (`git diff 9620c63..HEAD -- scripts/lab/up.ts`), so the paths these scenarios exercise are unchanged in behaviour, but they were last exercised at `9620c63` and that is the revision the claim rests on.
 
 Every lab control is loopback-only by TCP peer address and reads no forwarded header (ADR-052), so the scenarios run as host processes rather than through a port mapping.
 
