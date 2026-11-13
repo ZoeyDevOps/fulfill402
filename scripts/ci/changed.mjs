@@ -63,5 +63,8 @@ if (selected.length === 0) {
   process.exit(0);
 }
 console.log(`changed: ${selected.length} file(s) versus ${base}`);
-const result = spawnSync(command[0], [...command.slice(1), ...selected], { stdio: "inherit", shell: process.platform === "win32" });
+const result = spawnSync(command[0], [...command.slice(1), ...selected], {
+  stdio: "inherit",
+  shell: process.platform === "win32",
+});
 process.exit(result.status ?? 2);
