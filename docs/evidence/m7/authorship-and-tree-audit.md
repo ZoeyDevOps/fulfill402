@@ -32,13 +32,13 @@ this document recorded a different count, the number here is the one the command
 assignment whose name may be any case and whose separator may be `=` or a JSON colon with quotes
 (`DB_RUNTIME_PASSWORD=`, `"code":"…"`, `password=…`); a generic `Bearer` credential; and a bare 32-to-64
 hex value alone on a line, which is the shape `scripts/lab/init.ts` writes into its gitignored files.
-`bash scripts/ci/secret-scan.sh selftest` proves all sixteen shapes are detected and nine plain-text
+`bash scripts/ci/secret-scan.sh selftest` proves all seventeen shapes are detected and nine plain-text
 controls are not; CI runs that self-test before the real scan.
 token the API mints (`f402_session_` and 64 hex, `apps/api/src/auth.ts`), a bare 32-byte `0x` private key, a
 credential assignment whatever the case of its name (`DB_RUNTIME_PASSWORD=`, `operatorBootstrapCode:`), a
 generic `Bearer` credential, and a bare 32-to-64 hex value alone on a line — which is the shape
 `scripts/lab/init.ts` writes into its gitignored files. `bash scripts/ci/secret-scan.sh selftest` proves all
-sixteen shapes are detected and nine plain-text controls are not; CI runs that self-test before the real scan.
+seventeen shapes are detected and nine plain-text controls are not; CI runs that self-test before the real scan.
 
 Exemptions are pinned by file content, not by line: `REVIEWED_FILES` holds `path:git-hash-object` for each file
 whose every match was reviewed, so editing a pinned file — appending a key body under a reviewed PEM header,

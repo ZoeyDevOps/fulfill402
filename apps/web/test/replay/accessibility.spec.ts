@@ -42,6 +42,10 @@ test("a scenario view keeps the player and timeline accessible after navigation"
   await page.goto(server.url);
   await page.getByTestId("scenario-F2").click();
   await expect(page.getByTestId("play")).toBeEnabled();
+  // Scan the loaded view, not the empty shell: wait until the recorded events are actually on the page.
+  const total = await page.getByTestId("event-total").innerText();
+  const rows = await page.locator("ol li, ul li").count();
+  expect(rows, `event total reads "${total}"`).toBeGreaterThan(0);
   expect(await seriousViolations(page)).toEqual([]);
 });
 
@@ -58,7 +62,8 @@ test("the check fails when the page has a serious violation", async ({ page }) =
 });
 
 test("the player and scrubber are operable from the keyboard", async ({ page }) => {
-  // axe does not test keyboard operation, so this covers the part of the checklist it cannot.
+  // axe does not test keyboard operation, so this covers the part of the checklist it cannot — and it asserts
+  // the effect, not just that focus moved: pressing ArrowRight must move the playhead and update its label.
   await page.goto(server.url);
   await page.getByTestId("scenario-F1").click();
   const play = page.getByTestId("play");
@@ -66,10 +71,17 @@ test("the player and scrubber are operable from the keyboard", async ({ page }) 
   await expect(play).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("pause")).toBeEnabled();
+
   const scrubber = page.getByTestId("scrubber");
   await scrubber.focus();
   await expect(scrubber).toBeFocused();
+  const before = Number(await scrubber.inputValue());
+  const labelBefore = await scrubber.getAttribute("aria-valuetext");
+
   await page.keyboard.press("ArrowRight");
-  await expect(scrubber).toBeInViewport();
-  await expect(page.getByTestId("position")).toContainText("Showing");
+
+  await expect(scrubber).not.toHaveValue(String(before));
+  expect(Number(await scrubber.inputValue())).toBeGreaterThan(before);
+  expect(await scrubber.getAttribute("aria-valuetext")).not.toBe(labelBefore);
+  expect(await page.getByTestId("position").innerText()).not.toBe(labelBefore);
 });

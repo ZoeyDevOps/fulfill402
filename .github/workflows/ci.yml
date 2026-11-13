@@ -88,6 +88,8 @@ jobs:
 
       - name: Secret-shape scanner controls (every shape detected, plain text ignored)
         run: bash scripts/ci/secret-scan.sh selftest
+      - name: Check the changed-file selector
+        run: pnpm run test:ci-tools
 
       - name: Secret-shape scan of tracked files
         run: bash scripts/ci/secret-scan.sh tracked

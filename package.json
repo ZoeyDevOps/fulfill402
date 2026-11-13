@@ -34,6 +34,7 @@
     "replay:build": "pnpm --filter @fulfill402/web run replay:build",
     "replay:preview": "pnpm --filter @fulfill402/web run replay:preview",
     "test:replay": "pnpm --filter @fulfill402/web run test:replay",
+    "test:ci-tools": "node --test scripts/ci/changed-names.test.mjs",
     "replay:walkthrough": "pnpm --filter @fulfill402/web run replay:walkthrough",
     "format:check": "node scripts/ci/changed.mjs '*.ts' '*.tsx' '*.js' '*.mjs' '*.json' '*.md' -- prettier --check",
     "format": "node scripts/ci/changed.mjs '*.ts' '*.tsx' '*.js' '*.mjs' '*.json' '*.md' -- prettier --write",

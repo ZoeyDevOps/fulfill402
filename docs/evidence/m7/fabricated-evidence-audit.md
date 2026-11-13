@@ -15,13 +15,13 @@ git merge-base --is-ancestor "<sha>" HEAD   # is it part of this branch's histor
 
 ## Result
 
-| Measure                                                     |                               Count |
-| ----------------------------------------------------------- | ----------------------------------: |
-| Evidence JSON files walked                                  |                                  36 |
-| `revision` / `commit` claims found                          |                                  11 |
-| Claims whose commit does not exist                          |                               **0** |
-| Claims whose commit exists but is not an ancestor of `HEAD` |                               **1** |
-| Distinct revisions claimed                                  | 3 (`8e2c65f`, `a1415a2`, `0b24d7c`) |
+| Measure                                                     |                    Count |
+| ----------------------------------------------------------- | -----------------------: |
+| Evidence JSON files walked                                  |                       36 |
+| `revision` / `commit` claims found                          |                       11 |
+| Claims whose commit does not exist                          |                    **0** |
+| Claims whose commit exists but is not an ancestor of `HEAD` |                    **1** |
+| Distinct revisions claimed                                  | 2 (`8e2c65f`, `0b24d7c`) |
 
 The single non-ancestor claim is `docs/evidence/m1/independent-review.json` → `linux.revision =
 0b24d7c64cbc07e4a25f91d8635e056ba5a19df9`. That commit is the tip of `origin/task/m1-foundation`, the task
@@ -32,8 +32,10 @@ sha because the owner integrated the work as a separate commit. Resolvable, on a
 
 - No evidence document names a revision that does not exist in this repository.
 - No evidence document names a revision from unrelated history.
-- The three distinct revisions the evidence claims are exactly the three the milestone records name
-  (`8e2c65f` for the M6a scenarios, `a1415a2` for the M6b replay, `0b24d7c` for the M1 Linux review).
+- Only two distinct commits are claimed: `8e2c65f`, cited both abbreviated and in full by the M6a scenarios and
+  the M6b replay, and `0b24d7c` for the M1 Linux review. The earlier version of this document counted three
+  because it treated a seven-character abbreviation and its forty-character form as different revisions; the
+  script now resolves each claim to a full commit before counting.
 
 ## What it cannot establish
 
