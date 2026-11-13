@@ -19,7 +19,7 @@ set -uo pipefail
 #   - a bare 32-to-64 character hex value alone on a line: what scripts/lab/init.ts writes for the
 #     operator bootstrap code and the database passwords. A PEM key body is base64 and is NOT matched by
 #     shape; it is covered instead by the file pins, since adding one changes a pinned file's hash
-SHAPES='f402_session_[0-9a-f]{64}|f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|0x[0-9a-fA-F]{64}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@|Bearer [A-Za-z0-9._-]{16,}|([Pp]assword|PASSWORD|[Ss]ecret|SECRET|[Tt]oken|TOKEN|[Cc]ode|CODE)[^A-Za-z0-9_]{0,2}[:=]?[^0-9a-fA-F]{0,2}[0-9a-f]{32,64}|^[0-9a-f]{32,64}$'
+SHAPES='f402_session_[0-9a-f]{64}|f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|0x[0-9a-fA-F]{64}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@|Bearer [A-Za-z0-9._-]{16,}|(password|secret|token|code)[^A-Za-z0-9_]{0,2}[:=]?[^0-9a-fA-F]{0,2}[0-9a-f]{32,64}|^[0-9a-f]{32,64}$'
 
 # path:git-blob-hash of every tracked file that legitimately contains a shape. Classified row by row in
 # docs/evidence/m7/authorship-and-tree-audit.md. Generate candidates with `secret-scan.sh list`, then read
@@ -59,7 +59,7 @@ reviewed_path() {
 
 case "${1:-}" in
   tracked)
-    raw=$(git grep -nIE "$SHAPES" -- .)
+    raw=$(git grep -niIE "$SHAPES" -- .)
     [ $? -gt 1 ] && fail_scan "git grep"
     unreviewed=""
     while IFS= read -r hit; do
@@ -82,14 +82,14 @@ case "${1:-}" in
     echo "secret-scan: tracked files clean (every match is in a content-pinned reviewed file)"
     ;;
   list)
-    git grep -lIE "$SHAPES" -- . | sort -u | while IFS= read -r path; do
+    git grep -liIE "$SHAPES" -- . | sort -u | while IFS= read -r path; do
       printf '  "%s:%s"\n' "$path" "$(blob_of "$path")"
     done
     ;;
   bundle)
     dir="${2:-}"
     if [ -z "$dir" ] || [ ! -f "$dir/index.html" ]; then echo "secret-scan: no built bundle at '$dir'" >&2; exit 2; fi
-    hits=$(grep -rnIE "$SHAPES" "$dir" | cut -d: -f1,2)
+    hits=$(grep -rniIE "$SHAPES" "$dir" | cut -d: -f1,2)
     [ $? -gt 1 ] && fail_scan "grep"
     lab=$(grep -rl 'lab-controls' "$dir")
     [ $? -gt 1 ] && fail_scan "grep"
@@ -125,6 +125,7 @@ case "${1:-}" in
       "{\"code\":\"$boot32\"}"
       "pass""word=$hex64"
       "DB_""RUNTIME_PASSWORD='$hex64'"
+      "dB_""rUnTiMe_PaSsWoRd=$hex64"
       "Bear""er abcdefghijklmnopqrstuvwxyz"
       "$hex64"
     )
@@ -141,10 +142,10 @@ case "${1:-}" in
     )
     bad=0
     for sample in "${positives[@]}"; do
-      printf '%s\n' "$sample" | grep -qE "$SHAPES" || { echo "secret-scan: selftest missed a shape" >&2; bad=1; }
+      printf '%s\n' "$sample" | grep -qiE "$SHAPES" || { echo "secret-scan: selftest missed a shape" >&2; bad=1; }
     done
     for sample in "${negatives[@]}"; do
-      printf '%s\n' "$sample" | grep -qE "$SHAPES" && { echo "secret-scan: selftest flagged plain text" >&2; bad=1; }
+      printf '%s\n' "$sample" | grep -qiE "$SHAPES" && { echo "secret-scan: selftest flagged plain text" >&2; bad=1; }
     done
     [ "$bad" -ne 0 ] && exit 1
     echo "secret-scan: selftest ${#positives[@]} shapes detected, ${#negatives[@]} plain-text controls ignored"

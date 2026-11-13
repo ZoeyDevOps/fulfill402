@@ -35,9 +35,9 @@
     "replay:preview": "pnpm --filter @fulfill402/web run replay:preview",
     "test:replay": "pnpm --filter @fulfill402/web run test:replay",
     "replay:walkthrough": "pnpm --filter @fulfill402/web run replay:walkthrough",
-    "format:check": "node scripts/ci/changed.mjs '*.ts' '*.tsx' '*.js' '*.mjs' '*.json' '*.md' -- npx prettier --check",
-    "format": "node scripts/ci/changed.mjs '*.ts' '*.tsx' '*.js' '*.mjs' '*.json' '*.md' -- npx prettier --write",
-    "lint": "node scripts/ci/changed.mjs '*.ts' '*.tsx' -- npx eslint"
+    "format:check": "node scripts/ci/changed.mjs '*.ts' '*.tsx' '*.js' '*.mjs' '*.json' '*.md' -- prettier --check",
+    "format": "node scripts/ci/changed.mjs '*.ts' '*.tsx' '*.js' '*.mjs' '*.json' '*.md' -- prettier --write",
+    "lint": "node scripts/ci/changed.mjs '*.ts' '*.tsx' -- eslint"
   },
   "devDependencies": {
     "@eslint/js": "9.39.1",

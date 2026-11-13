@@ -24,7 +24,7 @@
   - Repository settings: labels, topics, About text, private vulnerability reporting, alerts and branch rules.
   - Merge, tag `v0.1.0`, and publish the release and the replay.
 - **Review findings addressed:** the lead review of Wave 1 and adversary round 2. Both lists are in M7_STATUS.md under "Lead review of Wave 1".
-- **Next:** the owner's review and the first CI run. Open assistant items: a format and lint script, and a cold-machine pass of the README sequence (the `cef5b5e` run used a warm package store on an existing host). Container recipe.
+- **Next:** the owner's review and the first CI run. Open assistant items: an accessibility check and a cold-machine pass
 - **Suggested integration commit message:** "Prepare the simulation-only v0.1.0 launch: README, CI, scope record, audit, notices and launch checklist (M7)"
 
 ## Previous state — 11 November 2026 (M6b follow-ups, merged as PR #12 `1622461`)

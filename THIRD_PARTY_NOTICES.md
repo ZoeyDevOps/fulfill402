@@ -33,7 +33,10 @@ Notes:
 
 ## M1 dependency inventory (20 October 2026)
 
-Generated with `pnpm licenses list --json` from `pnpm-lock.yaml`: `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard bundle. The lab image and the built dashboard are local artifacts; nothing is published or redistributed yet. Regenerate this whenever the lockfile changes.
+Generated with `pnpm licenses list --json` from `pnpm-lock.yaml`: `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard bundle. The lab image and the built dashboard are local artifacts; nothing is published or redistributed yet. Regenerate this whenever the lockfile changes. The whole-workspace count rose from 190 to 282 when the
+release added its pinned development toolchain (prettier, eslint, typescript-eslint and @eslint/js); those
+packages are development-only and appear in neither production graph, so no new obligation attaches to a
+distributed bundle.
 
 | License        | Whole workspace (185) | Service image production graph (101)                       | Dashboard bundle (4)                |
 | -------------- | --------------------- | ---------------------------------------------------------- | ----------------------------------- |
@@ -54,18 +57,19 @@ Notes:
 
 ## M7 dependency inventory (11 November 2026)
 
-Generated with `pnpm licenses list --json` from `pnpm-lock.yaml` at `2297f21`, after `pnpm install --offline --frozen-lockfile --ignore-scripts` (pnpm 12.14.0): `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard and replay bundles (one package). Counts are installed package versions as the commands report them. The inventory was first generated under Node 24.19.0, then re-run under the pinned Node 24.22.0 at `4913c11` with identical counts. Workspace packages `@fulfill402/*` are first-party and excluded; none appear in any graph.
+Generated with `pnpm licenses list --json` from `pnpm-lock.yaml` at `c282b94`, after `pnpm install --offline --frozen-lockfile --ignore-scripts` (pnpm 12.14.0): `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard and replay bundles (one package). Counts are installed package versions as the commands report them. The inventory was first generated under Node 24.19.0, then re-run under the pinned Node 24.22.0 at `4913c11` with identical counts. Workspace packages `@fulfill402/*` are first-party and excluded; none appear in any graph.
 
-| License        | Whole workspace (190)                                      | Service image production graph (103)                                                           | Web bundles (39)                                 |
-| -------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| MIT            | 159                                                        | 92                                                                                             | 34                                               |
-| Apache-2.0     | 16                                                         | 3: @opentelemetry/api 1.9.1, @x402/core 2.28.0, temporal-spec 1.0.1                            | 2: @opentelemetry/api 1.9.1, temporal-spec 1.0.1 |
-| ISC            | 7                                                          | 6: inherits 2.0.4, once 1.4.0, pg-int8 1.0.1, setprototypeof 1.2.0, split2 4.2.0, wrappy 1.0.2 | 2: pg-int8 1.0.1, split2 4.2.0                   |
-| BSD-3-Clause   | 3: fast-uri 3.1.8, qs 6.16.1, source-map-js 1.2.2          | 1: qs 6.16.1                                                                                   | 0                                                |
-| BSD-2-Clause   | 1: apg-js 4.4.0                                            | 0                                                                                              | 0                                                |
-| Unlicense      | 1: tweetnacl 1.0.3                                         | 0                                                                                              | 0                                                |
-| MIT OR CC0-1.0 | 1: type-fest 5.10.0                                        | 1: type-fest 5.10.0                                                                            | 1: type-fest 5.10.0                              |
-| MPL-2.0        | 2: lightningcss 1.33.0, lightningcss-win32-x64-msvc 1.33.0 | 0                                                                                              | 0                                                |
+| License        | Whole workspace (282) | Service image production graph (103)                                                           | Web bundles (39)                                 |
+| -------------- | --------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| MIT            | 226                   | 92                                                                                             | 34                                               |
+| Apache-2.0     | 27                    | 3: @opentelemetry/api 1.9.1, @x402/core 2.28.0, temporal-spec 1.0.1                            | 2: @opentelemetry/api 1.9.1, temporal-spec 1.0.1 |
+| ISC            | 13                    | 6: inherits 2.0.4, once 1.4.0, pg-int8 1.0.1, setprototypeof 1.2.0, split2 4.2.0, wrappy 1.0.2 | 2: pg-int8 1.0.1, split2 4.2.0                   |
+| BSD-3-Clause   | 4                     | 1: qs 6.16.1                                                                                   | 0                                                |
+| BSD-2-Clause   | 7                     | 0                                                                                              | 0                                                |
+| Unlicense      | 1                     | 0                                                                                              | 0                                                |
+| MIT OR CC0-1.0 | 1                     | 1: type-fest 5.10.0                                                                            | 1: type-fest 5.10.0                              |
+| MPL-2.0        | 2                     | 0                                                                                              | 0                                                |
+| Python-2.0     | 1: argparse 2.0.1     | 0                                                                                              | 0                                                |
 
 ### Shipped packages
 

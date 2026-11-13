@@ -63,8 +63,22 @@ if (selected.length === 0) {
   process.exit(0);
 }
 console.log(`changed: ${selected.length} file(s) versus ${base}`);
-const result = spawnSync(command[0], [...command.slice(1), ...selected], {
+
+// Resolve a tool name to its JavaScript entry point and run it with this Node, never through a shell.
+// A shell would let a file name containing & or a quote become a command, and would split names with
+// spaces into separate arguments. Every file name stays a literal argument here.
+const TOOL_ENTRIES = {
+  prettier: "node_modules/prettier/bin/prettier.cjs",
+  eslint: "node_modules/eslint/bin/eslint.js",
+};
+const [tool, ...toolArgs] = command;
+const entry = TOOL_ENTRIES[tool];
+if (!entry) {
+  console.error(`changed: unknown tool '${tool}'; expected one of ${Object.keys(TOOL_ENTRIES).join(", ")}`);
+  process.exit(2);
+}
+const result = spawnSync(process.execPath, [entry, ...toolArgs, ...selected], {
   stdio: "inherit",
-  shell: process.platform === "win32",
+  shell: false,
 });
 process.exit(result.status ?? 2);
