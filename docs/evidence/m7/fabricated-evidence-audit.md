@@ -15,13 +15,13 @@ git merge-base --is-ancestor "<sha>" HEAD   # is it part of this branch's histor
 
 ## Result
 
-| Measure | Count |
-| --- | ---: |
-| Evidence JSON files walked | 36 |
-| `revision` / `commit` claims found | 11 |
-| Claims whose commit does not exist | **0** |
-| Claims whose commit exists but is not an ancestor of `HEAD` | **1** |
-| Distinct revisions claimed | 3 (`8e2c65f`, `a1415a2`, `0b24d7c`) |
+| Measure                                                     |                               Count |
+| ----------------------------------------------------------- | ----------------------------------: |
+| Evidence JSON files walked                                  |                                  36 |
+| `revision` / `commit` claims found                          |                                  11 |
+| Claims whose commit does not exist                          |                               **0** |
+| Claims whose commit exists but is not an ancestor of `HEAD` |                               **1** |
+| Distinct revisions claimed                                  | 3 (`8e2c65f`, `a1415a2`, `0b24d7c`) |
 
 The single non-ancestor claim is `docs/evidence/m1/independent-review.json` → `linux.revision =
 0b24d7c64cbc07e4a25f91d8635e056ba5a19df9`. That commit is the tip of `origin/task/m1-foundation`, the task
