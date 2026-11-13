@@ -16,8 +16,9 @@ set -uo pipefail
 #   - the two tokens the API mints (apps/api/src/auth.ts)
 #   - provider formats, the two 0x payload sizes, a generic Bearer credential
 #   - a credential assignment whatever the case of its name (DB_RUNTIME_PASSWORD=, operatorBootstrapCode:)
-#   - a bare long base64/hex value on its own line: what scripts/lab/init.ts writes, PEM key bodies, and
-#     unlabelled generated secrets
+#   - a bare 32-to-64 character hex value alone on a line: what scripts/lab/init.ts writes for the
+#     operator bootstrap code and the database passwords. A PEM key body is base64 and is NOT matched by
+#     shape; it is covered instead by the file pins, since adding one changes a pinned file's hash
 SHAPES='f402_session_[0-9a-f]{64}|f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|0x[0-9a-fA-F]{64}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@|Bearer [A-Za-z0-9._-]{16,}|([Pp]assword|PASSWORD|[Ss]ecret|SECRET|[Tt]oken|TOKEN|[Cc]ode|CODE)[^A-Za-z0-9_]{0,2}[:=]?[^0-9a-fA-F]{0,2}[0-9a-f]{32,64}|^[0-9a-f]{32,64}$'
 
 # path:git-blob-hash of every tracked file that legitimately contains a shape. Classified row by row in

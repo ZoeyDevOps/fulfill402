@@ -19,7 +19,7 @@ Three rows bind a pattern set instead of spelling it inside the cell. Copy these
 before running the command in the table; nothing else in the rows is abbreviated:
 
 ```bash
-SHAPES='f402_session_[0-9a-f]{64}|f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|0x[0-9a-fA-F]{64}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@|Bearer [A-Za-z0-9._-]{16,}|([Pp]assword|PASSWORD|[Ss]ecret|SECRET|[Tt]oken|TOKEN|[Cc]ode|CODE)["]?[[:space:]]*[:=][[:space:]]*["]?[0-9a-f]{32,64}|^[0-9a-f]{32,64}$'
+SHAPES='f402_session_[0-9a-f]{64}|f402_buyer_[0-9a-f]{64}|-{5}BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{36}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}|0x[0-9a-fA-F]{130}|0x[0-9a-fA-F]{64}|postgres(ql)?://[^:@/ ]+:[^@/ ]+@|Bearer [A-Za-z0-9._-]{16,}|([Pp]assword|PASSWORD|[Ss]ecret|SECRET|[Tt]oken|TOKEN|[Cc]ode|CODE)[^A-Za-z0-9_]{0,2}[:=]?[^0-9a-fA-F]{0,2}[0-9a-f]{32,64}|^[0-9a-f]{32,64}$'
 DIGEST='f402_buyer_[0-9a-f]{64}|Bearer [A-Za-z0-9._-]{8,}|\b[0-9a-f]{64}\b|0x[0-9a-fA-F]{130}'
 ```
 
@@ -32,13 +32,13 @@ this document recorded a different count, the number here is the one the command
 assignment whose name may be any case and whose separator may be `=` or a JSON colon with quotes
 (`DB_RUNTIME_PASSWORD=`, `"code":"…"`, `password=…`); a generic `Bearer` credential; and a bare 32-to-64
 hex value alone on a line, which is the shape `scripts/lab/init.ts` writes into its gitignored files.
-`bash scripts/ci/secret-scan.sh selftest` proves all fifteen shapes are detected and nine plain-text
+`bash scripts/ci/secret-scan.sh selftest` proves all sixteen shapes are detected and nine plain-text
 controls are not; CI runs that self-test before the real scan.
 token the API mints (`f402_session_` and 64 hex, `apps/api/src/auth.ts`), a bare 32-byte `0x` private key, a
 credential assignment whatever the case of its name (`DB_RUNTIME_PASSWORD=`, `operatorBootstrapCode:`), a
 generic `Bearer` credential, and a bare 32-to-64 hex value alone on a line — which is the shape
 `scripts/lab/init.ts` writes into its gitignored files. `bash scripts/ci/secret-scan.sh selftest` proves all
-fifteen shapes are detected and nine plain-text controls are not; CI runs that self-test before the real scan.
+sixteen shapes are detected and nine plain-text controls are not; CI runs that self-test before the real scan.
 
 Exemptions are pinned by file content, not by line: `REVIEWED_FILES` holds `path:git-hash-object` for each file
 whose every match was reviewed, so editing a pinned file — appending a key body under a reviewed PEM header,

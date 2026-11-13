@@ -21,6 +21,7 @@ dashboard. It did not establish that the corrected instructions work in their do
 | `pnpm build` | 0 | typecheck plus the Vite build of the dashboard |
 | `pnpm trace:validate -- docs/evidence/m6/8e2c65f/trace-F1.json` | 0 | `valid fulfill402.trace.v1 … 16 events, seq 1..16` |
 | `pnpm replay:build` | 0 | `apps/web/build/replay` written, `built in 101ms` |
+| `pnpm replay:preview` | 0 | served `http://127.0.0.1:4402/fulfill402/`; `GET /fulfill402/` returned 200 and `GET /fulfill402/traces/index.json` returned 200; stopped afterwards, port released |
 
 ### Disposable PostgreSQL and the test suites
 
