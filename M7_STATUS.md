@@ -95,7 +95,9 @@ The historical list below describes the earlier run only. Rows 22–36 and the f
 
 ## Open (owner: assistant)
 
-- A cold-machine pass of the README sequence, a screen-reader pass (axe covers contrast, ARIA, labels and the `aria-prohibited-attr` defect it found, and keyboard operation is tested separately, but no assistive technology was run), and the first GitHub workflow run.
+- **CI is green**: run `43497379955` on draft PR #13 at `b47d3fb` finished **success** in 5 min 12 s with all 23 steps green, so the workflow on GitHub's runners is verified rather than assumed.
+- **The head is reviewed twelve times, not thirteen**: the last verdict (REQUEST_CHANGES, three findings) was on `1983814`; those three are fixed at `b47d3fb` with tests and red-green proofs, and the reviewer's quota ran out before it could re-audit, resting until 2026-11-14 20:24. Do not describe `b47d3fb` as reviewed.
+- A cold-machine pass of the README sequence, and a screen-reader pass
 - A cold-machine run and the first CI run remain open. The full in-order README verification is closed: `docs/evidence/m7/readme-sequence-9620c63.md` records every documented command, in order, from an empty checkout at `9620c63`, each exiting 0. The host-build prerequisite for standalone integration is no longer open: `README.md` names `pnpm build` in the integration block and the failure is recorded in the evidence document.
 
 ## Lead review of Wave 1

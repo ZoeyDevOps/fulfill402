@@ -24,7 +24,7 @@
   - Repository settings: labels, topics, About text, private vulnerability reporting, alerts and branch rules.
   - Merge, tag `v0.1.0`, and publish the release and the replay.
 - **Review findings addressed:** the lead review of Wave 1 and adversary round 2. Both lists are in M7_STATUS.md under "Lead review of Wave 1".
-- **Next:** the owner's review and the first CI run. Open assistant items: a cold-machine pass and a screen-reader pass — the accessibility check itself now runs in the replay project and inside e2e
+- **Next:** the owner's review and the first CI run. Draft PR #13 is open and CI is green on it (run `43497379955`, 23/23 steps). The branch head `b47d3fb` fixes the last three reviewer findings but carries no verdict of its own; the reviewer's quota is out until 2026-11-14 20:24. Open assistant items: a cold-machine pass and a screen-reader pass
 - **Suggested integration commit message:** "Prepare the simulation-only v0.1.0 launch: README, CI, scope record, audit, notices and launch checklist (M7)"
 
 ## Previous state — 11 November 2026 (M6b follow-ups, merged as PR #12 `1622461`)
