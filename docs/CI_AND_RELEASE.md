@@ -1,6 +1,6 @@
 # CI and release specification
 
-M7 adds the PR workflow below as [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). **It has never run on GitHub-hosted runners:** it is on an unmerged task branch, and nothing has been pushed by an assistant. Its first run is the owner's review step. The testnet workflow and the replay deployment are not built. v0.1.0 is simulation-only (ADR-070, [M7 decisions](M7_DECISIONS.md)).
+M7 adds the PR workflow below as [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). **It has run green on GitHub-hosted runners:** run `43497379955` at `b47d3fb` and run `43498379718` at `0f7b3a1` on draft pull request #13, 23 of 23 steps each (the first in 5 min 12 s; see "First run" below). The workflow is still on an unmerged task branch. The testnet workflow and the replay deployment are not built. v0.1.0 is simulation-only (ADR-070, [M7 decisions](M7_DECISIONS.md)).
 
 ## Implemented workflow (M7)
 

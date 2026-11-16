@@ -15,7 +15,6 @@
   - On the round-2 candidate: the workflow's runnable steps 0 ×9, the workflow structure check 0, and both secret-scan negative controls 1, as intended.
 - **Not run:**
   - `test:integration`, `test:e2e` and `lab:scenarios`: not run in this branch's own worktree (no PostgreSQL there). They were run from a fresh clone at `cef5b5e`: `test:integration` 121 passed after the dashboard build, `test:e2e` 4 passed — see `docs/evidence/m7/fresh-clone-cef5b5e.md`.
-  - The workflow on GitHub (it has never run there).
   - Linux, Firefox/WebKit, assistive technology, and funded Base Sepolia.
 - **Blocked (owner):** funded Base Sepolia (M6 item 2, checklist section C) under ADR-070.
 - **Owner actions:**
@@ -24,7 +23,7 @@
   - Repository settings: labels, topics, About text, private vulnerability reporting, alerts and branch rules.
   - Merge, tag `v0.1.0`, and publish the release and the replay.
 - **Review findings addressed:** the lead review of Wave 1 and adversary round 2. Both lists are in M7_STATUS.md under "Lead review of Wave 1".
-- **Next:** the owner's review and the first CI run. Draft PR #13 is open and CI is green on it (run `43497379955`, 23/23 steps). The branch head `b47d3fb` fixes the last three reviewer findings but carries no verdict of its own; the reviewer's quota is out until 2026-11-14 20:24. Open assistant items: a cold-machine pass and a screen-reader pass
+- **Next:** the owner's review and merge. Draft PR #13 is open, mergeable and CI-green at `0f7b3a1` (runs `43497379955` at `b47d3fb` and `43498379718` at `0f7b3a1`, 23 of 23 steps each). The head fixes the three findings raised on `1983814` and carries no verdict of its own yet: the reviewer's quota ran out on 13 November and reset on 2026-11-14 20:24, and the re-review of this head is the next assistant step. Open assistant items: a cold-machine pass and a screen-reader pass.
 - **Suggested integration commit message:** "Prepare the simulation-only v0.1.0 launch: README, CI, scope record, audit, notices and launch checklist (M7)"
 
 ## Previous state — 11 November 2026 (M6b follow-ups, merged as PR #12 `1622461`)
@@ -128,7 +127,7 @@
 ## Remaining uncertainties and owner actions
 
 - The repository-local name is `ZoeyDevOps`; the selected privacy-safe email is `299224361+ZoeyDevOps@users.noreply.github.com`. This exact address was found in existing commits attributed by GitHub to `ZoeyDevOps`, and the authenticated account ID was independently confirmed as `299224361`. The personal email is not used in Git configuration, files, or commit metadata. No account privacy settings or token scopes changed.
-- Branch rules are not enabled. GitHub returned a private-repository plan restriction (HTTP 403) on rulesets. See solo-maintainer settings in [owner setup](docs/OWNER_SETUP.md); the M7 CI workflow exists on the task branch but has never run on GitHub.
+- Branch rules are not enabled. GitHub returned a private-repository plan restriction (HTTP 403) on rulesets. See solo-maintainer settings in [owner setup](docs/OWNER_SETUP.md); the M7 CI workflow exists and has run green twice on the pull request (runs `43497379955`, `43498379718`).
 - Claude connection, actual cloud runtime/settings loading, Node 24 provisioning, Postgres 17 startup, Docker/image access, and exact dependency compatibility remain untested. Official cloud tool defaults do not establish this project's required stack.
 - Official SDK lifecycle/202/retry/reconciliation behavior and pg-boss retry/expiration/attempt semantics remain M0 evidence gates.
 - Exact Node patch, pnpm/packages, and Postgres image digest remain to be pinned at M0; native cloud database tests also require server/package provenance and do not verify the container path. Funded proof may be explicitly deferred under M0 for unavailable access; it is still required before M7/verified-testnet claims.
