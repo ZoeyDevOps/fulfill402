@@ -62,7 +62,9 @@ if (!entry) {
   console.error(`changed: unknown tool '${tool}'; expected one of ${Object.keys(TOOL_ENTRIES).join(", ")}`);
   process.exit(2);
 }
-const result = spawnSync(process.execPath, [entry, ...toolArgs, ...selected], {
+// `--` before the names: a changed file may legitimately be called `--foo.md`, and without the
+// terminator Prettier reads it as an option and exits 0 without checking it.
+const result = spawnSync(process.execPath, [entry, ...toolArgs, "--", ...selected], {
   stdio: "inherit",
   shell: false,
 });

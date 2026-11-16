@@ -19,7 +19,7 @@
 - **Blocked (owner):** funded Base Sepolia (M6 item 2, checklist section C) under ADR-070.
 - **Owner actions:**
   - Delete `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65`. They carry 12 assistant-authored commits, none of them in `main`.
-  - Open the PR so the CI workflow runs for the first time, and review the result.
+  - Review the three green CI runs on draft PR #13 and merge it.
   - Repository settings: labels, topics, About text, private vulnerability reporting, alerts and branch rules.
   - Merge, tag `v0.1.0`, and publish the release and the replay.
 - **Review findings addressed:** the lead review of Wave 1 and adversary round 2. Both lists are in M7_STATUS.md under "Lead review of Wave 1".

@@ -66,6 +66,28 @@ test("a populated scenario with the timeline and inspector open has no serious v
   expect(await seriousViolations(page)).toEqual([]);
 });
 
+test("the accessibility check reports an injected violation, so a clean page means something", async ({ page }) => {
+  // The two scans above prove nothing on their own: a mis-wired AxeBuilder, an empty rule set or a page that
+  // never loaded would also report zero violations. Inject the shape axe must catch and require the same
+  // helper to report it — the checklist's claim that the gate includes a control rests on this test.
+  await page.goto(server.url);
+  await expect(page.getByTestId("mode-label")).toHaveText("Recorded run — read only");
+  await page.evaluate(() => {
+    const image = document.createElement("img");
+    image.id = "injected-without-alt";
+    image.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    document.body.append(image);
+  });
+
+  const violations = await seriousViolations(page);
+  expect(
+    violations.some((violation) => violation.startsWith("image-alt")),
+    `expected an image-alt violation among ${JSON.stringify(violations)}`,
+  ).toBe(true);
+
+  await page.evaluate(() => document.querySelector("#injected-without-alt")?.remove());
+});
+
 test("the player, scrubber and timeline are operable from the keyboard", async ({ page }) => {
   // axe does not test keyboard operation, so this covers the part of the checklist it cannot — and every
   // assertion is an effect, not a focus change. Playback is paused before the scrubber step so the only thing
