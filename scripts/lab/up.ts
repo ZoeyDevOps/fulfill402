@@ -27,7 +27,7 @@ async function waitForHealth(port: number): Promise<boolean> {
     } catch {
       // Not ready yet.
     }
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   return false;
 }
@@ -60,7 +60,7 @@ async function main(): Promise<number> {
     portFree: portFreeOnLoopback,
     env: process.env,
   });
-  if (checks.some(check => check.status === "fail")) {
+  if (checks.some((check) => check.status === "fail")) {
     process.stdout.write(formatChecks(checks));
     process.stdout.write("lab:up stopped before starting anything.\n");
     return 1;
@@ -78,7 +78,9 @@ async function main(): Promise<number> {
   }
   const up = await runFixed("docker", upArgs(paths, { headless, waitTimeoutSeconds: 300 }), { env, inherit: true });
   if (up.code !== 0) {
-    process.stderr.write("lab:up: Compose did not bring every service to a healthy state; see the output above (pnpm lab:down keeps all data)\n");
+    process.stderr.write(
+      "lab:up: Compose did not bring every service to a healthy state; see the output above (pnpm lab:down keeps all data)\n",
+    );
     return 1;
   }
   if (!(await waitForHealth(settings.port))) {
@@ -88,7 +90,7 @@ async function main(): Promise<number> {
   process.stdout.write(
     [
       `Fulfill402 lab is ready at http://127.0.0.1:${settings.port}`,
-      "Payments: SIMULATED PAYMENTS. M2 admits one journaled purchase; report execution remains unavailable.",
+      "Payments: SIMULATED PAYMENTS. The lab runs a purchase through durable execution to a published report; funded testnet settlement remains unavailable.",
       `Buyer daemon: ${headless ? "not running (headless)" : "running"}`,
       "Stop with pnpm lab:down; databases and buyer state are kept.",
       "",

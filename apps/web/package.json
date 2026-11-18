@@ -13,7 +13,7 @@
     "test:e2e": "vite build && playwright test",
     "replay:build": "vite build --config replay/vite.config.ts",
     "replay:preview": "node replay/preview.ts",
-    "test:replay": "vite build --config replay/vite.config.ts && playwright test --config test/replay/playwright.config.ts --project static-only",
+    "test:replay": "vite build --config replay/vite.config.ts && playwright test --config test/replay/playwright.config.ts --project static-only --project accessibility",
     "replay:walkthrough": "vite build --config replay/vite.config.ts && playwright test --config test/replay/playwright.config.ts --project walkthrough"
   },
   "dependencies": {
@@ -22,6 +22,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.11.0",
     "@fulfill402/db": "workspace:*",
     "@fulfill402/runtime": "workspace:*",
     "@playwright/test": "1.64.1",

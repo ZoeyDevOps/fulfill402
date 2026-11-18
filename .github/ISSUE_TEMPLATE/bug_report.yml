@@ -15,7 +15,7 @@ body:
       label: Payment mode
       options:
         - Simulated
-        - Base Sepolia testnet
+        - Base Sepolia testnet (not implemented in v0.1.0; ADR-070)
         - Static replay
     validations:
       required: true
