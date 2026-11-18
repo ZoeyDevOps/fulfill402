@@ -98,7 +98,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 ## G. Authorship verification before release
 
 - [ ] Zoey reviews the complete diff and stages only intended files. — **Open:** the owner review and staging have not happened. Owner: Zoey.
-- [ ] Every default-branch implementation commit author is the intended verified Zoey identity; inspect committers too. Assistant task history is not merged accidentally. — **Open:** `git log --format='%cn <%ce>' HEAD | sort | uniq -c` gives 75 `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` and 13 `GitHub <noreply@github.com>` (the merge commits created in the web interface), and all 88 commits are authored by ZoeyDevOps; five non-default branches remain — `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65` carry 12 commits under the assistant identity, and `agent/fulfill402-m6-handoff` carries one owner commit — none an ancestor of `cd5a15f` (audit A8); `integration/m0-compatibility` is already an ancestor of `main`. The owner deletes the stale branches before publication. Owner: Zoey.
+- [ ] Every default-branch implementation commit author is the intended verified Zoey identity; inspect committers too. Assistant task history is not merged accidentally. — **Open:** at `cd5a15f`, `git log --format='%cn <%ce>' cd5a15f | sort | uniq -c` gives 75 `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` and 13 `GitHub <noreply@github.com>` (the merge commits created in the web interface), and all 88 commits are authored by ZoeyDevOps; five non-default branches remain — `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65` carry 12 commits under the assistant identity, and `agent/fulfill402-m6-handoff` carries one owner commit — none an ancestor of `cd5a15f` (audit A8); `integration/m0-compatibility` is already an ancestor of `main`. The owner deletes the stale branches before publication. Owner: Zoey.
 - [x] Commit messages contain no AI/provider Co-authored-by or other unwanted attribution trailers. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [x] No imported fork/bot commit history is merged accidentally. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [ ] Prepare a fresh owner-authored integration squash from current main; inspect author, committer, message, and trailers. Verify any GitHub-created merge/squash metadata too. — **Open:** the owner-authored integration squash does not exist yet. Owner: Zoey.
@@ -124,8 +124,8 @@ Only the owner can take these steps; an assistant takes none of them. The open i
 - Delete `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65`. They carry 12 assistant-authored commits outside `main`, and no pull request was opened from any of them, so deleting the branches removes those commits from the repository's refs. GitHub can still serve an unreferenced commit by its exact id until it garbage-collects it; branch deletion is not a history rewrite.
 - Set the repository labels and the milestone issues; set the About topics, the About text, and the website URL after the replay is published.
 - Enable private vulnerability reporting, the dependency and security alerts, and the branch rules that protect the default branch.
-- Review the three green CI runs on draft pull request #13 (`43497379955`, `43498379718`, `43907872272`) and merge it.
-- Mark the pull requests ready, merge them, tag `v0.1.0`, publish the release and the replay, and test the repository as a signed-out visitor.
+- Merged as PR #13 (`cd5a15f`) after four green pull-request runs (`43497379955`, `43498379718`, `43907872272`, `43911159208`); the first `main` run `44314670066` also finished success.
+- Tag `v0.1.0`, publish the release and the replay, delete the stale branches, and test the repository as a signed-out visitor.
 
 ## Optional post-launch polish
 

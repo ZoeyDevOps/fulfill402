@@ -11,11 +11,18 @@ import { BUILD_DIR, readBuiltReplay } from "./support.ts";
  */
 
 let server: StaticServer;
+let scenarios: ReturnType<typeof readBuiltReplay>["scenarios"];
 
 test.beforeAll(async () => {
-  readBuiltReplay();
+  ({ scenarios } = readBuiltReplay());
   server = await startStaticServer({ root: BUILD_DIR });
 });
+
+function runIdOf(scenarioId: string): string {
+  const scenario = scenarios.find((candidate) => candidate.id === scenarioId);
+  if (!scenario) throw new Error(`scenario ${scenarioId} is not in the replay manifest`);
+  return scenario.runId;
+}
 
 test.afterAll(async () => {
   await server.close();
@@ -38,9 +45,12 @@ test("the loaded replay has no serious or critical accessibility violation", asy
   expect(await seriousViolations(page)).toEqual([]);
 });
 
-// The trace loads asynchronously; scanning before it arrives checks an empty shell.
-async function waitForLoadedScenario(page: Page) {
-  // event-total is the bare count, or the word "unknown" before the trace arrives.
+// The trace loads asynchronously; scanning before it arrives checks an empty shell. Waiting for a number is
+// not enough: just after a scenario click the counter can still show the previous scenario's total, which is
+// how a CI run read the word "unknown" and failed. The run id is the identity of the loaded trace, so wait
+// for that first and only then read the count.
+async function waitForLoadedScenario(page: Page, scenarioId: string) {
+  await expect(page.getByTestId("run-id")).toHaveText(runIdOf(scenarioId));
   const counter = page.getByTestId("event-total");
   await expect(counter).not.toHaveText("unknown");
   const total = Number((await counter.innerText()).trim());
@@ -51,7 +61,7 @@ async function waitForLoadedScenario(page: Page) {
 test("a populated scenario with the timeline and inspector open has no serious violation", async ({ page }) => {
   await page.goto(server.url);
   await page.getByTestId("scenario-F2").click();
-  await waitForLoadedScenario(page);
+  await waitForLoadedScenario(page, "F2");
 
   // At the start the timeline is deliberately empty and says so; the rows appear once the playhead moves.
   await expect(page.getByTestId("at-start")).toBeVisible();
@@ -94,7 +104,7 @@ test("the player, scrubber and timeline are operable from the keyboard", async (
   // that can move the playhead is the key press.
   await page.goto(server.url);
   await page.getByTestId("scenario-F1").click();
-  await waitForLoadedScenario(page);
+  await waitForLoadedScenario(page, "F1");
 
   const play = page.getByTestId("play");
   await play.focus();

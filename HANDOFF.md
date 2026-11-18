@@ -15,7 +15,7 @@
   - On the round-2 candidate: the workflow's runnable steps 0 ×9, the workflow structure check 0, and both secret-scan negative controls 1, as intended.
 - **Not run:**
   - `test:integration`, `test:e2e` and `lab:scenarios`: not run in this branch's own worktree (no PostgreSQL there). They were run from a fresh clone at `cef5b5e`: `test:integration` 121 passed after the dashboard build, `test:e2e` 4 passed — see `docs/evidence/m7/fresh-clone-cef5b5e.md`.
-  - Linux, Firefox/WebKit, assistive technology, and funded Base Sepolia.
+  - Firefox/WebKit, assistive technology, and funded Base Sepolia. Linux is covered by the four `ubuntu-24.04` workflow runs; no Linux host was used interactively.
 - **Blocked (owner):** funded Base Sepolia (M6 item 2, checklist section C) under ADR-070.
 - **Owner actions:**
   - Delete the stale branches `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution`, `claude/dreamy-fermat-fedv65` and `agent/fulfill402-m6-handoff`, plus the already-merged `integration/m0-compatibility`. The four task branches carry 12 commits under the assistant identity; none is in `main`.
