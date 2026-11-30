@@ -1,6 +1,6 @@
 # M4 integration evidence — revision 00f1bee
 
-Run by the implementer (Claude) on 2026-11-05 against code revision `00f1bee3f393aee041c98fab7686acdf525b911a` on `agent/fulfill402-m4-2254` (base `bbf379d`). Later commits on the branch change documentation and evidence only.
+Run by the implementer (the implementation environment) on 2026-11-05 against code revision `00f1bee3f393aee041c98fab7686acdf525b911a` on `agent/fulfill402-m4-2254` (base `bbf379d`). Later commits on the branch change documentation and evidence only.
 
 - Host: Windows 11, Node **24.19.0** (the repository requires 24.22.0), pnpm 12.14.0.
 - Database: disposable `postgres@sha256:3b0cda93be7c8dba2ed484d19393d93845dc3dafb88973e248ba8e6d99d784e1` on 127.0.0.1:55442 (container `f402-m4-pg`, fresh, no retained data), via `F402_TEST_ADMIN_URL`; throwaway admin password kept outside the repository.

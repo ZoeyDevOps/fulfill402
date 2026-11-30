@@ -46,13 +46,13 @@ Exact package versions and SDK APIs must be proven and pinned in milestone M0. D
 
 The rest of the documents supply the detailed contracts, tests, security model, UI, demo script, and architecture decisions.
 
-## How to use your coding assistants
+## How to use your coding non-owner contributors
 
 1. Use the established repository root: `C:\Users\Zoey\Projects\x402`. The planning package has been flattened into it.
 2. Zoey reviews and performs the initial commit/push using [owner setup](docs/OWNER_SETUP.md).
-3. Connect Claude Code cloud using the [cloud guide](docs/CLAUDE_CLOUD.md). Keep the planning README until the application is runnable.
+3. Connect the cloud implementation environment using the [cloud guide](docs/CLAUDE_CLOUD.md). Keep the planning README until the application is runnable.
 4. Paste the [M0 assignment](docs/tasks/M0_CLAUDE_TASK.md). It authorizes M0 only, including routine implementation choices in that scope.
-5. Claude implements on its assigned task branch and updates [HANDOFF.md](HANDOFF.md). Codex independently reviews and verifies the finished work.
+5. The implementer works on its assigned task branch and updates [HANDOFF.md](HANDOFF.md). the independent reviewer independently reviews and verifies the finished work.
 6. Zoey reviews evidence and prepares the owner-authored integration commit using [authorship workflow](docs/12_AUTHORSHIP_AND_GIT.md).
 7. Assign M1 through M7 one at a time after reviewing each gate. One session edits a milestone; another may review its completed diff.
 8. Zoey alone integrates into main, merges, and releases. The bootstrap makes no commit or push.

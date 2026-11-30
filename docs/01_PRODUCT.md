@@ -37,7 +37,7 @@ A normal purchase action and selection of an existing recorded walkthrough are o
 | P11 | Logs and replay contain no usable credentials | Redaction tests and artifact inspection |
 | P12 | Public walkthrough has no live backend privileges | Static build and network inspection |
 | P13 | A stranger can reproduce the four controls | Fresh-clone checklist |
-| P14 | Default-branch implementation history is owner-authored through controlled integration | Author/committer/trailer inspection; task branches may contain assistant commits |
+| P14 | Default-branch implementation history is owner-authored through controlled integration | Author/committer/trailer inspection; task branches may contain non-owner contributor commits |
 
 ## Supported limits
 - One active live run at a time; one buyer principal and one seller.

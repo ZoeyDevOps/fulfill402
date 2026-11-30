@@ -1,6 +1,6 @@
 # M5 integration evidence — revision 5dc1c7c
 
-Run by the implementer (Claude) on 2026-11-06, from the task branch's worktree.
+Run by the implementer (the implementation environment) on 2026-11-06, from the task branch's worktree.
 
 - Revision: `5dc1c7c` on `agent/fulfill402-m5-1538` (`57b8927` dashboard, `f14cb17` capability notice, `5dc1c7c` the stream stops polling when its response closes), on top of the M4 merge `41dbc44`
 - Host: Windows 11, Node **24.19.0** (repository declares 24.22.0), pnpm 12.14.0

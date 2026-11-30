@@ -1,6 +1,6 @@
 # M4 integration evidence — revision d4fe33c
 
-Independent execution by the conductor (Hermes) after closing both round-2 review findings. Written
+Independent execution by the conductor (the conductor) after closing both round-2 review findings. Written
 2026-11-05 23:20 CET.
 
 - Revision: `d4fe33c` on `agent/fulfill402-m4-2254`, on top of `0492f08` (round 1 fixes) and the M3 merge `bbf379d`

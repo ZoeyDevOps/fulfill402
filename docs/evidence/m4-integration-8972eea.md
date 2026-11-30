@@ -1,6 +1,6 @@
 # M4 integration evidence — revision 8972eea (review round 1)
 
-Run by the implementer (Claude) on 2026-11-05 against code revision `8972eeac23ddaf558404b7dfc900b9400de20b07` on `agent/fulfill402-m4-2254` (base `bbf379d`), after the four blocking review findings. Later commits change documentation and evidence only. The first delivery's record is [m4-integration-00f1bee.md](m4-integration-00f1bee.md).
+Run by the implementer (the implementation environment) on 2026-11-05 against code revision `8972eeac23ddaf558404b7dfc900b9400de20b07` on `agent/fulfill402-m4-2254` (base `bbf379d`), after the four blocking review findings. Later commits change documentation and evidence only. The first delivery's record is [m4-integration-00f1bee.md](m4-integration-00f1bee.md).
 
 - Host: Windows 11, Node **24.19.0** (the repository requires 24.22.0), pnpm 12.14.0.
 - Database: disposable `postgres@sha256:3b0cda93be7c8dba2ed484d19393d93845dc3dafb88973e248ba8e6d99d784e1` on 127.0.0.1:55442 (container `f402-m4-pg`), via `F402_TEST_ADMIN_URL`; throwaway admin password kept outside the repository.

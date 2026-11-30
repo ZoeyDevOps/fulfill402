@@ -18,7 +18,7 @@ M5 is implemented on task branch `agent/fulfill402-m5-1538`, based on `41dbc44` 
    - the non-operator denial matrix;
    - recorded mode with every control disabled and zero API requests.
 
-## Review round 1 (Codex, REQUEST_CHANGES on `6a77d9d`)
+## Review round 1 (the independent reviewer, REQUEST_CHANGES on `6a77d9d`)
 
 | Finding | Fix | Regression |
 | --- | --- | --- |

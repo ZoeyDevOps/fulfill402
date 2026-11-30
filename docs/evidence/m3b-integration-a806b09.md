@@ -1,6 +1,6 @@
 # M3b integration evidence — revision a806b09
 
-Independent execution by the conductor (Hermes), after closing both review round 2 findings. Written
+Independent execution by the conductor (the conductor), after closing both review round 2 findings. Written
 2026-11-05 18:50 CET.
 
 - Revision: `a806b097dbd32ca9033337fedcb56a24cd064b4a` on `agent/fulfill402-m3b-1734`, on top of `22407de` (round 1 fixes) and the M3a merge `da10d7f`

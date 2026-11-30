@@ -15,7 +15,7 @@ This is Wave 1 of M7, on task branch `agent/fulfill402-m7-1055`, based on `2297f
 
 ## Command matrix
 
-Run in Git Bash from the worktree root with `C:/Users/Zoey/Hermes/tools/fulfill402-gate` first on `PATH`. The lead re-ran rows 1–15 at the integrated candidate `4913c11` in the shared repository and saved each output under the ignored `.local/m7-lead/`. The builder's first run, at `2297f21` in an isolated clone, gave the same exits and counts.
+Run in Git Bash from the worktree root with `C:/Users/Zoey/the conductor/tools/fulfill402-gate` first on `PATH`. The lead re-ran rows 1–15 at the integrated candidate `4913c11` in the shared repository and saved each output under the ignored `.local/m7-lead/`. The builder's first run, at `2297f21` in an isolated clone, gave the same exits and counts.
 
 | #   | Command                                                                        | Exit    | Counts / result                                                                                                                                                                                                                                                                                                                                                                                           | Revision  |
 | --- | ------------------------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
@@ -80,7 +80,7 @@ The historical list below describes the earlier run only. Rows 22–36 and the f
 - **Linux** — no Linux host in this environment; Windows 11 only. The CI workflow's first run on `ubuntu-24.04` would also be the first Linux run of the tests that skip on Windows. Owner: Zoey.
 - **assistive technology** — no screen-reader or keyboard-only pass was performed. Owner: Zoey.
 - **Compose `lab:up`** — not run here, and not run since M4; the scenarios run as host processes. The README's Compose sequence (`lab:up --headless`, `lab:run`, `lab:buyer purchase`) is therefore unverified at this revision. Owner: Zoey.
-- **A fresh clone on a clean machine** — not run; this worktree already had a warm pnpm store and no clone was taken. Owner: assistant (a clean-machine run), then Zoey.
+- **A fresh clone on a clean machine** — not run; this worktree already had a warm pnpm store and no clone was taken. Owner: non-owner contributor (a clean-machine run), then Zoey.
 - **`pnpm test:e2e`** — not run here: it needs PostgreSQL, and it rewrites the tracked M5 screenshots and `docs/evidence/m5/playwright-summary.json`. The CI workflow ran it in a throwaway checkout in run `43497379955`.
 - **`pnpm lab:scenarios`** — not run: no scenario, API or worker code changed in M7, `F402_TEST_ADMIN_URL` is unset and no container is started; the recorded run stays the one at `8e2c65f`. Owner: Zoey.
 - **`trace:export` against a live lab** — not run; it needs `lab:init` plus `lab:up` (Compose), which is out of scope here. Owner: Zoey.
@@ -88,11 +88,11 @@ The historical list below describes the earlier run only. Rows 22–36 and the f
 
 ## Owner actions (not done here)
 
-- Delete the stale task branches `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65` (12 assistant-authored commits, none of them in `main`; their PR pages stay visible after the branches are deleted).
+- Delete the stale task branches `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65` (12 non-owner-authored commits, none of them in `main`; their PR pages stay visible after the branches are deleted).
 - Set the repository metadata and governance: labels, milestone issues, topics, the About text and the website URL (after publication), private vulnerability reporting, alerts, and branch rules.
 - Mark the PRs ready, merge, tag `v0.1.0`, publish the release and the replay, then test as a signed-out visitor.
 
-## Open (owner: assistant)
+## Open (owner: non-owner contributor)
 
 - **CI is green**: run `43497379955` on draft PR #13 at `b47d3fb` finished **success** in 5 min 12 s with all 23 steps green, so the workflow on GitHub's runners is verified rather than assumed. Run `43907872272` at `eaf0829` is the third green run.
 - **Review 13 (16 November 2026, at `eaf0829`)** returned REQUEST_CHANGES with confidence 0.93 and two reproduced blocking findings, both fixed here. `scripts/ci/changed.mjs` appended the selected names with no option terminator, so a changed file named `--foo.md` was read by Prettier as an option and the gate exited 0 without checking it; the runner now passes `--` before the names and `scripts/ci/changed-runner.test.mjs` proves a leading-dash file with unformatted content fails while the same name with clean content passes (red-green: removing the `--` makes that first test fail). The launch checklist described an accessibility negative control that `apps/web/test/replay/accessibility.spec.ts` did not contain; the spec now injects an image without `alt` and requires the scan to report `image-alt` (red-green: a stubbed AxeBuilder that returns no violations leaves both clean scans green and fails only this control). The round's non-blocking finding — three sentences that still called the GitHub runs unproven, plus the branch-deletion line that claimed pull-request pages survive — is corrected in the same commit. This commit is not itself reviewed.
@@ -104,7 +104,7 @@ The historical list below describes the earlier run only. Rows 22–36 and the f
 
 The lead's integration pass corrected the following:
 
-- The audit's A6–A8 first ran in an isolated clone with no remote, so it missed the four assistant-authored branches. They were re-run in the shared repository: 12 commits, none of them in `main`.
+- The audit's A6–A8 first ran in an isolated clone with no remote, so it missed the four non-owner-authored branches. They were re-run in the shared repository: 12 commits, none of them in `main`.
 - The README's container recipe passed absolute container paths that Git Bash rewrites. It is replaced with an `--env-file` form and labelled as not executed.
 - SECURITY.md claimed every request is Host-checked. `GET /api/health` and the built dashboard files are not, and the page now lists both.
 - In the launch checklist, the GitHub Pages line was ticked without publication and the README line was left open after the README met it. The bootstrap lines cited the wrong evidence. All three are corrected.

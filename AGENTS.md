@@ -6,7 +6,7 @@ Fulfill402 is a portfolio resilience lab, not a production payment service. The 
 ## Git ownership
 Assistants may commit and push to their assigned task branch. Only Zoey may integrate changes into main, merge pull requests, or publish releases. Assistants must not push directly to main, force-push shared branches, or modify repository governance without an explicit task.
 
-Bootstrap preparation (19 October 2026) left files uncommitted. In a subsequent explicit instruction, Zoey authorized Codex to execute the initial commit and push on her behalf using her confirmed GitHub-associated identity. This one-time authorization does not permit later direct-main pushes. Later milestones use assigned task branches. Do not create release tags, rewrite shared history, change global Git configuration, invent author identities, add AI/provider attribution trailers, or generate contributor lists. Follow docs/12_AUTHORSHIP_AND_GIT.md for owner integration.
+Bootstrap preparation (19 October 2026) left files uncommitted. In a subsequent explicit instruction, Zoey authorized the independent reviewer to execute the initial commit and push on her behalf using her confirmed GitHub-associated identity. This one-time authorization does not permit later direct-main pushes. Later milestones use assigned task branches. Do not create release tags, rewrite shared history, change global Git configuration, invent author identities, add AI/provider attribution trailers, or generate contributor lists. Follow docs/12_AUTHORSHIP_AND_GIT.md for owner integration.
 
 Zoey chooses and verifies the commit email. Never invent a noreply address. Required third-party license notices remain intact.
 
@@ -30,5 +30,5 @@ Read docs/03_DATA_AND_STATES.md and docs/04_PAYMENTS_AND_RECOVERY.md before chan
 No runtime commands exist in the planning-only package. Once implemented, the root scripts in docs/TOOLKIT.md become the canonical interface. Use real Postgres integration tests and deterministic failure checkpoints. Base Sepolia tests require explicit opt-in and must not run on untrusted pull requests.
 
 ## Collaboration
-Codex handles bootstrap, independent review, local verification, and troubleshooting. Claude is the primary milestone implementer. Zoey makes final decisions, integrates into main, merges, and releases. AGENTS.md is the shared instruction source; CLAUDE.md imports it. No assistant-specific memory file is authoritative. Put portable progress in HANDOFF.md. If multiple tools are used, avoid simultaneous edits to the same milestone. Reviewers return findings; the implementation owner makes the changes.
+An independent reviewer handles bootstrap, review, local verification and troubleshooting. The implementer writes the milestone work. Zoey makes final decisions, integrates into main, merges, and releases. AGENTS.md is the shared instruction source; CLAUDE.md imports it. No non-owner contributor-specific memory file is authoritative. Put portable progress in HANDOFF.md. If multiple tools are used, avoid simultaneous edits to the same milestone. Reviewers return findings; the implementation owner makes the changes.
 

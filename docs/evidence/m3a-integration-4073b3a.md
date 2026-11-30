@@ -1,6 +1,6 @@
 # M3a integration evidence — revision 4073b3a
 
-Independent execution by the conductor (Hermes), not by the implementer. Written 2026-11-05 01:55 CET to
+Independent execution by the conductor (the conductor), not by the implementer. Written 2026-11-05 01:55 CET to
 close review round 2 finding 2: the status file claimed 81 integration tests, but the captured output in
 the run log belonged to an earlier candidate, and the adversary's sandbox had no database to check with.
 

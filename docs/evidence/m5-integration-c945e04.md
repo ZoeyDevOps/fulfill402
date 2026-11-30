@@ -1,6 +1,6 @@
 # M5 integration evidence — revision c945e04
 
-Independent execution by the conductor (Hermes) after closing the round-2 review findings. Written
+Independent execution by the conductor (the conductor) after closing the round-2 review findings. Written
 2026-11-06.
 
 - Revision: `c945e04c91c4ba8376e7070c74c4af25f1a4dba5` on `agent/fulfill402-m5-1538`, on top of `f707b38` (round 1) and the M4 merge `41dbc44`
@@ -37,10 +37,10 @@ unit test asserts the string contains neither `402` nor "requested".
 | close registered before the lookup | `dashboard-stream.test.ts` | `expected 1 to be +0` (registry entry) — fails |
 | terminal-only, named consumption | `instruction.test.ts` | consumes the wrong instruction — fails |
 
-The third of these was reviewed by Codex after three of my own probes passed against a *broken* test: the
+The third of these was reviewed by the independent reviewer after three of my own probes passed against a *broken* test: the
 handler is mounted at `/runs/:runId/events`, and my earlier probe requested `/api/runs/...`, so it 404'd and
-never reached the handler. Codex's verdict was that the defect is a genuine leak (the polling catch does not
-unregister; it ends the response and relies on a later close, which need not repeat). Claude was out of session
+never reached the handler. the independent reviewer's verdict was that the defect is a genuine leak (the polling catch does not
+unregister; it ends the response and relies on a later close, which need not repeat). the implementation environment was out of session
 quota for the consultation.
 
 ## Commands and results

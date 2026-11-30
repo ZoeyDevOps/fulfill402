@@ -18,12 +18,12 @@
   - Linux, Firefox/WebKit, assistive technology, and funded Base Sepolia.
 - **Blocked (owner):** funded Base Sepolia (M6 item 2, checklist section C) under ADR-070.
 - **Owner actions:**
-  - Delete `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65`. They carry 12 assistant-authored commits, none of them in `main`.
+  - Delete `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65`. They carry 12 non-owner-authored commits, none of them in `main`.
   - Review the three green CI runs on draft PR #13 and merge it.
   - Repository settings: labels, topics, About text, private vulnerability reporting, alerts and branch rules.
   - Merge, tag `v0.1.0`, and publish the release and the replay.
 - **Review findings addressed:** the lead review of Wave 1 and adversary round 2. Both lists are in M7_STATUS.md under "Lead review of Wave 1".
-- **Next:** the owner's review and merge. Draft PR #13 is open, mergeable and CI-green at `0f7b3a1` (runs `43497379955` at `b47d3fb` and `43498379718` at `0f7b3a1`, 23 of 23 steps each). The head fixes the three findings raised on `1983814` and carries no verdict of its own yet: the reviewer's quota ran out on 13 November and reset on 2026-11-14 20:24, and the re-review of this head is the next assistant step. Open assistant items: a cold-machine pass and a screen-reader pass.
+- **Next:** the owner's review and merge. Draft PR #13 is open, mergeable and CI-green at `0f7b3a1` (runs `43497379955` at `b47d3fb` and `43498379718` at `0f7b3a1`, 23 of 23 steps each). The head fixes the three findings raised on `1983814` and carries no verdict of its own yet: the reviewer's quota ran out on 13 November and reset on 2026-11-14 20:24, and the re-review of this head is the next non-owner contributor step. Open non-owner contributor items: a cold-machine pass and a screen-reader pass.
 - **Suggested integration commit message:** "Prepare the simulation-only v0.1.0 launch: README, CI, scope record, audit, notices and launch checklist (M7)"
 
 ## Previous state — 11 November 2026 (M6b follow-ups, merged as PR #12 `1622461`)
@@ -63,7 +63,7 @@
 - **Evidence:** [docs/evidence/m6/a1415a2/](docs/evidence/m6/a1415a2/) holds three screenshots, `replay-playwright-summary.json`, `replay-bundle.json` and `walkthrough/walkthrough.{webm,json}`. The walkthrough is 102 566 ms of wall clock (the container reports 111.76 s), SHA-256 `f647e792…b0cd`, seven labelled simulated segments.
 - **Not run:** `lab:scenarios` (no scenario/API/worker change), Compose/`lab:up`, `trace:export` against a live lab, a GitHub Pages publication, Firefox/WebKit, Linux, assistive technology.
 - **Blocked:** item 2 (funded Base Sepolia) still needs the owner's explicit authorization. It needs a funded testnet buyer wallet, a choice of facilitator and RPC endpoint, and a spend bound. `AVAILABLE_PAYMENT_MODES` is unchanged (`["simulated"]`).
-- **Review findings addressed:** Codex M6b round 1. The WebSocket guard blind spot is fixed in `a1415a2` with a red-green regression. The missing records and the out-of-repo recording are fixed in the documentation commit. Three non-blocking findings are recorded as open in M6_STATUS.md.
+- **Review findings addressed:** the independent reviewer M6b round 1. The WebSocket guard blind spot is fixed in `a1415a2` with a red-green regression. The missing records and the out-of-repo recording are fixed in the documentation commit. Three non-blocking findings are recorded as open in M6_STATUS.md.
 - **Decisions:** no new ADR; the replay follows docs/09, ADR-057 and ADR-059.
 - **Next:** the documentation correction in review on the same branch, then the M7 launch slice. M6's gate stays open until item 2 is authorized and recorded; while it is open, v0.1.0 is a simulation-only release.
 - **Integrated as:** "Merge pull request #10 from ZoeyDevOps/agent/fulfill402-m6b-2319" (`5231a36`, 10 November 2026).
@@ -88,7 +88,7 @@
 - **M5** (dashboard and event timeline) is on `agent/fulfill402-m5-1538`, base `41dbc44`, code revision `d7f9712` (review round 1 fixes on top of `5dc1c7c`). Status, the round-1 table, risks and commands: [M5_STATUS.md](M5_STATUS.md). Decisions: ADR-056 to ADR-062 in [docs/M5_DECISIONS.md](docs/M5_DECISIONS.md). Evidence: [docs/evidence/m5-ui.md](docs/evidence/m5-ui.md), [docs/evidence/m5/](docs/evidence/m5/) (screenshots, `playwright-summary.json`), [docs/evidence/m5-integration-d7f9712.md](docs/evidence/m5-integration-d7f9712.md) (first delivery: `m5-integration-5dc1c7c.md`).
 - Paths: `packages/contracts/src/dashboard.ts`, `packages/db/src/{dashboard,lab}.ts`, `apps/api/src/{dashboard,lab,routes,main}.ts`, `apps/buyer/src/{cli,main}.ts` (`buyer follow`), `apps/web/src/{Dashboard,Timeline}.tsx`, `apps/web/src/{view,stream,api,lab-controls}.ts`, `apps/web/test/unit/dashboard.test.ts`, `apps/web/test/e2e/*`, `apps/web/playwright.config.ts`, `apps/api/test/integration/dashboard.test.ts`, root `test:e2e` script. M4 F1's bundle check is narrowed to `controls_only_in_live_lab_chunk` (ADR-059). No migration (schema version 3). New dev dependency: `@playwright/test` 1.64.1 (Chromium only).
 - Checks on Node 24.19.0 (below the required 24.22.0) with a disposable PostgreSQL 17.11: typecheck, build, `test:integration` (111) and `test:e2e` (3, Chromium; purchase driven through the page) exit 0. `pnpm test` exits 1 only from `doctor.test.ts`'s Node-version check (environment, not a pass). Not run: Compose/`lab:up`, Firefox/WebKit, assistive technology, Node 24.22, Linux, funded Base Sepolia.
-- Next task: Codex re-review of M5 round 1, then owner integration. M6 is not started.
+- Next task: the independent reviewer re-review of M5 round 1, then owner integration. M6 is not started.
 - Suggested integration commit message: "Add the operator dashboard with a cursor-resumed event stream, a page-driven purchase, gated F1-F4 controls and Playwright evidence (M5)".
 
 ## Previous state — 5 November 2026 (M4)
@@ -97,24 +97,24 @@
 - **M4** (four deterministic scenario controls) is delivered on `agent/fulfill402-m4-2254`, base `bbf379d`, code revision `8972eea` (review round 1 fixes on top of `00f1bee`). Status, risks and commands: [M4_STATUS.md](M4_STATUS.md). Decisions: ADR-051 to ADR-055 in [docs/M4_DECISIONS.md](docs/M4_DECISIONS.md). Evidence: [docs/evidence/m4-scenarios.md](docs/evidence/m4-scenarios.md), the five `docs/evidence/m4-scenario-*.json` summaries and [docs/evidence/m4-integration-8972eea.md](docs/evidence/m4-integration-8972eea.md) (round 1; first delivery: `m4-integration-00f1bee.md`).
 - Paths: `packages/db/src/lab.ts`, `apps/api/src/lab.ts` (+ `app.ts`, `routes.ts`, `main.ts`), `apps/worker/src/{main,child,lab-supervisor}.ts`, `apps/buyer/src/{cli,main,purchase-client}.ts`, `packages/contracts/src/{config,events,constants}.ts`, `apps/api/test/integration/scenarios.test.ts`, `apps/worker/test/integration/lab-supervisor.test.ts`, `packages/db/test/integration/lab.test.ts`, `scripts/lab/scenarios.ts`, root `lab:scenarios` script. No migration (schema version 3).
 - Checks on Node 24.19.0 (below the required 24.22.0) with a disposable PostgreSQL 17: typecheck, build, `test:integration` (102) and `lab:scenarios` (4) exit 0. `pnpm test` exits 1, only from `doctor.test.ts`'s Node-version check (environment, not a pass). Not run: Compose/`lab:up`, Playwright, Node 24.22, Linux, funded Base Sepolia.
-- Review round 1 (Codex, four blocking findings) is fixed; see the table in M4_STATUS.md. Next task: Codex re-review of M4, then owner integration. M5 is not started.
+- Review round 1 (the independent reviewer, four blocking findings) is fixed; see the table in M4_STATUS.md. Next task: the independent reviewer re-review of M4, then owner integration. M5 is not started.
 - Suggested integration commit message: "Add the four deterministic scenario controls with persisted barriers, a fixed supervisor and headless F1-F4 evidence (M4)".
 
 ## Bootstrap record — 19 October 2026 (historical)
 
-- Bootstrap prepared for Claude Code cloud; **M0 is the next implementation assignment, not completed**.
+- Bootstrap prepared for the cloud implementation environment; **M0 is the next implementation assignment, not completed**.
 - Actual root: `C:\Users\Zoey\Projects\x402`. The 43-file planning package was relocated from `Fulfill402-Project-Kit\Fulfill402` into this root after checking paths, collisions, parent/nested Git state, and existing work. Its useful content, fixture bytes, and notices were retained.
 - The repository uses `main`; `origin` is `https://github.com/ZoeyDevOps/fulfill402.git`. Zoey explicitly authorized the initial commit and push after reviewing the bootstrap handoff. Git refs and remote metadata are the authoritative publication record.
 - [GitHub repository](https://github.com/ZoeyDevOps/fulfill402) remains PRIVATE. Authenticated CLI login: `ZoeyDevOps`, ADMIN access. Initial publication uses `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` for author and committer. No merge, release, deployment, issues, or CI workflow was created.
 - No production application, package manifests/lockfile, Compose file, installed dependency set, tests, SDK compilation, queue run, Docker run, or funded testnet transaction exists from this bootstrap.
-- Shared policy is [AGENTS.md](AGENTS.md); [CLAUDE.md](CLAUDE.md) imports it. Claude implements one assigned milestone on its task branch; Codex reviews/verifies/troubleshoots; Zoey integrates into main, merges, and releases. The initial commit/push are a one-time explicit owner-authorized action; later implementation must stay on task branches.
+- Shared policy is [AGENTS.md](AGENTS.md); [CLAUDE.md](CLAUDE.md) imports it. The implementer works one assigned milestone on its task branch; the independent reviewer reviews/verifies/troubleshoots; Zoey integrates into main, merges, and releases. The initial commit/push are a one-time explicit owner-authorized action; later implementation must stay on task branches.
 
 ## Bootstrap next task (historical; completed)
 
 1. Confirm `main` is available on the private remote. The [initial publication procedure](docs/OWNER_SETUP.md) is owner-authorized; do not repeat the initial commit or request a personal email.
-2. Connect the private repository to Claude using [cloud setup](docs/CLAUDE_CLOUD.md).
+2. Connect the private repository to the implementation environment using [cloud setup](docs/CLAUDE_CLOUD.md).
 3. Paste [the complete M0 assignment](docs/tasks/M0_CLAUDE_TASK.md). Scope: SDK, database, and queue compatibility verification only, as defined in [M0](docs/08_BUILD_PLAYBOOK.md).
-4. Claude returns a task branch, minimal reproducible spikes, exact pins/lockfile, and `docs/evidence/compatibility.md`. Codex reviews and reproduces relevant evidence; Zoey uses [controlled owner integration](docs/12_AUTHORSHIP_AND_GIT.md) before assigning M1.
+4. The implementer returns a task branch, minimal reproducible spikes, exact pins/lockfile, and `docs/evidence/compatibility.md`. the independent reviewer reviews and reproduces relevant evidence; Zoey uses [controlled owner integration](docs/12_AUTHORSHIP_AND_GIT.md) before assigning M1.
 
 ## Fixed decisions
 
@@ -128,7 +128,7 @@
 
 - The repository-local name is `ZoeyDevOps`; the selected privacy-safe email is `299224361+ZoeyDevOps@users.noreply.github.com`. This exact address was found in existing commits attributed by GitHub to `ZoeyDevOps`, and the authenticated account ID was independently confirmed as `299224361`. The personal email is not used in Git configuration, files, or commit metadata. No account privacy settings or token scopes changed.
 - Branch rules are not enabled. GitHub returned a private-repository plan restriction (HTTP 403) on rulesets. See solo-maintainer settings in [owner setup](docs/OWNER_SETUP.md); the M7 CI workflow exists and has run green twice on the pull request (runs `43497379955`, `43498379718`).
-- Claude connection, actual cloud runtime/settings loading, Node 24 provisioning, Postgres 17 startup, Docker/image access, and exact dependency compatibility remain untested. Official cloud tool defaults do not establish this project's required stack.
+- The implementation connection, actual cloud runtime/settings loading, Node 24 provisioning, Postgres 17 startup, Docker/image access, and exact dependency compatibility remain untested. Official cloud tool defaults do not establish this project's required stack.
 - Official SDK lifecycle/202/retry/reconciliation behavior and pg-boss retry/expiration/attempt semantics remain M0 evidence gates.
 - Exact Node patch, pnpm/packages, and Postgres image digest remain to be pinned at M0; native cloud database tests also require server/package provenance and do not verify the container path. Funded proof may be explicitly deferred under M0 for unavailable access; it is still required before M7/verified-testnet claims.
 

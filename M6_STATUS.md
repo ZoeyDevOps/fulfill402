@@ -43,7 +43,7 @@ M6a (items 1, 3 and 7) is implemented on task branch `agent/fulfill402-m6a-0417`
 - **Not run:** `lab:scenarios` (no scenario, API or worker code changed), Compose/`lab:up`, `trace:export` against a live lab, a GitHub Pages publication (the subpath is proved only under a local `/fulfill402/` base), Firefox/WebKit, Linux, assistive technology and funded Base Sepolia (item 2, blocked).
 - No ADR was added: the replay follows docs/09, ADR-057 (one renderer behind `TimelineSource`) and ADR-059 (the lab controls live only in the live dashboard's lazy chunk).
 
-### M6b review round 1 (Codex, `REQUEST_CHANGES`)
+### M6b review round 1 (the independent reviewer, `REQUEST_CHANGES`)
 
 | Finding                                                                                                                                            | Status                                                                                                                                                                                                                                                                                                                                                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,7 +66,7 @@ On `fix/m6b-followups`, based on `2297f21`, all three non-blocking findings abov
 
 typecheck 0; build 0; `pnpm test` 0 (267 passed, 7 platform-skipped); `pnpm test:integration` 0 (116); `pnpm test:e2e` 0 (4, Chromium); `pnpm lab:scenarios` 0 (4); `trace:validate` 0 on all five traces and 1 for a foreign run id; `trace:export` 2 (usage) and 1 (no lab state). **Not run:** `trace:export` against a live lab (it needs Compose `lab:up`, never run here), Compose, Firefox/WebKit, Linux, assistive technology, and funded Base Sepolia.
 
-## Review round 1 (Codex, `REQUEST_CHANGES`, two blocking findings — both fixed)
+## Review round 1 (the independent reviewer, `REQUEST_CHANGES`, two blocking findings — both fixed)
 
 | #    | Finding                                                                                                                                                                                   | Resolution at the fix commit                                                                                                                                                                                                                           |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

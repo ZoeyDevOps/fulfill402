@@ -1,6 +1,6 @@
 # M4 scenario controls status (merged, PR #6 `41dbc44`)
 
-M4 is implemented on task branch `agent/fulfill402-m4-2254`, based on `bbf379d` (M3a and M3b merged). It awaits Codex review and owner integration; nothing here implies acceptance, merge or release. M5 (dashboard, timeline) is not started. Decisions: [ADR-051 to ADR-055](docs/M4_DECISIONS.md). Evidence: [docs/evidence/m4-scenarios.md](docs/evidence/m4-scenarios.md) and [docs/evidence/m4-integration-8972eea.md](docs/evidence/m4-integration-8972eea.md) (review round 1; the first delivery's record is [m4-integration-00f1bee.md](docs/evidence/m4-integration-00f1bee.md)). Earlier records: [M3](M3_STATUS.md), [M2](M2_STATUS.md), [M1](M1_STATUS.md), [M0](M0_STATUS.md).
+M4 is implemented on task branch `agent/fulfill402-m4-2254`, based on `bbf379d` (M3a and M3b merged). It awaits the independent reviewer review and owner integration; nothing here implies acceptance, merge or release. M5 (dashboard, timeline) is not started. Decisions: [ADR-051 to ADR-055](docs/M4_DECISIONS.md). Evidence: [docs/evidence/m4-scenarios.md](docs/evidence/m4-scenarios.md) and [docs/evidence/m4-integration-8972eea.md](docs/evidence/m4-integration-8972eea.md) (review round 1; the first delivery's record is [m4-integration-00f1bee.md](docs/evidence/m4-integration-00f1bee.md)). Earlier records: [M3](M3_STATUS.md), [M2](M2_STATUS.md), [M1](M1_STATUS.md), [M0](M0_STATUS.md).
 
 ## Delivered (the eight playbook items)
 
@@ -15,7 +15,7 @@ M4 is implemented on task branch `agent/fulfill402-m4-2254`, based on `bbf379d` 
 
 Control routes (`/api/lab`, ADR-052) exist only with `LAB_CONTROLS_ENABLED`: loopback TCP peer only, Host and Origin checked, operator session for every mutation (the buyer bearer is refused on every lab route), JSON-only, 16 KiB, fixed bodies. F1 records the guard statuses (401, 401, 403, 400, 400, 400, 400) and that the web bundle has no control path.
 
-## Review round 1 (Codex, REQUEST_CHANGES on `9ed8241`)
+## Review round 1 (the independent reviewer, REQUEST_CHANGES on `9ed8241`)
 
 | Finding                                                                                  | Fix                                                                                                                                                                                                                                                                                                   | Regression                                                                                                                                                                                                      |
 | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

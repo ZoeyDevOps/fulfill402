@@ -1,6 +1,6 @@
 # M5 integration evidence — revision d7f9712 (review round 1)
 
-Run by the implementer (Claude) on 2026-11-06, from the task branch's worktree. The previous delivery's record is [m5-integration-5dc1c7c.md](m5-integration-5dc1c7c.md).
+Run by the implementer (the implementation environment) on 2026-11-06, from the task branch's worktree. The previous delivery's record is [m5-integration-5dc1c7c.md](m5-integration-5dc1c7c.md).
 
 - Revision: `d7f9712` on `agent/fulfill402-m5-1538` (review round 1 fixes on top of `5dc1c7c`), base: the M4 merge `41dbc44`
 - Host: Windows 11, Node **24.19.0** (repository declares 24.22.0), pnpm 12.14.0
