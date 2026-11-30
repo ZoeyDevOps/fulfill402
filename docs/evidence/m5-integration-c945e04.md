@@ -31,13 +31,13 @@ unit test asserts the string contains neither `402` nor "requested".
 
 ## Red-green: each fix fails without it
 
-| Fix reverted | Test | Result |
-| --- | --- | --- |
-| `duplicate` passthrough in the buyer follower | `f2.spec.ts` | `Expected: 2, Received: 1` — fails |
-| close registered before the lookup | `dashboard-stream.test.ts` | `expected 1 to be +0` (registry entry) — fails |
-| terminal-only, named consumption | `instruction.test.ts` | consumes the wrong instruction — fails |
+| Fix reverted                                  | Test                       | Result                                         |
+| --------------------------------------------- | -------------------------- | ---------------------------------------------- |
+| `duplicate` passthrough in the buyer follower | `f2.spec.ts`               | `Expected: 2, Received: 1` — fails             |
+| close registered before the lookup            | `dashboard-stream.test.ts` | `expected 1 to be +0` (registry entry) — fails |
+| terminal-only, named consumption              | `instruction.test.ts`      | consumes the wrong instruction — fails         |
 
-The third of these was reviewed by the independent reviewer after three of my own probes passed against a *broken* test: the
+The third of these was reviewed by the independent reviewer after three of my own probes passed against a _broken_ test: the
 handler is mounted at `/runs/:runId/events`, and my earlier probe requested `/api/runs/...`, so it 404'd and
 never reached the handler. the independent reviewer's verdict was that the defect is a genuine leak (the polling catch does not
 unregister; it ends the response and relies on a later close, which need not repeat). the implementation environment was out of session

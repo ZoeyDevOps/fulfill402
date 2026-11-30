@@ -20,6 +20,7 @@ pnpm test:e2e                                          exit 0  3 passed (Chromiu
 `pnpm test` failing is an environment failure, not a pass. The single failing test asserts the Node version, and this host runs 24.19.0.
 
 ## What the round-1 tests cover
+
 - **API** (`test/integration/dashboard.test.ts`, 7 tests, 3 new):
   - An armed F1 response is reported `held` while the real barrier holds it, still `held` 300 ms later, and `dropped` only after the release and the API's recorded drop. The held request itself ends without a response.
   - The purchase instruction: a buyer-only read-only route (operator session 401, none 401, buyer bearer on the lab route 401). A second arm while pending is 409. The buyer's order applies the instruction (APPLIED, one `scenario.applied` correlated to the order). Arming after the order is 409 `order_exists`.

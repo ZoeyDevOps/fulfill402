@@ -20,12 +20,12 @@ pnpm test:integration            exit 0
 
 `pnpm test:integration` totals, per workspace package, from the captured run:
 
-| package | files | tests |
-| --- | --- | --- |
-| db | 5 passed | 39 passed |
-| worker | 1 passed | 3 passed |
-| payments | 1 passed | 2 passed |
-| api | 3 passed | 37 passed |
+| package   | files         | tests                   |
+| --------- | ------------- | ----------------------- |
+| db        | 5 passed      | 39 passed               |
+| worker    | 1 passed      | 3 passed                |
+| payments  | 1 passed      | 2 passed                |
+| api       | 3 passed      | 37 passed               |
 | **total** | **10 passed** | **81 passed, 0 failed** |
 
 The claim in `M3_STATUS.md` is therefore true at this revision. The earlier discrepancy was provenance: the

@@ -20,7 +20,8 @@ pnpm test:e2e                                       exit 0  3 passed (Chromium),
 `pnpm test` failing is an environment failure, not a pass. The one failing test asserts the Node version, and this host has 24.19.0.
 
 The API's 54 integration tests include the four new tests in `test/integration/dashboard.test.ts`:
-- the snapshot's cursor and its null *authorizations created*;
+
+- the snapshot's cursor and its null _authorizations created_;
 - the refusal matrix for the buyer, no session, a foreign Origin, a foreign Host, malformed cursors and an unknown run;
 - SSE `id` = seq with `Last-Event-ID` resume (no replay, no skip, live tail, header over query);
 - the display allowlist (an unlisted key is withheld and counted).
@@ -28,7 +29,9 @@ The API's 54 integration tests include the four new tests in `test/integration/d
 They also include the M4 scenarios, whose F1 bundle check is now `controls_only_in_live_lab_chunk` (ADR-059).
 
 ## A failure during the run, and its cause
+
 The first `pnpm test:integration` attempt (on `57b8927`) failed in two places:
+
 1. `packages/db` `cli.test.ts` failed because of the environment. The first container's admin password was 12 characters, and the secret-file rule needs 16–256 printable characters. Recreating the container with a compliant password fixed it; no code changed.
 2. `apps/api` `startup.test.ts` failed because of a real regression: the new dashboard had dropped the capability notice that the test requires in the served bundle. `f14cb17` restores it. The same suite also ran green at `f14cb17`. Every number above comes from the final run at `5dc1c7c`.
 
