@@ -1,6 +1,6 @@
 {
   "name": "fulfill402",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "A crash-recovery playground for paid jobs over x402.",
   "license": "MIT",

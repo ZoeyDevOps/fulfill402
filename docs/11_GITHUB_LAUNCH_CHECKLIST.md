@@ -2,7 +2,7 @@
 
 **Repository:** [ZoeyDevOps/fulfill402](https://github.com/ZoeyDevOps/fulfill402), created empty and private during bootstrap.
 **Target first release:** v0.1.0, simulation-only ([ADR-070](M7_DECISIONS.md)).
-**Current status:** M0–M6 merged at `2297f21`; M7 Wave 1 is on `agent/fulfill402-m7-1055`, not merged; no tag, no release; the repository is private.
+**Current status:** M0–M7 merged at `cd5a15f` (PR #13); v0.1.0 is the first release; the repository is private until the owner publishes it.
 v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
 
 ## A. Ownership and repository setup
@@ -98,7 +98,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 ## G. Authorship verification before release
 
 - [ ] Zoey reviews the complete diff and stages only intended files. — **Open:** the owner review and staging have not happened. Owner: Zoey.
-- [ ] Every default-branch implementation commit author is the intended verified Zoey identity; inspect committers too. Assistant task history is not merged accidentally. — **Open:** `git log --format='%cn <%ce>' 2297f21 | sort | uniq -c` gives 43 `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` and 11 `GitHub <noreply@github.com>`, and all 54 commits are authored by ZoeyDevOps; four branches still carry assistant-authored commits outside `main` — `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65` — with 12 assistant-authored commits, none of them an ancestor of `2297f21` (audit A8); the owner deletes them before publication. Owner: Zoey.
+- [ ] Every default-branch implementation commit author is the intended verified Zoey identity; inspect committers too. Assistant task history is not merged accidentally. — **Open:** at `cd5a15f`, `git log --format='%cn <%ce>' cd5a15f | sort | uniq -c` gives 75 `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` and 13 `GitHub <noreply@github.com>` (the merge commits created in the web interface), and all 88 commits are authored by ZoeyDevOps; five non-default branches remain — `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65` carry 12 commits under the assistant identity, and `agent/fulfill402-m6-handoff` carries one owner commit — none an ancestor of `cd5a15f` (audit A8); `integration/m0-compatibility` is already an ancestor of `main`. The owner deletes the stale branches before publication. Owner: Zoey.
 - [x] Commit messages contain no AI/provider Co-authored-by or other unwanted attribution trailers. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [x] No imported fork/bot commit history is merged accidentally. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [ ] Prepare a fresh owner-authored integration squash from current main; inspect author, committer, message, and trailers. Verify any GitHub-created merge/squash metadata too. — **Open:** the owner-authored integration squash does not exist yet. Owner: Zoey.
@@ -108,8 +108,8 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 
 ## H. Manual release by Zoey
 
-- [ ] Review main branch CI and the release diff. — **Open:** no release candidate exists yet. Owner: Zoey.
-- [ ] Update CHANGELOG with implemented behavior and actual limitations. — **Open:** `Unreleased` is updated in this wave; the owner finalizes it at release. Owner: Zoey.
+- [ ] Review main branch CI and the release diff. — **Open:** the main-branch run for the merge `cd5a15f` is `44314670066`, and this record slice is the release diff to review. Owner: Zoey.
+- [ ] Update CHANGELOG with implemented behavior and actual limitations. — **Open:** this slice dates the `0.1.0` section at 18 November 2026 and records the review verdict; the owner confirms it at release. Owner: Zoey.
 - [ ] Create v0.1.0 tag and GitHub release manually. — **Open:** no tag and no release exist. Owner: Zoey.
 - [ ] Attach only sanitized evidence and verified build artifacts if attachments are offered. — **Open:** no artifacts are attached. Owner: Zoey.
 - [ ] Publish the read-only replay manually or through an owner-triggered deployment workflow. — **Open:** the replay is built locally and is not published. Owner: Zoey.
@@ -124,8 +124,8 @@ Only the owner can take these steps; an assistant takes none of them. The open i
 - Delete `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65`. They carry 12 assistant-authored commits outside `main`, and no pull request was opened from any of them, so deleting the branches removes those commits from the repository's refs. GitHub can still serve an unreferenced commit by its exact id until it garbage-collects it; branch deletion is not a history rewrite.
 - Set the repository labels and the milestone issues; set the About topics, the About text, and the website URL after the replay is published.
 - Enable private vulnerability reporting, the dependency and security alerts, and the branch rules that protect the default branch.
-- Review the three green CI runs on draft pull request #13 (`43497379955`, `43498379718`, `43907872272`) and merge it.
-- Mark the pull requests ready, merge them, tag `v0.1.0`, publish the release and the replay, and test the repository as a signed-out visitor.
+- Merged as PR #13 (`cd5a15f`) after four green pull-request runs (`43497379955`, `43498379718`, `43907872272`, `43911159208`); the first `main` run `44314670066` also finished success.
+- Tag `v0.1.0`, publish the release and the replay, delete the stale branches, and test the repository as a signed-out visitor.
 
 ## Optional post-launch polish
 

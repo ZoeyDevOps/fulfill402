@@ -2,7 +2,7 @@
 
 **A crash-recovery playground for paid AI-agent jobs over x402.**
 
-**Status:** in development. M0–M6 are merged into `main` (newest merge `1622461`, PR #12); M7, the launch slice, sits on task branch `agent/fulfill402-m7-1055` and is not merged. Every payment is simulated: no funded testnet purchase has been made, and ADR-070 scopes v0.1.0 to simulated payments.
+**Status:** in development. M0–M7 are merged into `main` (newest merge `cd5a15f`, PR #13), and v0.1.0 is the first release. Every payment is simulated: no funded testnet purchase has been made, and ADR-070 scopes v0.1.0 to simulated payments.
 
 The recorded evidence comes from one Windows host (Node 24.22.0, pnpm@12.14.0, a disposable PostgreSQL 17 container, Chromium).
 

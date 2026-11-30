@@ -2,7 +2,7 @@
 
 Fulfill402 is maintained by [zoeydevops](https://github.com/zoeydevops).
 
-The repository is implemented through milestone M6b and the M7 launch slice sits on a task branch. Read `START_HERE.md`, `HANDOFF.md` and the milestone status files (`M0_STATUS.md` … `M7_STATUS.md`) before proposing changes; `docs/01_PRODUCT.md` fixes the scope.
+The repository is implemented through milestone M7, merged into `main` (PR #13); v0.1.0 is the planned first release. Read `START_HERE.md`, `HANDOFF.md` and the milestone status files (`M0_STATUS.md` … `M7_STATUS.md`) before proposing changes; `docs/01_PRODUCT.md` fixes the scope.
 
 Bug reports should include the payment mode, version/commit, scenario, safe reproduction steps, expected behavior, and a redacted trace if available. Never attach private keys, raw reusable payment authorizations, session tokens, or private RPC URLs.
 
