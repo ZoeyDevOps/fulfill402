@@ -88,7 +88,7 @@ The historical list below describes the earlier run only. Rows 22–36 and the f
 
 ## Owner actions (not done here)
 
-- Delete the stale task branches `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65` (12 non-owner-authored commits, none of them in `main`; their PR pages stay visible after the branches are deleted).
+- **Deleted on 18 November 2026:** the four task branches carrying 12 non-owner-authored commits outside `main`, plus the already-merged integration branch. No pull request was opened from any of them, and the contributor graph is the owner alone.
 - Set the repository metadata and governance: labels, milestone issues, topics, the About text and the website URL (after publication), private vulnerability reporting, alerts, and branch rules.
 - Mark the PRs ready, merge, tag `v0.1.0`, publish the release and the replay, then test as a signed-out visitor.
 

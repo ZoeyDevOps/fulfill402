@@ -1,11 +1,13 @@
 # 08 — Step-by-step implementation playbook
 
 ## Schedule
+
 Budget approximately 15–20 focused engineering days plus contingency. The 2–4 week target is a planning target, not a promise. The compatibility spike and funded testnet access can move the schedule.
 
 Order matters: M0 -> M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7. Finish one vertical slice before broadening.
 
 ## M0 — Prove the hard integrations (1–2 days)
+
 **Goal:** remove SDK and queue uncertainty before building the application.
 
 1. Inspect current official x402 docs, installed TypeScript declarations, and examples.
@@ -22,6 +24,7 @@ Order matters: M0 -> M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7. Finish one vertical
 **Do not:** design the full dashboard or add another chain.
 
 ## M1 — Workspace, persistence, and report (2 days)
+
 1. Set up pnpm workspaces and strict TypeScript.
 2. Create Express API, worker-host, buyer CLI, and React/Vite app entrypoints.
 3. Add Docker Compose with Postgres, API serving the built UI, worker host, and a separate deterministic-buyer container waiting for fixed lab commands. Headless tests disable that daemon before running the same client as a CLI.
@@ -30,10 +33,11 @@ Order matters: M0 -> M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7. Finish one vertical
 6. Add the synthetic fixture and deterministic report generation.
 7. Test report bytes against the golden fixture and test transaction/event ordering.
 
-**Files:** apps/* entrypoints; packages/contracts, db, report; migrations; compose; scripts.
+**Files:** apps/\* entrypoints; packages/contracts, db, report; migrations; compose; scripts.
 **Done:** fresh initialization, schema migration, health check, deterministic report, and real DB integration tests pass. No payment claim yet.
 
 ## M2 — One idempotent purchase (2–3 days)
+
 1. Implement authenticated intent creation and immutable quote snapshot.
 2. Validate fixed input and canonical hashing.
 3. Implement the explicitly simulated adapter with a separate persisted settlement journal.
@@ -47,6 +51,7 @@ Order matters: M0 -> M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7. Finish one vertical
 **Done:** simulated purchase yields one admitted order; T01–T04/T14/T16 pass; SDK mode is compile-checked and funded evidence remains tracked.
 
 ## M3 — Durable execution and recovery (2–3 days)
+
 1. Commit admission outbox with paid state.
 2. Implement retrying outbox dispatch to pg-boss outside application transactions.
 3. Implement worker generations, attempt records, pure computation, and fenced result publication.
@@ -60,6 +65,7 @@ Order matters: M0 -> M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7. Finish one vertical
 **Done:** T04–T11/T17–T20 pass; one stored report survives retries/restart; unresolved payment never starts work.
 
 ## M4 — Four deterministic scenario controls (2 days)
+
 1. Add persisted checkpoint barriers and one-shot command handling.
 2. Add fixed worker supervisor; no Docker socket or arbitrary commands.
 3. Implement real response drop after committed admission.
@@ -72,6 +78,7 @@ Order matters: M0 -> M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7. Finish one vertical
 **Done:** all four scenarios run headlessly and produce actual evidence; local recovery duration is measured; controls are authenticated and loopback-only.
 
 ## M5 — Dashboard and event timeline (2–3 days)
+
 1. Build the screen contract in docs/09_UI_AND_DEMO.md.
 2. Connect cards/counters to real API state.
 3. Implement authenticated event fetch stream and cursor reconnect.
@@ -83,6 +90,7 @@ Order matters: M0 -> M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7. Finish one vertical
 **Done:** a reviewer understands one run without reading code; no invented progress; F1–F4 can be triggered from the UI.
 
 ## M6 — Real evidence and static replay (1–2 days)
+
 1. Run and record the four implemented scenarios in simulated mode.
 2. Run the funded Base Sepolia verification and settlement-to-DB recovery path.
 3. Sanitize traces through the same allowlisted export schema.
@@ -94,20 +102,22 @@ Order matters: M0 -> M1 -> M2 -> M3 -> M4 -> M5 -> M6 -> M7. Finish one vertical
 **Done:** fresh visitor can inspect a recorded run without a wallet; developer evidence establishes actual testnet use; no raw credentials/signatures in assets.
 
 ## M7 — GitHub launch (1–2 days)
+
 1. Run full checks and fresh-clone instructions on a clean environment.
 2. Replace the planning README with accurate launch content.
 3. Complete docs and screenshots from the actual UI.
 4. Verify license, third-party notices, issue/PR templates, SECURITY.md, and CODEOWNERS.
 5. Add CI with exact pinned action SHAs and minimum permissions.
 6. Inspect all staged files, traces, and Git author/trailer history.
-7. Have Zoey create/review the owner-authored integration commit, integrate into main, merge, tag v0.1.0, and publish the static replay manually. Assistants may commit/push assigned task branches under AGENTS.md.
+7. Have Zoey create/review the owner-authored integration commit, integrate into main, merge, tag v0.1.0, and publish the static replay manually. Task-branch work may be committed and pushed by its contributor under AGENTS.md.
 8. Test README links, clone commands, replay links, and release archive after publication.
 
 **Done:** every blocking item in docs/11_GITHUB_LAUNCH_CHECKLIST.md is complete. Optional polish is listed separately, never disguised as a requirement.
 
 ## Daily rhythm
+
 Choose one task; describe its observable behavior; implement the smallest slice; run the relevant checks; update docs/handoff; give Zoey a reviewable diff and suggested commit message. Keep a running list of blockers and measured evidence. An assignment authorizes routine decisions within that milestone. Stop at its gate for review; do not begin the next milestone without a new assignment.
 
 ## If time runs short
-Keep the payment/DB invariants, process crash/recovery, authenticated result access, and one complete recorded demo. Simplify styling and animation. Never drop recovery tests to add an LLM, extra chain, or marketplace. If real testnet proof is blocked, label the release as simulation-only and remove verified-testnet claims; this changes the stated v0.1.0 scope and must be recorded explicitly.
 
+Keep the payment/DB invariants, process crash/recovery, authenticated result access, and one complete recorded demo. Simplify styling and animation. Never drop recovery tests to add an LLM, extra chain, or marketplace. If real testnet proof is blocked, label the release as simulation-only and remove verified-testnet claims; this changes the stated v0.1.0 scope and must be recorded explicitly.

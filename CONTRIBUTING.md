@@ -8,7 +8,7 @@ Bug reports should include the payment mode, version/commit, scenario, safe repr
 
 Use GitHub private vulnerability reporting for security findings after it is enabled. Do not post a working exploit or credential publicly.
 
-The initial v0.1.0 implementation is maintainer-curated. The owner reviews and performs merges. Assistants may commit and push assigned task branches under AGENTS.md. Zoey reviews and creates owner-authored integration commits before changes enter main; only the bootstrap initial commit/push are reserved for Zoey. Accepted external human contributions must retain accurate attribution and required license notices.
+The initial v0.1.0 implementation is maintainer-curated. The owner reviews and performs merges. Task-branch work may be committed and pushed by its contributor under AGENTS.md. Zoey reviews and creates owner-authored integration commits before changes enter main; only the bootstrap initial commit/push are reserved for Zoey. Accepted external human contributions must retain accurate attribution and required license notices.
 
 Before proposing new features, check v1 exclusions. Extra chains, marketplaces, runtime LLMs, automatic refunds, and arbitrary code execution are out of scope.
 

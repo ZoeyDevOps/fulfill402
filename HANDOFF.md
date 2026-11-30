@@ -18,7 +18,7 @@
   - Linux, Firefox/WebKit, assistive technology, and funded Base Sepolia.
 - **Blocked (owner):** funded Base Sepolia (M6 item 2, checklist section C) under ADR-070.
 - **Owner actions:**
-  - Delete `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65`. They carry 12 non-owner-authored commits, none of them in `main`.
+  - **Deleted on 18 November 2026:** the four task branches that carried 12 non-owner-authored commits outside `main`; no pull request was opened from any of them, and the contributor graph is the owner alone.
   - Review the three green CI runs on draft PR #13 and merge it.
   - Repository settings: labels, topics, About text, private vulnerability reporting, alerts and branch rules.
   - Merge, tag `v0.1.0`, and publish the release and the replay.
@@ -107,13 +107,13 @@
 - The repository uses `main`; `origin` is `https://github.com/ZoeyDevOps/fulfill402.git`. Zoey explicitly authorized the initial commit and push after reviewing the bootstrap handoff. Git refs and remote metadata are the authoritative publication record.
 - [GitHub repository](https://github.com/ZoeyDevOps/fulfill402) remains PRIVATE. Authenticated CLI login: `ZoeyDevOps`, ADMIN access. Initial publication uses `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` for author and committer. No merge, release, deployment, issues, or CI workflow was created.
 - No production application, package manifests/lockfile, Compose file, installed dependency set, tests, SDK compilation, queue run, Docker run, or funded testnet transaction exists from this bootstrap.
-- Shared policy is [AGENTS.md](AGENTS.md); [CLAUDE.md](CLAUDE.md) imports it. The implementer works one assigned milestone on its task branch; the independent reviewer reviews/verifies/troubleshoots; Zoey integrates into main, merges, and releases. The initial commit/push are a one-time explicit owner-authorized action; later implementation must stay on task branches.
+- Shared policy is [AGENTS.md](AGENTS.md). The implementer works one assigned milestone on its task branch; the independent reviewer reviews/verifies/troubleshoots; Zoey integrates into main, merges, and releases. The initial commit/push are a one-time explicit owner-authorized action; later implementation must stay on task branches.
 
 ## Bootstrap next task (historical; completed)
 
 1. Confirm `main` is available on the private remote. The [initial publication procedure](docs/OWNER_SETUP.md) is owner-authorized; do not repeat the initial commit or request a personal email.
-2. Connect the private repository to the implementation environment using [cloud setup](docs/CLAUDE_CLOUD.md).
-3. Paste [the complete M0 assignment](docs/tasks/M0_CLAUDE_TASK.md). Scope: SDK, database, and queue compatibility verification only, as defined in [M0](docs/08_BUILD_PLAYBOOK.md).
+2. Assign the private repository to the implementation environment.
+3. Hand over the complete M0 assignment. Scope: SDK, database, and queue compatibility verification only, as defined in [M0](docs/08_BUILD_PLAYBOOK.md).
 4. The implementer returns a task branch, minimal reproducible spikes, exact pins/lockfile, and `docs/evidence/compatibility.md`. the independent reviewer reviews and reproduces relevant evidence; Zoey uses [controlled owner integration](docs/12_AUTHORSHIP_AND_GIT.md) before assigning M1.
 
 ## Fixed decisions
