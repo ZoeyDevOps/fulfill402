@@ -1,7 +1,9 @@
 # Owner setup and initial push
 
 ## Original preparation snapshot — 19 October 2026
+
 The following records the state before Zoey subsequently authorized the initial commit/push. See the current publication identity below and HANDOFF.md; do not treat the original empty/index state as the current Git state.
+
 - Intended and prepared local root: `C:\Users\Zoey\Projects\x402`.
 - GitHub: [ZoeyDevOps/fulfill402](https://github.com/ZoeyDevOps/fulfill402), private, empty, authenticated owner has ADMIN access.
 - Local Git is initialized on unborn `main`, with `origin` pointing to `https://github.com/ZoeyDevOps/fulfill402.git`. No commit, staging, push, merge, release, or publication is performed by bootstrap.
@@ -9,9 +11,11 @@ The following records the state before Zoey subsequently authorized the initial 
 - No branch protection is enabled by bootstrap. The rulesets API returned HTTP 403: upgrade to GitHub Pro or make the repository public to enable that feature. Keep this repository private as requested. Owner review is currently a procedural control.
 
 ## Current publication identity and authorization
+
 Zoey explicitly requested that Codex execute the initial commit and push on her behalf. Use the confirmed repository-local identity `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` for both author and committer. The exact noreply address was observed on existing GitHub commits associated with this account, and its account ID matches `gh api user`. The personal email must not be used or copied into repository files. This is a one-time initial publication authorization, not permission for later assistant pushes to main. Inspect Git refs to confirm publication before connecting Claude.
 
 ## Initial commit and push — reference procedure
+
 These commands document the initial process. Do not repeat an initial commit once main has been published. The confirmed noreply identity above replaces the earlier missing-email prompt for this checkout.
 Open PowerShell. First inspect the files and private remote:
 
@@ -39,12 +43,14 @@ Read both outputs. Resolve any unexpected environment override before proceeding
 Stage the reviewed bootstrap paths explicitly (not private runtime state):
 
 ```powershell
-git add -- .claude/settings.json .editorconfig .gitattributes .github .gitignore AGENTS.md CHANGELOG.md CLAUDE.md CONTRIBUTING.md HANDOFF.md LICENSE MASTER_PROMPT.md PACKAGE_REVIEW.md README.md SECURITY.md START_HERE.md THIRD_PARTY_NOTICES.md docs fixtures
+git add -- .editorconfig .gitattributes .github .gitignore CHANGELOG.md CONTRIBUTING.md HANDOFF.md LICENSE MASTER_PROMPT.md PACKAGE_REVIEW.md README.md SECURITY.md START_HERE.md THIRD_PARTY_NOTICES.md docs fixtures
 git diff --cached --check
 git diff --cached --stat
 git diff --cached
 git status --short
 ```
+
+The bootstrap commit also staged `.claude/settings.json`, `AGENTS.md` and `CLAUDE.md`. They were removed before publication ([docs/13](13_DECISIONS_AND_SOURCES.md), Agent-instruction surface removed), so the command above lists only paths that still exist.
 
 Review secrets, notices, filenames, and scope. Stop on unexpected files or errors. Then:
 
@@ -69,12 +75,14 @@ git push -u origin main
 gh repo view zoeydevops/fulfill402 --json nameWithOwner,isPrivate,defaultBranchRef
 ```
 
-The initial push is an owner action explicitly reserved by the bootstrap request. Keep the repository private. Connect Claude using [the cloud guide](CLAUDE_CLOUD.md), then paste [the M0 task](tasks/M0_CLAUDE_TASK.md). Future milestone branches use [controlled owner integration](12_AUTHORSHIP_AND_GIT.md).
+The initial push is an owner action explicitly reserved by the bootstrap request. Keep the repository private. The M0 brief issued after it is kept as a historical record in [the M0 task](tasks/M0_CLAUDE_TASK.md). Task branches are integrated through [controlled owner integration](12_AUTHORSHIP_AND_GIT.md).
 
 ## Main-branch controls for one maintainer
+
 After main exists, inspect Settings → Rules → Rulesets or Settings → Branches. Private-repository enforcement depends on the account plan; the API currently rejects rulesets for this repository. No enforcement is claimed. Do not change visibility to obtain it.
 
 When supported and explicitly configured by Zoey:
+
 - Target `main`; prevent deletion and force pushes.
 - Require a PR with **zero required approving reviews**, so the sole maintainer is not blocked by an impossible external approval. Do not require a separate CODEOWNER approval. CODEOWNERS documents ownership; it does not enforce it alone.
 - Require conversation resolution. Restrict integration/bypass to the owner where supported; exclude the Claude app/assistant credentials from a bypass. Verify effective permissions, since a credential acting as the owner can inherit owner privileges.

@@ -2,7 +2,7 @@
 
 You are implementing Fulfill402, an open-source portfolio project owned and maintained by zoeydevops.
 
-Read AGENTS.md, START_HERE.md, all numbered documents in docs/, docs/TOOLKIT.md, and HANDOFF.md before editing. Their concrete contracts supersede general suggestions in this prompt. If documents disagree, identify the conflict and resolve it explicitly in the architecture decision log before writing affected code.
+Read START_HERE.md, all numbered documents in docs/, docs/TOOLKIT.md, and HANDOFF.md before editing. Their concrete contracts supersede general suggestions in this prompt. If documents disagree, identify the conflict and resolve it explicitly in the architecture decision log before writing affected code.
 
 ## Mission
 
@@ -34,15 +34,19 @@ No LLM runtime, marketplace, uploads, arbitrary URLs, arbitrary code execution, 
 ## Required implementation order
 
 ### Phase 0: read and reconcile
+
 Review the supplied architecture against installed dependencies and current primary documentation. The package is a design baseline, not evidence that runtime APIs compile. Make routine implementation choices yourself. Record material changes in docs/13_DECISIONS_AND_SOURCES.md.
 
 ### M0: compatibility and payment boundary spike
+
 Prove exact official SDK imports, 402 encoding, authorization creation, explicit verification/settlement control, receipt handling, protected request recovery, and pg-boss crash/retry behavior. Resolve and pin exact compatible versions; record upstream references and observable output. Do not build the full UI before this passes.
 
 The application controls durable intent creation and the settlement-to-admission boundary. Do not assume a default framework middleware settles before running a handler. Do not mark an order paid from a verify hook. Do not use the client-supplied payment identifier as a security boundary.
 
 ### M1–M7
+
 Follow docs/08_BUILD_PLAYBOOK.md. Work in thin vertical slices. At each exit:
+
 1. State the behavior delivered.
 2. List changed paths.
 3. Run the checks required for that milestone.
@@ -98,4 +102,3 @@ Explain the exact blocker, evidence gathered, paths affected, and next action. D
 ## First response when starting
 
 Read the repository, report the current milestone and any conflict, then execute M0 only unless the owner explicitly requested a later milestone. Do not regenerate the entire planning package or jump straight to a broad UI scaffold.
-
