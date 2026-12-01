@@ -10,7 +10,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [x] Create a fresh private repository owned by zoeydevops without importing another project's history (19 October 2026; empty). — `docs/evidence/bootstrap.md` (`gh repo create zoeydevops/fulfill402 --private`; inspected as private and empty)
 - [x] Use description: “A crash-recovery playground for paid AI-agent jobs over x402.” — `docs/evidence/bootstrap.md` (`--description` at creation); `README.md` line 3 carries the same text
 - [x] Configure local Git name and a verified GitHub-associated email; verify before first commit. — `docs/evidence/m7/authorship-and-tree-audit.md`
-- [x] Follow AGENTS.md: assistant task-branch commits/pushes; owner-authored default-branch integration, merges, and releases. Initial bootstrap commit/push remain Zoey's actions. — `docs/evidence/m7/authorship-and-tree-audit.md`; `AGENTS.md`
+- [x] Follow the owner integration process in [docs/12](12_AUTHORSHIP_AND_GIT.md): task-branch commits/pushes; owner-authored default-branch integration, merges, and releases. Initial bootstrap commit/push remain Zoey's actions. — `docs/evidence/m7/authorship-and-tree-audit.md`; `docs/12_AUTHORSHIP_AND_GIT.md`
 - [x] Keep CODEOWNERS pointed at @zoeydevops. — `.github/CODEOWNERS` (`* @zoeydevops`)
 - [x] Keep external-contribution attribution and third-party license requirements accurate. — `THIRD_PARTY_NOTICES.md` (M7 inventory)
 - [ ] Create labels: bug, documentation, enhancement, milestone, priority:p0, priority:p1, priority:p2, blocked, security. — **Open:** labels live in the repository settings and no label set is recorded in the tree. Owner: Zoey.
