@@ -26,7 +26,7 @@ Red-green proof: with the source fix reverted, both new unit tests fail —
 **2. The read-only reconciliation endpoint contract (conductor decision, ADR-050).**
 Authorized option A: `RECONCILER_RPC_URL_FILE` is an opt-in, read-only setting; the four settling endpoints
 stay refused in simulated mode; the refusal message names the exception; `packages/contracts/test/unit/config.test.ts`
-asserts the exemption and each refusal. `BLOCKED.md` records the decision.
+asserts the exemption and each refusal. `BLOCKED.md` recorded the decision at that revision (the file was removed on 1 December 2026; see [docs/13](../13_DECISIONS_AND_SOURCES.md)).
 
 ## Commands and results
 
