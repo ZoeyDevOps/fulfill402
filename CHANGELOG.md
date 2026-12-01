@@ -2,7 +2,8 @@
 
 ## 0.1.0 — 30 November 2026
 
-- Release record (PR #14, merged as `1ad90e6`): corrected the release documents to the merged state, carried the two review notes, and fixed the buyer status line that still said report execution was not implemented.
+- Release record (PR #14, merged as `1ad90e6`): corrected the release documents to the merged state and carried the two review notes.
+- Release candidate: the buyer status line no longer says report execution is not implemented, `MILESTONE` is `M7`, and the record is corrected at `1ad90e6` (status bodies, counts, notices provenance, dispatcher host, and the real-payment path marked not built).
 - M7 (PR #13, merged as `cd5a15f`): README rewritten from the repository; ADR-070 records the simulation-only v0.1.0 scope; authorship and tree audit; current dependency inventory; SECURITY.md matches the real surface; launch checklist and M7 status; `.github/workflows/ci.yml` adds the PR and main workflow, which ran green on draft PR #13 four times (runs `43497379955` at `b47d3fb`, `43498379718` at `0f7b3a1`, `43907872272` at `eaf0829` and `43911159208` at `296b81f`, 23 of 23 steps each). The pull request's final head passed an independent pre-merge audit with no blocking findings.
 - M6b (PR #10, `5231a36`; record correction PR #11, `2297f21`): static replay of the five recorded simulated traces, revalidated at build time and in the browser; static-only Playwright proof; production-bundle scan; walkthrough recording.
 - M6a (PR #8, `5596036`; follow-up PR #9, `0a8a949`): operator-only sanitized `fulfill402.trace.v1` export with unknown-run 404 refusals; one allowlist shared with the dashboard; `pnpm trace:export` and `pnpm trace:validate`; recorded F1-F4 simulated evidence stamped with revision and tree state.

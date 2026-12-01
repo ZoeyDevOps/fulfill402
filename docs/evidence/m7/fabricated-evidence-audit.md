@@ -56,8 +56,8 @@ scripts Dockerfile compose.yaml pnpm-lock.yaml fixtures` is empty.
 - `docs/evidence/m4-scenarios.md:10` records a throwaway PostgreSQL password for a container that no longer
   exists. It is classified in the authorship audit (B2, F7) and is an owner decision: replace it with a
   placeholder or leave the record as it is.
-- Four remote branches carry 12 assistant-authored commits from the M0/M1/M3 work (authorship audit A7, F1).
-  None is in `main`'s history; deleting the branches before publication is an owner action.
+- Four remote branches carried 12 assistant-authored commits from the M0/M1/M3 work (authorship audit A7, F1).
+  None is in `main`'s history. **The four branches were deleted on 18 November 2026.**
 
 ## Conclusion
 

@@ -108,8 +108,8 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 
 ## H. Manual release by Zoey
 
-- [ ] Review main branch CI and the release diff. — **Open:** the main-branch run for the merge `cd5a15f` is `44314670066`, and this record slice is the release diff to review. Owner: Zoey.
-- [ ] Update CHANGELOG with implemented behavior and actual limitations. — **Open:** this slice dates the `0.1.0` section at 18 November 2026 and records the review verdict; the owner confirms it at release. Owner: Zoey.
+- [ ] Review main branch CI and the release diff. — **Open:** the main-branch run for the release-record merge `1ad90e6` is `46381496937`, and the release candidate is the diff to review. Owner: Zoey.
+- [ ] Update CHANGELOG with implemented behavior and actual limitations. — **Open:** the `0.1.0` section is dated 30 November 2026 and records the review verdict; the owner confirms it at release. Owner: Zoey.
 - [ ] Create v0.1.0 tag and GitHub release manually. — **Open:** no tag and no release exist. Owner: Zoey.
 - [ ] Attach only sanitized evidence and verified build artifacts if attachments are offered. — **Open:** no artifacts are attached. Owner: Zoey.
 - [ ] Publish the read-only replay manually or through an owner-triggered deployment workflow. — **Open:** the replay is built locally and is not published. Owner: Zoey.
