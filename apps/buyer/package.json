@@ -2,7 +2,7 @@
   "name": "@fulfill402/buyer",
   "version": "0.0.0",
   "private": true,
-  "description": "Deterministic buyer CLI and daemon. It keeps its private journal, submits one journaled authorization, and follows durable report execution to a published result.",
+  "description": "Deterministic buyer CLI and daemon. It keeps its private journal, submits one journaled authorization, and reports the admission and execution state the API returns for it.",
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -2,7 +2,7 @@
 
 **A crash-recovery playground for paid AI-agent jobs over x402.**
 
-**Status:** in development. M0–M7 are merged into `main` (the M7 merge is `cd5a15f`, PR #13; the release record is `1ad90e6`, PR #14), and v0.1.0 is the first release. Every payment is simulated: no funded testnet purchase has been made, and ADR-070 scopes v0.1.0 to simulated payments.
+**Status:** in development. M0–M7 are merged into `main` (the M7 merge is `cd5a15f`, PR #13; the release record is `1ad90e6`, PR #14), and v0.1.0 will be the first release (not yet tagged). Every payment is simulated: no funded testnet purchase has been made, and ADR-070 scopes v0.1.0 to simulated payments.
 
 The recorded evidence comes from one Windows host (Node 24.22.0, pnpm@12.14.0, a disposable PostgreSQL 17 container, Chromium).
 

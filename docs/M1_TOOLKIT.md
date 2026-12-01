@@ -1,5 +1,7 @@
 # M1 toolkit and command contract
 
+**Historical record.** This page documents the M1 foundation as it was contracted. Where a command, script or exit code differs in the v0.1.0 tree, this page records M1; the current commands are the root `package.json` scripts listed in the README.
+
 This is the command contract for the M1 foundation: workspace, persistence, deterministic report and local lab wrappers. It extends the [M0 toolkit](M0_TOOLKIT.md), whose stack, pins and measured queue settings still apply. Decisions behind it are in [M1 decisions](M1_DECISIONS.md); what was actually run is in [M1 evidence](evidence/m1/README.md).
 
 M1 has no purchase, payment, queue execution, scenario, dashboard timeline or replay behavior. The API answers its health probe and serves a status page; the buyer reports that purchasing is not implemented.
@@ -94,8 +96,8 @@ Services read environment variables; secrets come only from files named by `*_FI
 
 Application containers run as `node` with a read-only root filesystem, `/tmp` as tmpfs, all capabilities dropped and `no-new-privileges`. No service mounts the Docker socket or runs privileged.
 
-Exit codes of the buyer client: 0 success, 1 error, 2 usage, 4 another buyer holds the buyer lock or the lock is settling (retry after about 15 s; `status` shows the lock state, and a lock with unexpected contents needs an operator, see ADR-029). A buyer stopped gracefully releases the lock at once; after a crash or `docker kill` its lock becomes reclaimable only after 15 s, so a daemon started sooner exits 4 and `pnpm lab:up` fails until it is retried.
+Exit codes of the buyer client: 0 success, 1 error, 2 usage, 3 not implemented in the M1 milestone (v0.1.0 no longer returns it), 4 another buyer holds the buyer lock or the lock is settling (retry after about 15 s; `status` shows the lock state, and a lock with unexpected contents needs an operator, see ADR-029). A buyer stopped gracefully releases the lock at once; after a crash or `docker kill` its lock becomes reclaimable only after 15 s, so a daemon started sooner exits 4 and `pnpm lab:up` fails until it is retried.
 
-## Still planned
+## Still planned at M1
 
-`lab:reset`, `lab:scenario`, `buyer:run`, `trace:export`, `trace:validate`, `replay:build`, `replay:preview`, `lint`, `format:check`, `test:e2e`, `test:testnet` and `check` remain requirements for later milestones (see the [M0 toolkit](M0_TOOLKIT.md)). They do not exist yet.
+`lab:reset`, `lab:scenario`, `buyer:run`, `trace:export`, `trace:validate`, `replay:build`, `replay:preview`, `lint`, `format:check`, `test:e2e`, `test:testnet` and `check` were requirements for later milestones (see the [M0 toolkit](M0_TOOLKIT.md)). They did not exist at M1. The v0.1.0 tree ships most of them under these names or close ones (`lab:scenarios`, `lab:buyer`); `check`, `lab:reset` and `test:testnet` exist in no milestone.

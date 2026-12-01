@@ -34,6 +34,6 @@ The payment tests use an explicit stubbed chain. Funded Base Sepolia settlement,
 
 ## Next steps
 
-1. Done: the owner accepted the funded-proof deferral and merged the candidate as PR #1 (`be4ff43`).
+1. Done: the owner merged the candidate, with the funded-proof deferral, as PR #1 (`be4ff43`).
 2. After acceptance, a separate M1 assignment can implement the workspace, persistence and deterministic report while applying the M0 decisions. M2/M3 must preserve binding, unresolved recovery, generation fencing and the measured queue settings.
 3. Before verified-testnet or release claims, run the opted-in funded Base Sepolia checks with a private owner-local signer and record sanitized real evidence.
