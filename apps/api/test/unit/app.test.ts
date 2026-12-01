@@ -3,10 +3,13 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { healthResponseSchema, SafeError, type HealthResponse } from "@fulfill402/contracts";
+import type { SchemaStatus } from "@fulfill402/db";
 import { createLogger } from "@fulfill402/runtime";
 import { createApp } from "../../src/app.ts";
+import { createHealthProbe } from "../../src/health.ts";
 import { isLoopbackPeer } from "../../src/lab.ts";
 
 const dist = mkdtempSync(join(tmpdir(), "f402-dist-"));
@@ -31,6 +34,8 @@ let server: Server;
 let base: string;
 let healthCalls = 0;
 const silent = createLogger("api-test", "fatal", { write: () => undefined });
+const reachablePool = { query: async () => ({ rows: [{ "?column?": 1 }] }) } as unknown as pg.Pool;
+const schemaStatus: SchemaStatus = { serverVersion: "17.0", schemaVersion: 3, queue: "compatible" };
 
 beforeAll(async () => {
   const app = createApp({
@@ -132,5 +137,19 @@ describe("M4 lab controls surface", () => {
     expect(
       [undefined, "", "10.0.0.2", "172.17.0.1", "::ffff:10.0.0.2", "127.0.0.2", "localhost"].some(isLoopbackPeer),
     ).toBe(false);
+  });
+});
+
+describe("API capability notice", () => {
+  it("the real health probe reports the shipped capabilities", async () => {
+    const { status, body: real } = await createHealthProbe(reachablePool, schemaStatus, "simulated")();
+    expect(status).toBe(200);
+    expect(real.capabilities).toEqual({ purchases: "simulated_admission", execution: "durable" });
+  });
+
+  it("the stubbed health fixture is what the real probe returns", async () => {
+    const { body: real } = await createHealthProbe(reachablePool, schemaStatus, "simulated")();
+    expect(healthResponseSchema.parse(real)).toEqual(real);
+    expect({ ...real, checkedAt: body.checkedAt }).toEqual(body);
   });
 });
