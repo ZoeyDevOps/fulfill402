@@ -1,6 +1,6 @@
 # M0 assignment (historical record)
 
-This is the M0 brief as it was issued after the initial push. M0 is merged ([M0 status](../../M0_STATUS.md)); the brief is kept as a record and is not an instruction. It named agent-instruction files that were removed on 1 December 2026 (`CLAUDE.md`, `AGENTS.md`, `.claude/settings.json`, `docs/CLAUDE_CLOUD.md`, `docs/ASSISTANT_WORKFLOW.md`; see [docs/13](../13_DECISIONS_AND_SOURCES.md)); those references are taken out of the text below and nothing else is changed.
+This is the M0 brief as it was issued after the initial push. M0 is merged ([M0 status](../../M0_STATUS.md)); the brief is kept as a record and is not an instruction. It named agent-instruction files that were removed on 1 December 2026 (`CLAUDE.md`, `AGENTS.md`, `.claude/settings.json`, `docs/CLAUDE_CLOUD.md`, `docs/ASSISTANT_WORKFLOW.md`; see [docs/13](../13_DECISIONS_AND_SOURCES.md)); those references are taken out of the text below, the attribution-settings clause now states its effect (no attribution trailers), and nothing else in the brief is changed.
 
 ```text
 Execute M0 only for Fulfill402 in zoeydevops/fulfill402. You are the primary implementer; Codex reviews/verifies, and Zoey integrates into main. Inspect Git status, the assigned task branch, and current files before editing. A milestone assignment authorizes routine implementation decisions within this scope; do not stop at a plan.

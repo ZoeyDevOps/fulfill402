@@ -152,4 +152,16 @@ describe("API capability notice", () => {
     expect(healthResponseSchema.parse(real)).toEqual(real);
     expect({ ...real, checkedAt: body.checkedAt }).toEqual(body);
   });
+
+  it("the real health probe fails closed, with the same capabilities, when the database ping fails", async () => {
+    const downPool = {
+      query: async () => {
+        throw new Error("connection refused");
+      },
+    } as unknown as pg.Pool;
+    const { status, body: real } = await createHealthProbe(downPool, schemaStatus, "simulated")();
+    expect(status).toBe(503);
+    expect(healthResponseSchema.parse(real)).toMatchObject({ status: "unavailable", database: "unreachable" });
+    expect(real.capabilities).toEqual({ purchases: "simulated_admission", execution: "durable" });
+  });
 });
