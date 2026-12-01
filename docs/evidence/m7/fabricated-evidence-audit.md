@@ -24,9 +24,12 @@ git merge-base --is-ancestor "<sha>" HEAD   # is it part of this branch's histor
 | Distinct revisions claimed                                  | 2 (`8e2c65f`, `0b24d7c`) |
 
 The single non-ancestor claim is `docs/evidence/m1/independent-review.json` → `linux.revision =
-0b24d7c64cbc07e4a25f91d8635e056ba5a19df9`. That commit is the tip of `origin/task/m1-foundation`, the task
-branch on which the independent Linux review of M1 was performed; it was never merged into `main` under that
-sha because the owner integrated the work as a separate commit. Resolvable, on a real branch, not invented.
+0b24d7c64cbc07e4a25f91d8635e056ba5a19df9`. That commit was the tip of `origin/task/m1-foundation`, the task branch on which the independent Linux
+review of M1 was performed; it was never merged into `main` under that sha because the owner integrated the
+work as a separate commit. **The branch has since been deleted (18 November 2026), so no branch points at
+`0b24d7c`; GitHub can still serve the commit by its exact id until it garbage-collects it.** The same M1
+code is on `main` at `e141aa9`: `git diff 0b24d7c e141aa9 -- apps packages
+scripts Dockerfile compose.yaml pnpm-lock.yaml fixtures` is empty.
 
 ## What this audit establishes
 
@@ -54,8 +57,8 @@ sha because the owner integrated the work as a separate commit. Resolvable, on a
 - `docs/evidence/m4-scenarios.md:10` records a throwaway PostgreSQL password for a container that no longer
   exists. It is classified in the authorship audit (B2, F7) and is an owner decision: replace it with a
   placeholder or leave the record as it is.
-- Four remote branches carry 12 assistant-authored commits from the M0/M1/M3 work (authorship audit A7, F1).
-  None is in `main`'s history; deleting the branches before publication is an owner action.
+- Four remote branches carried 12 assistant-authored commits from the M0/M1/M3 work (authorship audit A7, F1).
+  None is in `main`'s history. **The four branches were deleted on 18 November 2026.**
 
 ## Conclusion
 

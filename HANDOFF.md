@@ -1,8 +1,8 @@
 # Fulfill402 — handoff
 
-## Current state — 18 November 2026 (M7 merged as PR #13; v0.1.0 is the first release)
+## Current state — 30 November 2026 (M7 and the release record merged; v0.1.0 is the first release)
 
-- **Assignment:** FULFILL402-M7 (GitHub launch). Branch `agent/fulfill402-m7-1055`, base `2297f21` (`main` after PR #11), now merged with `main` at `1622461` (PR #12). It holds Wave 1 (`4cfd518` to `4913c11`), the lead finish (`2c0ba68`) and every review round up to `296b81f`, which passed the pre-merge audit with no blocking findings. It merged as PR #13 (`cd5a15f`); v0.1.0 is the first release. Status, the command matrix and the not-run list: [M7_STATUS.md](M7_STATUS.md).
+- **Assignment:** FULFILL402-M7 (GitHub launch). Branch `agent/fulfill402-m7-1055`, base `2297f21` (`main` after PR #11), now merged with `main` at `1622461` (PR #12). It holds Wave 1 (`4cfd518` to `4913c11`), the lead finish (`2c0ba68`) and every review round up to `296b81f`, which passed the pre-merge audit with no blocking findings. It merged as PR #13 (`cd5a15f`); the release record merged as PR #14 (`1ad90e6`) and v0.1.0 is the first release. Status, the command matrix and the not-run list: [M7_STATUS.md](M7_STATUS.md).
 - **Scope:** v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
 - **Delivered:**
   - `README.md` rewritten from the repository, and the Compose limitation (ADR-052) noted in `docs/09_UI_AND_DEMO.md`.
@@ -18,11 +18,11 @@
   - Firefox/WebKit, assistive technology, and funded Base Sepolia. Linux is covered by the four `ubuntu-24.04` workflow runs; no Linux host was used interactively.
 - **Blocked (owner):** funded Base Sepolia (M6 item 2, checklist section C) under ADR-070.
 - **Owner actions:**
-  - Delete the stale branches `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution`, `claude/dreamy-fermat-fedv65` and `agent/fulfill402-m6-handoff`, plus the already-merged `integration/m0-compatibility`. The four task branches carry 12 commits under the assistant identity; none is in `main`.
+  - **Deleted on 18 November 2026:** the stale branches `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution`, `claude/dreamy-fermat-fedv65`, `agent/fulfill402-m6-handoff` and the already-merged `integration/m0-compatibility`. The four task branches carried 12 commits under the assistant identity; none is in `main`.
   - Repository settings: labels, topics, About text, private vulnerability reporting, alerts and branch rules.
-  - Tag `v0.1.0`, publish the release and the replay, and make the repository public.
+  - Merge the deletion-only slice, tag `v0.1.0`, publish the release and the replay, and make the repository public.
 - **Review findings addressed:** the lead review of Wave 1 and adversary round 2. Both lists are in M7_STATUS.md under "Lead review of Wave 1".
-- **Next:** tag `v0.1.0`, publish the release and the replay, delete the stale branches, set the repository metadata and make the repository public. Open assistant items: a cold-machine pass and a screen-reader pass.
+- **Next:** merge the deletion-only slice (instruction files and inbound links), then tag `v0.1.0`, publish the release and the replay, set the repository metadata and make the repository public. Open assistant items: a cold-machine pass and a screen-reader pass.
 - **Suggested integration commit message:** "Prepare the simulation-only v0.1.0 launch: README, CI, scope record, audit, notices and launch checklist (M7)"
 
 ## Previous state — 11 November 2026 (M6b follow-ups, merged as PR #12 `1622461`)

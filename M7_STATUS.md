@@ -1,6 +1,6 @@
 # M7 GitHub launch status (merged as PR #13, `cd5a15f`; v0.1.0 is the first release)
 
-This is Wave 1 of M7, on task branch `agent/fulfill402-m7-1055`, based on `2297f2142c41c94aadf3277982189934c7157d5b` (`main` after PR #11). The M6b evidence commit `287bdee` is an ancestor of this branch (command 3 below). The branch merged as PR #13 (`cd5a15f`) after four green workflow runs; the checks below ran at `4913c11`, the integrated Wave 1 candidate. Its code is identical to `2297f21`; every Wave 1 commit changes documentation only. The owner still has to tag `v0.1.0`, publish the release and the replay, and make the repository public. v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
+This is Wave 1 of M7, on task branch `agent/fulfill402-m7-1055`, based on `2297f2142c41c94aadf3277982189934c7157d5b` (`main` after PR #11). The M6b evidence commit `287bdee` is an ancestor of this branch (command 3 below). The branch merged as PR #13 (`cd5a15f`) after four green workflow runs; the checks below ran at `4913c11`, the integrated Wave 1 candidate. Its code is identical to `2297f21`; every Wave 1 commit changes documentation only. The owner still has to merge the deletion-only slice, then tag `v0.1.0`, publish the release and the replay, and make the repository public. v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
 
 ## Items
 
@@ -88,9 +88,9 @@ The historical list below describes the earlier run only. Rows 22–36 and the f
 
 ## Owner actions (not done here)
 
-- Delete the stale task branches `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution`, `claude/dreamy-fermat-fedv65` and `agent/fulfill402-m6-handoff`, plus the already-merged `integration/m0-compatibility`. The four task branches carry 12 commits under the assistant identity, none of them in `main`, and no pull request was opened from any of them.
+- **Done (18 November 2026):** the stale task branches `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution`, `claude/dreamy-fermat-fedv65` and `agent/fulfill402-m6-handoff`, plus the merged `integration/m0-compatibility`, are deleted. The four task branches carried 12 non-owner-authored commits, none of them in `main`, and no pull request was opened from any of them.
 - Set the repository metadata and governance: labels, milestone issues, topics, the About text and the website URL (after publication), private vulnerability reporting, alerts, and branch rules.
-- Tag `v0.1.0`, publish the release and the replay, make the repository public, then test as a signed-out visitor.
+- Merge the deletion-only slice (the instruction files and their inbound links), then tag `v0.1.0`, publish the release and the replay, make the repository public, and test as a signed-out visitor.
 
 ## Open (owner: assistant)
 

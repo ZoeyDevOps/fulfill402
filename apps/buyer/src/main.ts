@@ -1,5 +1,13 @@
 import { CAPABILITY_NOTICE, isSafeError, MILESTONE, SafeError, SIMULATED_PAYMENTS_LABEL } from "@fulfill402/contracts";
-import { createLogger, errorFields, loadBuyerConfig, logLevelFromEnv, onShutdown, readSecretFile, type BuyerConfig } from "@fulfill402/runtime";
+import {
+  createLogger,
+  errorFields,
+  loadBuyerConfig,
+  logLevelFromEnv,
+  onShutdown,
+  readSecretFile,
+  type BuyerConfig,
+} from "@fulfill402/runtime";
 import { purchase as submitPurchase } from "./purchase-client.ts";
 import { checkApi } from "./api.ts";
 import { parseCommand, USAGE } from "./cli.ts";
@@ -16,7 +24,7 @@ import {
   type BuyerLease,
 } from "./state.ts";
 
-/** Exit codes: 0 ok, 1 error, 2 usage, 3 not implemented in this milestone, 4 another buyer is active. */
+/** Exit codes: 0 ok, 1 error, 2 usage, 4 another buyer is active. */
 const EXIT = { ok: 0, error: 1, usage: 2, busy: 4 } as const;
 
 const BUSY: Record<BusyReason, string> = {
@@ -36,7 +44,7 @@ async function status(config: BuyerConfig): Promise<number> {
   print([
     `Fulfill402 buyer (${MILESTONE})`,
     `Payment mode: ${config.paymentMode} (${SIMULATED_PAYMENTS_LABEL})`,
-    "Purchases: simulated admission; report execution is not implemented",
+    "Purchases: simulated admission; report execution is durable and published",
     `Buyer daemon: ${daemonHoldsLock(config.stateDir) ? "running" : "not running"}`,
     `Buyer lock: ${describeLock(config.stateDir)}`,
     `Journal entries: ${journalEntryCount(config.stateDir)}`,
@@ -54,13 +62,21 @@ async function purchase(config: BuyerConfig, runId: string | undefined, duplicat
   const tokenFile = process.env["BUYER_API_TOKEN_FILE"];
   if (!tokenFile) throw new SafeError("invalid_config", "BUYER_API_TOKEN_FILE is required");
   try {
-    const result = await submitPurchase({ stateDir: config.stateDir, apiBaseUrl: config.apiBaseUrl,
+    const result = await submitPurchase({
+      stateDir: config.stateDir,
+      apiBaseUrl: config.apiBaseUrl,
       publicOrigin: process.env["BUYER_PUBLIC_ORIGIN"] ?? config.apiBaseUrl,
-      token: readSecretFile(tokenFile, "BUYER_API_TOKEN_FILE"), runId, duplicate });
+      token: readSecretFile(tokenFile, "BUYER_API_TOKEN_FILE"),
+      runId,
+      duplicate,
+    });
     print([SIMULATED_PAYMENTS_LABEL, JSON.stringify(result), CAPABILITY_NOTICE]);
     return EXIT.ok;
   } catch (error) {
-    if (error instanceof BuyerBusyError || error instanceof LeaseLostError) { print([BUSY.held]); return EXIT.busy; }
+    if (error instanceof BuyerBusyError || error instanceof LeaseLostError) {
+      print([BUSY.held]);
+      return EXIT.busy;
+    }
     throw error;
   }
 }
@@ -88,18 +104,25 @@ async function follow(config: BuyerConfig, runId: string | undefined): Promise<n
   const MAX_ATTEMPTS = 5;
   let inFlight = false;
   let stopped = false;
-  onShutdown(logger, async () => { stopped = true; });
+  onShutdown(logger, async () => {
+    stopped = true;
+  });
   logger.info({ event: "buyer_following" }, "waiting for the operator's purchase instruction");
   while (!stopped) {
     let instruction: { commandId: string; duplicate: boolean } | null = null;
     try {
       const response = await fetch(new URL(`/api/runs/${runId}/buyer-instruction`, config.apiBaseUrl), {
-        redirect: "error", signal: AbortSignal.timeout(3000), headers: { Authorization: `Bearer ${token}`, accept: "application/json" } });
+        redirect: "error",
+        signal: AbortSignal.timeout(3000),
+        headers: { Authorization: `Bearer ${token}`, accept: "application/json" },
+      });
       if (response.ok) {
         const body = (await response.json()) as { purchase?: { commandId?: unknown; duplicate?: unknown } | null };
         const id = body.purchase?.commandId;
-        instruction = typeof id === "string" && RUN_ID.test(id)
-          ? { commandId: id, duplicate: body.purchase?.duplicate === true } : null;
+        instruction =
+          typeof id === "string" && RUN_ID.test(id)
+            ? { commandId: id, duplicate: body.purchase?.duplicate === true }
+            : null;
       } else {
         await response.body?.cancel();
       }
@@ -112,24 +135,42 @@ async function follow(config: BuyerConfig, runId: string | undefined): Promise<n
       inFlight = true;
       const attempt = attemptOf(instruction.commandId) + 1;
       attempts.set(instruction.commandId, attempt);
-      logger.info({ event: "buyer_instruction_received", attempt, duplicate: instruction.duplicate }, "purchasing as instructed");
+      logger.info(
+        { event: "buyer_instruction_received", attempt, duplicate: instruction.duplicate },
+        "purchasing as instructed",
+      );
       try {
-        const result = await submitPurchase({ stateDir: config.stateDir, apiBaseUrl: config.apiBaseUrl,
-          publicOrigin: process.env["BUYER_PUBLIC_ORIGIN"] ?? config.apiBaseUrl, token, runId,
-          duplicate: instruction.duplicate, instructionId: instruction.commandId });
+        const result = await submitPurchase({
+          stateDir: config.stateDir,
+          apiBaseUrl: config.apiBaseUrl,
+          publicOrigin: process.env["BUYER_PUBLIC_ORIGIN"] ?? config.apiBaseUrl,
+          token,
+          runId,
+          duplicate: instruction.duplicate,
+          instructionId: instruction.commandId,
+        });
         // The API consumes a terminal purchase; a pending one is retried on a later pass.
         if (result.state !== "pending") attempts.delete(instruction.commandId);
-        logger.info({ event: "buyer_purchase_finished", state: result.state, recovered: result.recovered,
-          copies: result.copies?.length ?? 1, sameOrder: result.copies ? new Set(result.copies.map(c => c.orderId)).size === 1 : true },
-          "instructed purchase finished");
+        logger.info(
+          {
+            event: "buyer_purchase_finished",
+            state: result.state,
+            recovered: result.recovered,
+            copies: result.copies?.length ?? 1,
+            sameOrder: result.copies ? new Set(result.copies.map((c) => c.orderId)).size === 1 : true,
+          },
+          "instructed purchase finished",
+        );
       } catch (error) {
-        logger.warn({ event: "buyer_purchase_failed", attempt, ...(isSafeError(error) ? { code: error.code } : {}) },
-          "instructed purchase failed; it will be retried");
+        logger.warn(
+          { event: "buyer_purchase_failed", attempt, ...(isSafeError(error) ? { code: error.code } : {}) },
+          "instructed purchase failed; it will be retried",
+        );
       } finally {
         inFlight = false;
       }
     }
-    await new Promise(done => setTimeout(done, 250));
+    await new Promise((done) => setTimeout(done, 250));
   }
   return EXIT.ok;
 }
@@ -149,7 +190,10 @@ async function daemon(config: BuyerConfig): Promise<number> {
     lease = acquireLease(config.stateDir, "daemon");
   } catch (error) {
     if (error instanceof BuyerBusyError) {
-      logger.error({ event: "buyer_busy", reason: error.reason }, "another buyer process holds the lock, or it is settling");
+      logger.error(
+        { event: "buyer_busy", reason: error.reason },
+        "another buyer process holds the lock, or it is settling",
+      );
       return EXIT.busy;
     }
     throw error;
@@ -181,7 +225,12 @@ async function daemon(config: BuyerConfig): Promise<number> {
   });
   await observeApi();
   logger.info(
-    { event: "buyer_daemon_idle", paymentMode: config.paymentMode, journalEntries: journalEntryCount(config.stateDir), purchases: "manual_simulated_admission" },
+    {
+      event: "buyer_daemon_idle",
+      paymentMode: config.paymentMode,
+      journalEntries: journalEntryCount(config.stateDir),
+      purchases: "manual_simulated_admission",
+    },
     `buyer daemon idle. ${CAPABILITY_NOTICE}`,
   );
   return new Promise<number>(() => undefined);
@@ -216,8 +265,10 @@ async function main(): Promise<number> {
 // exit racing fetch's closing connection handles aborts Node inside libuv (async.c, status
 // 0xC0000409) after the purchase already succeeded. Every timer the buyer starts is cleared or unref'd.
 main().then(
-  code => { process.exitCode = code; },
-  error => {
+  (code) => {
+    process.exitCode = code;
+  },
+  (error) => {
     const fields = errorFields(error);
     if (isSafeError(error)) process.stderr.write(`buyer: ${error.code}: ${error.message}\n`);
     else createLogger("buyer", logLevelFromEnv()).error({ event: "buyer_failed", ...fields }, "buyer failed");
