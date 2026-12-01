@@ -50,7 +50,7 @@ The rest of the documents supply the detailed contracts, tests, security model, 
 
 1. Use the established repository root: `C:\Users\Zoey\Projects\x402`. The planning package has been flattened into it.
 2. Zoey reviews and performs the initial commit/push using [owner setup](docs/OWNER_SETUP.md).
-3. Connect Claude Code cloud using the [cloud guide](docs/CLAUDE_CLOUD.md). Keep the planning README until the application is runnable.
+3. Keep the planning README until the application is runnable.
 4. Paste the [M0 assignment](docs/tasks/M0_CLAUDE_TASK.md). It authorizes M0 only, including routine implementation choices in that scope.
 5. Claude implements on its assigned task branch and updates [HANDOFF.md](HANDOFF.md). Codex independently reviews and verifies the finished work.
 6. Zoey reviews evidence and prepares the owner-authored integration commit using [authorship workflow](docs/12_AUTHORSHIP_AND_GIT.md).
@@ -58,7 +58,7 @@ The rest of the documents supply the detailed contracts, tests, security model, 
 8. Zoey alone integrates into main, merges, and releases. The bootstrap makes no commit or push.
 9. Publish only after the release checklist is genuinely checked.
 
-The shared policy is in [AGENTS.md](AGENTS.md). A milestone task authorizes its implementation within the documented scope without routine confirmation. Stop at the assigned milestone boundary or a consequential unresolved conflict; do not weaken requirements to pass a gate.
+The owner-facing process is in [owner integration](docs/12_AUTHORSHIP_AND_GIT.md) (task branches and integration), [the build playbook](docs/08_BUILD_PLAYBOOK.md) (milestone scope and gates) and [the launch checklist](docs/11_GITHUB_LAUNCH_CHECKLIST.md) (release gates). A milestone task authorizes its implementation within the documented scope without routine confirmation. Stop at the assigned milestone boundary or a consequential unresolved conflict; do not weaken requirements to pass a gate.
 
 ## The three most important rules
 
@@ -68,6 +68,6 @@ The shared policy is in [AGENTS.md](AGENTS.md). A milestone task authorizes its 
 
 ## What this package gives you
 
-An improved master prompt, agent instructions, product requirements, architecture and state diagrams, API contracts, failure specifications, testing plan, toolkit and repository map, build milestones, GitHub issue backlog, launch checklist, task-branch and owner-integration workflow, issue/PR templates, license, synthetic sample input, and its expected report.
+An improved master prompt, product requirements, architecture and state diagrams, API contracts, failure specifications, testing plan, toolkit and repository map, build milestones, GitHub issue backlog, launch checklist, task-branch and owner-integration workflow, issue/PR templates, license, synthetic sample input, and its expected report.
 
 The planning documents remain the contract. What each milestone built, and what was and was not verified, is in the M0–M7 status files. The [review](docs/14_ARCHITECTURE_REVIEW.md) identified the evidence to collect during implementation.

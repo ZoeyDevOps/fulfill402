@@ -1,6 +1,24 @@
 # Fulfill402 — handoff
 
-## Current state — 30 November 2026 (M7 and the release record merged; v0.1.0 is the first release)
+## Current state — 1 December 2026 (S1 deletion slice; awaiting owner review)
+
+- **Assignment:** FULFILL402-S1-DELETION-SLICE, the last change before `v0.1.0` is tagged. Branch `agent/fulfill402-s1-deletion-slice-1924`, base `5c7f323` (`main` after PR #16): packet commits `200534f` to `a2f3916`, the lead finish `ea24ead`, then the review round 1 fix. Nothing is pushed, merged or tagged.
+- **Delivered:**
+  - Item 1: the six agent-instruction files listed in [docs/13](docs/13_DECISIONS_AND_SOURCES.md) (Agent-instruction surface removed) are deleted. Every inbound link or instruction now points at [docs/12](docs/12_AUTHORSHIP_AND_GIT.md), [docs/08](docs/08_BUILD_PLAYBOOK.md), [docs/11](docs/11_GITHUB_LAUNCH_CHECKLIST.md), [CONTRIBUTING.md](CONTRIBUTING.md) or [ADR-050](docs/M3_DECISIONS.md).
+  - Item 2: `apps/api/test/unit/app.test.ts` calls the real `createHealthProbe` and asserts the literal capabilities with the database reachable and with the ping failing (three new tests, ten in the file).
+  - Item 3: audit F2's "11 of 54" is labelled as counted at its base `2297f21`. The remote-head inventory in docs/11 section G was already dated ("on 1 December 2026") and is unchanged.
+  - Item 4: no dead relative link remains; docs/10 lists no deleted document.
+- **Checks** (Node 24.22.0, pnpm 12.14.0, Windows 11), on the review round 1 tree:
+  - Conductor gate (`pnpm install --offline --frozen-lockfile --ignore-scripts && pnpm typecheck && pnpm --filter @fulfill402/api exec vitest run test/unit/app.test.ts`) 0, 10 passed. `pnpm test` 0 (298 passed, the existing 7 skipped). `FULFILL402_BASE=5c7f323 pnpm run lint` 0. `FULFILL402_BASE=5c7f323 pnpm run format:check` 0.
+  - Mutation, at `ea24ead`: with `apps/api/src/health.ts:33` set to `{ purchases: "not_implemented", execution: "not_implemented" }`, `pnpm --filter @fulfill402/api exec vitest run test/unit/app.test.ts` exits 1 (3 failed, 7 passed). After `git checkout -- apps/api/src/health.ts` the same command exits 0 (10 passed). A mutant that reports `not_implemented` only when the ping fails fails the fail-closed test alone (1 failed, 9 passed). `health.ts` is unchanged in every commit.
+  - Deleted files: `git ls-files | grep -E '^(AGENTS|CLAUDE|BLOCKED)\.md$|^\.claude/|ASSISTANT_WORKFLOW|CLAUDE_CLOUD'` prints nothing. Link sweep over the 75 tracked Markdown files (293 relative links including this record's, code spans excluded): none dead.
+- **Remaining mentions** (historical, never a link target): this slice's CHANGELOG entry and the M3a/M3b entries; the docs/13 decision record; the docs/12, OWNER_SETUP and M0-brief notes; `docs/evidence/bootstrap.md`; `docs/evidence/m3b-integration-a806b09.md`; the M7 audit's command and finding rows; and the `.gitignore` rule for local settings.
+- **Not run:** `test:integration`, `test:e2e` and `lab:scenarios`. No source, schema or integration test changed.
+- **Blocked (owner):** funded Base Sepolia under ADR-070, unchanged.
+- **Next:** owner review and merge of this slice, then tag `v0.1.0`, publish the release and the replay, set the repository metadata and make the repository public.
+- **Suggested integration commit message:** "Remove the agent-instruction files and their links, pin the API capability notice in the unit suite, and label the audit's base counts"
+
+## Previous state — 30 November 2026 (M7 and the release record merged; v0.1.0 is the first release)
 
 - **Assignment:** FULFILL402-M7 (GitHub launch). Branch `agent/fulfill402-m7-1055`, base `2297f21` (`main` after PR #11), now merged with `main` at `1622461` (PR #12). It holds Wave 1 (`4cfd518` to `4913c11`), the lead finish (`2c0ba68`) and every review round up to `296b81f`, which passed the pre-merge audit with no blocking findings. It merged as PR #13 (`cd5a15f`); the release record merged as PR #14 (`1ad90e6`) and v0.1.0 is the first release. Status, the command matrix and the not-run list: [M7_STATUS.md](M7_STATUS.md).
 - **Scope:** v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
@@ -83,7 +101,7 @@
 
 ## Previous state — 6 November 2026 (M5, merged as PR #7)
 
-- M0–M4 are merged into `main` (`41dbc44`). M5 has no blocker; no BLOCKED.md entry was added.
+- M0–M4 are merged into `main` (`41dbc44`). M5 has no blocker.
 - **M5** (dashboard and event timeline) is on `agent/fulfill402-m5-1538`, base `41dbc44`, code revision `d7f9712` (review round 1 fixes on top of `5dc1c7c`). Status, the round-1 table, risks and commands: [M5_STATUS.md](M5_STATUS.md). Decisions: ADR-056 to ADR-062 in [docs/M5_DECISIONS.md](docs/M5_DECISIONS.md). Evidence: [docs/evidence/m5-ui.md](docs/evidence/m5-ui.md), [docs/evidence/m5/](docs/evidence/m5/) (screenshots, `playwright-summary.json`), [docs/evidence/m5-integration-d7f9712.md](docs/evidence/m5-integration-d7f9712.md) (first delivery: `m5-integration-5dc1c7c.md`).
 - Paths: `packages/contracts/src/dashboard.ts`, `packages/db/src/{dashboard,lab}.ts`, `apps/api/src/{dashboard,lab,routes,main}.ts`, `apps/buyer/src/{cli,main}.ts` (`buyer follow`), `apps/web/src/{Dashboard,Timeline}.tsx`, `apps/web/src/{view,stream,api,lab-controls}.ts`, `apps/web/test/unit/dashboard.test.ts`, `apps/web/test/e2e/*`, `apps/web/playwright.config.ts`, `apps/api/test/integration/dashboard.test.ts`, root `test:e2e` script. M4 F1's bundle check is narrowed to `controls_only_in_live_lab_chunk` (ADR-059). No migration (schema version 3). New dev dependency: `@playwright/test` 1.64.1 (Chromium only).
 - Checks on Node 24.19.0 (below the required 24.22.0) with a disposable PostgreSQL 17.11: typecheck, build, `test:integration` (111) and `test:e2e` (3, Chromium; purchase driven through the page) exit 0. `pnpm test` exits 1 only from `doctor.test.ts`'s Node-version check (environment, not a pass). Not run: Compose/`lab:up`, Firefox/WebKit, assistive technology, Node 24.22, Linux, funded Base Sepolia.
@@ -92,7 +110,7 @@
 
 ## Previous state — 5 November 2026 (M4)
 
-- M0–M3 are merged into `main` (`bbf379d`). [BLOCKED.md](BLOCKED.md) is the resolved M3b record (ADR-050); M4 has no blocker.
+- M0–M3 are merged into `main` (`bbf379d`). The M3b RPC-endpoint decision is resolved as [ADR-050](docs/M3_DECISIONS.md); M4 has no blocker.
 - **M4** (four deterministic scenario controls) is delivered on `agent/fulfill402-m4-2254`, base `bbf379d`, code revision `8972eea` (review round 1 fixes on top of `00f1bee`). Status, risks and commands: [M4_STATUS.md](M4_STATUS.md). Decisions: ADR-051 to ADR-055 in [docs/M4_DECISIONS.md](docs/M4_DECISIONS.md). Evidence: [docs/evidence/m4-scenarios.md](docs/evidence/m4-scenarios.md), the five `docs/evidence/m4-scenario-*.json` summaries and [docs/evidence/m4-integration-8972eea.md](docs/evidence/m4-integration-8972eea.md) (round 1; first delivery: `m4-integration-00f1bee.md`).
 - Paths: `packages/db/src/lab.ts`, `apps/api/src/lab.ts` (+ `app.ts`, `routes.ts`, `main.ts`), `apps/worker/src/{main,child,lab-supervisor}.ts`, `apps/buyer/src/{cli,main,purchase-client}.ts`, `packages/contracts/src/{config,events,constants}.ts`, `apps/api/test/integration/scenarios.test.ts`, `apps/worker/test/integration/lab-supervisor.test.ts`, `packages/db/test/integration/lab.test.ts`, `scripts/lab/scenarios.ts`, root `lab:scenarios` script. No migration (schema version 3).
 - Checks on Node 24.19.0 (below the required 24.22.0) with a disposable PostgreSQL 17: typecheck, build, `test:integration` (102) and `lab:scenarios` (4) exit 0. `pnpm test` exits 1, only from `doctor.test.ts`'s Node-version check (environment, not a pass). Not run: Compose/`lab:up`, Playwright, Node 24.22, Linux, funded Base Sepolia.
@@ -106,12 +124,12 @@
 - The repository uses `main`; `origin` is `https://github.com/ZoeyDevOps/fulfill402.git`. Zoey explicitly authorized the initial commit and push after reviewing the bootstrap handoff. Git refs and remote metadata are the authoritative publication record.
 - [GitHub repository](https://github.com/ZoeyDevOps/fulfill402) remains PRIVATE. Authenticated CLI login: `ZoeyDevOps`, ADMIN access. Initial publication uses `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` for author and committer. No merge, release, deployment, issues, or CI workflow was created.
 - No production application, package manifests/lockfile, Compose file, installed dependency set, tests, SDK compilation, queue run, Docker run, or funded testnet transaction exists from this bootstrap.
-- Shared policy is [AGENTS.md](AGENTS.md); [CLAUDE.md](CLAUDE.md) imports it. Claude implements one assigned milestone on its task branch; Codex reviews/verifies/troubleshoots; Zoey integrates into main, merges, and releases. The initial commit/push are a one-time explicit owner-authorized action; later implementation must stay on task branches.
+- Shared policy was then kept in agent-instruction files, removed on 1 December 2026 ([docs/13](docs/13_DECISIONS_AND_SOURCES.md)); the owner-facing process is [owner integration](docs/12_AUTHORSHIP_AND_GIT.md). Claude implements one assigned milestone on its task branch; Codex reviews/verifies/troubleshoots; Zoey integrates into main, merges, and releases. The initial commit/push are a one-time explicit owner-authorized action; later implementation must stay on task branches.
 
 ## Bootstrap next task (historical; completed)
 
 1. Confirm `main` is available on the private remote. The [initial publication procedure](docs/OWNER_SETUP.md) is owner-authorized; do not repeat the initial commit or request a personal email.
-2. Connect the private repository to Claude using [cloud setup](docs/CLAUDE_CLOUD.md).
+2. Connect the private repository to Claude (its cloud setup guide was removed on 1 December 2026).
 3. Paste [the complete M0 assignment](docs/tasks/M0_CLAUDE_TASK.md). Scope: SDK, database, and queue compatibility verification only, as defined in [M0](docs/08_BUILD_PLAYBOOK.md).
 4. Claude returns a task branch, minimal reproducible spikes, exact pins/lockfile, and `docs/evidence/compatibility.md`. Codex reviews and reproduces relevant evidence; Zoey uses [controlled owner integration](docs/12_AUTHORSHIP_AND_GIT.md) before assigning M1.
 
