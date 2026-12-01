@@ -37,4 +37,4 @@ export const M1_CAPABILITY_NOTICE =
   "Purchases are not implemented in M1: no order, payment authorization, settlement or job can be created yet.";
 
 export const CAPABILITY_NOTICE =
-  "M3b supports simulated paid admission, durable report execution, settlement reconciliation and authenticated result reads. Funded Base Sepolia payments remain unavailable.";
+  "This build supports simulated paid admission, durable report execution, settlement reconciliation and authenticated result reads. Funded Base Sepolia payments remain unavailable.";

@@ -1,5 +1,5 @@
 /** The milestone this build implements. Health and UI report it so nothing implies later behavior. */
-export const MILESTONE = "M4";
+export const MILESTONE = "M7";
 
 /** Payment modes the schema and contracts know about. */
 export const PAYMENT_MODES = ["simulated", "base-sepolia"] as const;

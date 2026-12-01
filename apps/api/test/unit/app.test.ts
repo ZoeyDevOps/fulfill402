@@ -18,7 +18,7 @@ writeFileSync(join(dist, ".env"), "SECRET=1");
 const body: HealthResponse = {
   service: "fulfill402-api",
   status: "ready",
-  milestone: "M4",
+  milestone: "M7",
   paymentMode: "simulated",
   paymentsLabel: "SIMULATED PAYMENTS",
   capabilities: { purchases: "not_implemented", execution: "not_implemented" },
@@ -42,12 +42,12 @@ beforeAll(async () => {
     logger: silent,
   });
   server = app.listen(0, "127.0.0.1");
-  await new Promise(resolve => server.once("listening", resolve));
+  await new Promise((resolve) => server.once("listening", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 
 afterAll(async () => {
-  await new Promise(resolve => server.close(resolve));
+  await new Promise((resolve) => server.close(resolve));
   rmSync(dist, { recursive: true, force: true });
 });
 
@@ -94,7 +94,11 @@ describe("M1 HTTP surface", () => {
   it("does not serve dotfiles or paths outside the dist directory", async () => {
     // A dotfile is never served; the path falls through to the app shell.
     expect(await (await fetch(`${base}/.env`)).text()).not.toContain("SECRET=1");
-    for (const path of ["/..%2f..%2fetc%2fpasswd", "/assets/..%2f..%2f..%2fpackage.json", "/%2e%2e/%2e%2e/etc/passwd"]) {
+    for (const path of [
+      "/..%2f..%2fetc%2fpasswd",
+      "/assets/..%2f..%2f..%2fpackage.json",
+      "/%2e%2e/%2e%2e/etc/passwd",
+    ]) {
       const response = await fetch(`${base}${path}`);
       expect(await response.text()).not.toMatch(/root:|"name":/);
     }
@@ -102,20 +106,31 @@ describe("M1 HTTP surface", () => {
   });
 
   it("refuses to start without built assets", () => {
-    expect(() => createApp({ health: async () => ({ status: 200, body }), webDistDir: join(dist, "missing"), logger: silent })).toThrow(SafeError);
+    expect(() =>
+      createApp({ health: async () => ({ status: 200, body }), webDistDir: join(dist, "missing"), logger: silent }),
+    ).toThrow(SafeError);
   });
 });
 
 describe("M4 lab controls surface", () => {
   it("does not exist unless the runtime enables lab controls", async () => {
-    for (const path of ["/api/lab/runs/00000000-0000-4000-8000-000000000000/scenarios/crash-worker", "/api/lab/runs/x/controls"]) {
-      const response = await fetch(`${base}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    for (const path of [
+      "/api/lab/runs/00000000-0000-4000-8000-000000000000/scenarios/crash-worker",
+      "/api/lab/runs/x/controls",
+    ]) {
+      const response = await fetch(`${base}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
       expect(response.status).toBe(404);
     }
   });
 
   it("accepts only a loopback peer address, never a forwarded header", () => {
     expect(["127.0.0.1", "::1", "::ffff:127.0.0.1"].every(isLoopbackPeer)).toBe(true);
-    expect([undefined, "", "10.0.0.2", "172.17.0.1", "::ffff:10.0.0.2", "127.0.0.2", "localhost"].some(isLoopbackPeer)).toBe(false);
+    expect(
+      [undefined, "", "10.0.0.2", "172.17.0.1", "::ffff:10.0.0.2", "127.0.0.2", "localhost"].some(isLoopbackPeer),
+    ).toBe(false);
   });
 });

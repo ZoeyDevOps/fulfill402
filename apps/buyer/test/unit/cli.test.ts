@@ -29,7 +29,7 @@ beforeAll(async () => {
       JSON.stringify({
         service: "fulfill402-api",
         status: "ready",
-        milestone: "M4",
+        milestone: "M7",
         paymentMode: "simulated",
         paymentsLabel: "SIMULATED PAYMENTS",
         capabilities: { purchases: "simulated_admission", execution: "durable" },
@@ -39,14 +39,14 @@ beforeAll(async () => {
       }),
     );
   });
-  await new Promise<void>(resolve => api.listen(0, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) => api.listen(0, "127.0.0.1", resolve));
   apiUrl = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
 });
 
 afterAll(async () => {
   evidence.flush();
-  await Promise.all(running.map(service => service.stop("SIGKILL")));
-  await new Promise(resolve => api.close(resolve));
+  await Promise.all(running.map((service) => service.stop("SIGKILL")));
+  await new Promise((resolve) => api.close(resolve));
   rmSync(scratch, { recursive: true, force: true, maxRetries: 10 });
 });
 
@@ -59,16 +59,20 @@ function stateDir(name: string): string {
 }
 
 /** Runs the CLI asynchronously: the stand-in API lives in this process and must keep answering. */
-function cli(args: string[], dir: string, extra: Record<string, string> = {}): Promise<{ code: number | null; output: string }> {
+function cli(
+  args: string[],
+  dir: string,
+  extra: Record<string, string> = {},
+): Promise<{ code: number | null; output: string }> {
   const child = spawn(process.execPath, [MAIN, ...args], {
     env: { PATH: process.env["PATH"] ?? "", BUYER_STATE_DIR: dir, BUYER_API_BASE_URL: apiUrl, ...extra },
     stdio: ["ignore", "pipe", "pipe"],
     shell: false,
   });
   let output = "";
-  child.stdout.on("data", chunk => (output += chunk));
-  child.stderr.on("data", chunk => (output += chunk));
-  return new Promise(resolve => child.on("close", code => resolve({ code, output })));
+  child.stdout.on("data", (chunk) => (output += chunk));
+  child.stderr.on("data", (chunk) => (output += chunk));
+  return new Promise((resolve) => child.on("close", (code) => resolve({ code, output })));
 }
 
 function daemon(dir: string): ServiceProcess {
@@ -79,7 +83,7 @@ function daemon(dir: string): ServiceProcess {
 
 function snapshot(dir: string): Record<string, string> {
   const journal = join(dir, "journal");
-  return Object.fromEntries(readdirSync(journal).map(name => [name, readFileSync(join(journal, name), "utf8")]));
+  return Object.fromEntries(readdirSync(journal).map((name) => [name, readFileSync(join(journal, name), "utf8")]));
 }
 
 describe("argument handling", () => {
@@ -87,7 +91,15 @@ describe("argument handling", () => {
     expect(parseCommand(["status"])).toEqual({ command: "status" });
     expect(parseCommand(["--help"])).toEqual({ command: "help" });
     const token = `f402_buyer_${"9e".repeat(32)}`;
-    for (const args of [[], ["pay"], ["status", "extra"], ["--token", token], [`--key=${token}`], [token], ["purchase", token]]) {
+    for (const args of [
+      [],
+      ["pay"],
+      ["status", "extra"],
+      ["--token", token],
+      [`--key=${token}`],
+      [token],
+      ["purchase", token],
+    ]) {
       const parsed = parseCommand(args);
       expect("error" in parsed).toBe(true);
       const run = await cli(args, stateDir("args"));
@@ -109,7 +121,9 @@ describe("argument handling", () => {
     expect(remote.code).toBe(1);
     expect(remote.output).toContain("invalid_config");
     expect(remote.output).not.toContain("attacker.invalid");
-    expect((await cli(["status"], stateDir("config"), { PAYMENTS_MODE: "mainnet" })).output).toContain("unsupported_profile");
+    expect((await cli(["status"], stateDir("config"), { PAYMENTS_MODE: "mainnet" })).output).toContain(
+      "unsupported_profile",
+    );
   });
 });
 
@@ -126,13 +140,19 @@ describe("headless CLI and daemon", () => {
     const status = await cli(["status"], dir);
     expect(status.code).toBe(0);
     expect(status.output).toContain("SIMULATED PAYMENTS");
-    expect(status.output).toContain("Purchases: simulated admission");
+    expect(status.output).toContain("Purchases: simulated admission; report execution is durable and published");
     expect(status.output).toContain("Buyer daemon: not running");
     expect(status.output).toContain("Buyer lock: free");
     expect(status.output).toContain("Journal entries: 1");
     expect(status.output).toContain("API: ready");
-    expect((await cli(["status"], dir, { BUYER_API_BASE_URL: "http://127.0.0.1:1" })).output).toContain("API: unreachable");
-    evidence.record("headless_purchase", { exitCodeWithoutRun: 2, journalUnchanged: true, statusShowsDaemon: "not running" });
+    expect((await cli(["status"], dir, { BUYER_API_BASE_URL: "http://127.0.0.1:1" })).output).toContain(
+      "API: unreachable",
+    );
+    evidence.record("headless_purchase", {
+      exitCodeWithoutRun: 2,
+      journalUnchanged: true,
+      statusShowsDaemon: "not running",
+    });
   });
 
   it("excludes the CLI and a second daemon while a daemon holds the lock", async () => {
@@ -143,7 +163,7 @@ describe("headless CLI and daemon", () => {
 
     const first = daemon(dir);
     await first.waitForEvent("buyer_daemon_idle");
-    expect(first.logs().find(line => line["event"] === "api_observed")).toMatchObject({ api: "ready" });
+    expect(first.logs().find((line) => line["event"] === "api_observed")).toMatchObject({ api: "ready" });
     expect((await cli(["healthcheck"], dir)).code).toBe(0);
     const running = await cli(["status"], dir);
     expect(running.output).toContain("Buyer daemon: running");
@@ -172,10 +192,14 @@ describe("headless CLI and daemon", () => {
 
     const restarted = daemon(dir);
     await restarted.waitForEvent("buyer_daemon_idle");
-    expect(restarted.logs().find(line => line["event"] === "buyer_daemon_idle")).toMatchObject({ journalEntries: 1 });
+    expect(restarted.logs().find((line) => line["event"] === "buyer_daemon_idle")).toMatchObject({ journalEntries: 1 });
     expect((await restarted.stop()).code).toBe(0);
     expect(snapshot(dir)).toEqual(before);
-    evidence.record("daemon_restart", { lockReleasedOnStop: true, healthcheckAfterStop: 1, journalRetainedAcrossRestart: true });
+    evidence.record("daemon_restart", {
+      lockReleasedOnStop: true,
+      healthcheckAfterStop: 1,
+      journalRetainedAcrossRestart: true,
+    });
   });
 
   it("refuses to start a daemon while another holder, such as the CLI, has the lock", async () => {
@@ -196,5 +220,4 @@ describe("headless CLI and daemon", () => {
     const stopped = await started.stop();
     if (GRACEFUL_STOP) expect(stopped.code).toBe(0);
   });
-
 });

@@ -2,7 +2,7 @@
 
 **Repository:** [ZoeyDevOps/fulfill402](https://github.com/ZoeyDevOps/fulfill402), created empty and private during bootstrap.
 **Target first release:** v0.1.0, simulation-only ([ADR-070](M7_DECISIONS.md)).
-**Current status:** M0–M7 merged at `cd5a15f` (PR #13); v0.1.0 is the first release; the repository is private until the owner publishes it.
+**Current status:** M0–M7 merged at `cd5a15f` (PR #13) and the release record at `1ad90e6` (PR #14); v0.1.0 is the first release; the repository is private until the owner publishes it.
 v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
 
 ## A. Ownership and repository setup
@@ -49,7 +49,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 - [ ] The settlement-success/DB-write-failure case is reconciled from chain evidence. — **Open:** blocked by ADR-070; no funded Base Sepolia slice is authorized. Owner: Zoey.
 - [ ] Evidence records package versions, network, confirmation depth, timestamp, and result hash. — **Open:** blocked by ADR-070; no funded Base Sepolia slice is authorized. Owner: Zoey.
 - [ ] Simulation and real-chain traces are visibly distinguished. — **Open:** blocked by ADR-070; no funded Base Sepolia slice is authorized. Owner: Zoey.
-- [x] No mainnet, real-money, audited, or broad compatibility claim appears. — **Met at this commit, independently of funding.** `git grep -niE 'mainnet|real[- ]money|audited|broad[- ]compat' -- '*.md'` returns 33 tracked lines; every one is either a disclaimer or a refusal path. The two the disclaimer filter leaves are `README.md:25` (the opening of the "not claimed" list) and `docs/05_API_AND_EVENTS.md:76` (the `unsupported_profile` startup refusal). Re-check after any testnet slice, which is when such a claim could first become true.
+- [x] No mainnet, real-money, audited, or broad compatibility claim appears. — **Met at this commit, independently of funding.** `git grep -niE 'mainnet|real[- ]money|audited|broad[- ]compat' -- '*.md'` returns 31 tracked lines; every one is either a disclaimer or a refusal path. The two the disclaimer filter leaves are `README.md:25` (the opening of the "not claimed" list) and `docs/05_API_AND_EVENTS.md:76` (the `unsupported_profile` startup refusal). Re-check after any testnet slice, which is when such a claim could first become true.
 
 ## D. Tests and CI
 
@@ -98,7 +98,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 ## G. Authorship verification before release
 
 - [ ] Zoey reviews the complete diff and stages only intended files. — **Open:** the owner review and staging have not happened. Owner: Zoey.
-- [ ] Every default-branch implementation commit author is the intended verified Zoey identity; inspect committers too. Assistant task history is not merged accidentally. — **Open:** at `cd5a15f`, `git log --format='%cn <%ce>' cd5a15f | sort | uniq -c` gives 75 `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` and 13 `GitHub <noreply@github.com>` (the merge commits created in the web interface), and all 88 commits are authored by ZoeyDevOps; five non-default branches remain — `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65` carry 12 commits under the assistant identity, and `agent/fulfill402-m6-handoff` carries one owner commit — none an ancestor of `cd5a15f` (audit A8); `integration/m0-compatibility` is already an ancestor of `main`. The owner deletes the stale branches before publication. Owner: Zoey.
+- [ ] Every default-branch implementation commit author is the intended verified Zoey identity; inspect committers too. Assistant task history is not merged accidentally. — **Met at `1ad90e6`.** `git log --format='%cn <%ce>' 1ad90e6 | sort | uniq -c` gives 77 `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` and 14 `GitHub <noreply@github.com>` (the web-created merge commits), and all 91 commits are authored by ZoeyDevOps. The five stale branches and the merged `integration/m0-compatibility` were deleted on 18 November 2026; the remote has `main` and the open candidate branch, and no non-owner-authored commit is an ancestor of `main` (audit A8). GitHub can still serve an unreferenced commit by its exact id until it garbage-collects it.
 - [x] Commit messages contain no AI/provider Co-authored-by or other unwanted attribution trailers. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [x] No imported fork/bot commit history is merged accidentally. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [ ] Prepare a fresh owner-authored integration squash from current main; inspect author, committer, message, and trailers. Verify any GitHub-created merge/squash metadata too. — **Open:** the owner-authored integration squash does not exist yet. Owner: Zoey.

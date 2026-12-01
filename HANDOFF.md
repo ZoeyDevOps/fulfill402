@@ -1,8 +1,8 @@
 # Fulfill402 — handoff
 
-## Current state — 18 November 2026 (M7 merged as PR #13; v0.1.0 is the first release)
+## Current state — 30 November 2026 (M7 and the release record merged; v0.1.0 is the first release)
 
-- **Assignment:** FULFILL402-M7 (GitHub launch). Branch `agent/fulfill402-m7-1055`, base `2297f21` (`main` after PR #11), now merged with `main` at `1622461` (PR #12). It holds Wave 1 (`4cfd518` to `4913c11`), the lead finish (`2c0ba68`) and every review round up to `296b81f`, which passed the pre-merge audit with no blocking findings. It merged as PR #13 (`cd5a15f`); v0.1.0 is the first release. Status, the command matrix and the not-run list: [M7_STATUS.md](M7_STATUS.md).
+- **Assignment:** FULFILL402-M7 (GitHub launch). Branch `agent/fulfill402-m7-1055`, base `2297f21` (`main` after PR #11), now merged with `main` at `1622461` (PR #12). It holds Wave 1 (`4cfd518` to `4913c11`), the lead finish (`2c0ba68`) and every review round up to `296b81f`, which passed the pre-merge audit with no blocking findings. It merged as PR #13 (`cd5a15f`); the release record merged as PR #14 (`1ad90e6`) and v0.1.0 is the first release. Status, the command matrix and the not-run list: [M7_STATUS.md](M7_STATUS.md).
 - **Scope:** v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
 - **Delivered:**
   - `README.md` rewritten from the repository, and the Compose limitation (ADR-052) noted in `docs/09_UI_AND_DEMO.md`.

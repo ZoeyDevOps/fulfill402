@@ -3,7 +3,7 @@
 **Owner and maintainer:** [zoeydevops](https://github.com/zoeydevops)  
 **Tagline:** A crash-recovery playground for paid AI-agent jobs over x402.  
 **Package date:** 19 October 2026  
-**Status:** M0–M7 are merged into `main` (newest merge `cd5a15f`, PR #13); v0.1.0 is the first release and is simulation-only — every payment comes from the simulated adapter. See [M7_STATUS.md](M7_STATUS.md).
+**Status:** M0–M7 are merged into `main` (the M7 merge is `cd5a15f`, PR #13; the release record is `1ad90e6`, PR #14); v0.1.0 is the first release and is simulation-only — every payment comes from the simulated adapter. See [M7_STATUS.md](M7_STATUS.md).
 
 This is a portfolio engineering project. It needs no pilot customers, proprietary dataset, paid LLM subscription at runtime, or real customer information. Its evidence comes from a runnable lab with simulated payments, reproducible failures, and honest documentation. A funded testnet integration is not part of v0.1.0 ([ADR-070](docs/M7_DECISIONS.md)).
 

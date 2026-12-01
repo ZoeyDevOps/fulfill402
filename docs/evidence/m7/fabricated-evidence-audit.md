@@ -24,9 +24,11 @@ git merge-base --is-ancestor "<sha>" HEAD   # is it part of this branch's histor
 | Distinct revisions claimed                                  | 2 (`8e2c65f`, `0b24d7c`) |
 
 The single non-ancestor claim is `docs/evidence/m1/independent-review.json` → `linux.revision =
-0b24d7c64cbc07e4a25f91d8635e056ba5a19df9`. That commit is the tip of `origin/task/m1-foundation`, the task
-branch on which the independent Linux review of M1 was performed; it was never merged into `main` under that
-sha because the owner integrated the work as a separate commit. Resolvable, on a real branch, not invented.
+0b24d7c64cbc07e4a25f91d8635e056ba5a19df9`. That commit was the tip of `origin/task/m1-foundation`, the task branch on which the independent Linux
+review of M1 was performed; it was never merged into `main` under that sha because the owner integrated the
+work as a separate commit. **The branch has since been deleted (18 November 2026), so a fresh clone cannot
+fetch `0b24d7c`.** The same M1 tree is on `main` at `e141aa9`: `git diff 0b24d7c e141aa9 -- apps packages
+scripts Dockerfile compose.yaml pnpm-lock.yaml fixtures` is empty.
 
 ## What this audit establishes
 

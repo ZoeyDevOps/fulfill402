@@ -1,6 +1,6 @@
 # M4 scenario controls status (merged, PR #6 `41dbc44`)
 
-M4 is implemented on task branch `agent/fulfill402-m4-2254`, based on `bbf379d` (M3a and M3b merged). It awaits Codex review and owner integration; nothing here implies acceptance, merge or release. M5 (dashboard, timeline) is not started. Decisions: [ADR-051 to ADR-055](docs/M4_DECISIONS.md). Evidence: [docs/evidence/m4-scenarios.md](docs/evidence/m4-scenarios.md) and [docs/evidence/m4-integration-8972eea.md](docs/evidence/m4-integration-8972eea.md) (review round 1; the first delivery's record is [m4-integration-00f1bee.md](docs/evidence/m4-integration-00f1bee.md)). Earlier records: [M3](M3_STATUS.md), [M2](M2_STATUS.md), [M1](M1_STATUS.md), [M0](M0_STATUS.md).
+M4 is implemented on task branch `agent/fulfill402-m4-2254`, based on `bbf379d` (M3a and M3b merged). It merged as PR #6 (`41dbc44`), and M5–M7 have since merged; M6 item 2 remains blocked under ADR-070. Decisions: [ADR-051 to ADR-055](docs/M4_DECISIONS.md). Evidence: [docs/evidence/m4-scenarios.md](docs/evidence/m4-scenarios.md) and [docs/evidence/m4-integration-8972eea.md](docs/evidence/m4-integration-8972eea.md) (review round 1; the first delivery's record is [m4-integration-00f1bee.md](docs/evidence/m4-integration-00f1bee.md)). Earlier records: [M3](M3_STATUS.md), [M2](M2_STATUS.md), [M1](M1_STATUS.md), [M0](M0_STATUS.md).
 
 ## Delivered (the eight playbook items)
 
