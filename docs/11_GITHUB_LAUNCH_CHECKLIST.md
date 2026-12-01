@@ -98,7 +98,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 ## G. Authorship verification before release
 
 - [ ] Zoey reviews the complete diff and stages only intended files. — **Open:** the owner review and staging have not happened. Owner: Zoey.
-- [ ] Every default-branch implementation commit author is the intended verified Zoey identity; inspect committers too. Assistant task history is not merged accidentally. — **Met at `1ad90e6`.** `git log --format='%cn <%ce>' 1ad90e6 | sort | uniq -c` gives 77 `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` and 14 `GitHub <noreply@github.com>` (the web-created merge commits), and all 91 commits are authored by ZoeyDevOps. The five stale branches and the merged `integration/m0-compatibility` were deleted on 18 November 2026; the remote has `main` and the open candidate branch, and no non-owner-authored commit is an ancestor of `main` (audit A8). GitHub can still serve an unreferenced commit by its exact id until it garbage-collects it.
+- [x] Every default-branch implementation commit author is the intended verified Zoey identity; inspect committers too. Task-branch history is not merged accidentally. — **Met at `1ad90e6`.** `git log --format='%cn <%ce>' 1ad90e6 | sort | uniq -c` gives 77 `ZoeyDevOps <299224361+ZoeyDevOps@users.noreply.github.com>` and 14 `GitHub <noreply@github.com>` (the web-created merge commits), and all 91 commits are authored by ZoeyDevOps. The five stale branches and the merged `integration/m0-compatibility` were deleted on 18 November 2026; the remote now has `main`, the open candidate branch and `fix/public-authorship` (three owner-authored commits from the closed PR #15), and no non-owner-authored commit is an ancestor of `main` (audit A8). GitHub can still serve an unreferenced commit by its exact id until it garbage-collects it.
 - [x] Commit messages contain no AI/provider Co-authored-by or other unwanted attribution trailers. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [x] No imported fork/bot commit history is merged accidentally. — `docs/evidence/m7/authorship-and-tree-audit.md`
 - [ ] Prepare a fresh owner-authored integration squash from current main; inspect author, committer, message, and trailers. Verify any GitHub-created merge/squash metadata too. — **Open:** the owner-authored integration squash does not exist yet. Owner: Zoey.
@@ -109,7 +109,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 ## H. Manual release by Zoey
 
 - [ ] Review main branch CI and the release diff. — **Open:** the main-branch run for the release-record merge `1ad90e6` is `46381496937`, and the release candidate is the diff to review. Owner: Zoey.
-- [ ] Update CHANGELOG with implemented behavior and actual limitations. — **Open:** the `0.1.0` section is dated 30 November 2026 and records the review verdict; the owner confirms it at release. Owner: Zoey.
+- [ ] Update CHANGELOG with implemented behavior and actual limitations. — **Open:** the `0.1.0` section is marked unreleased; the owner dates it and confirms it at the tag. Owner: Zoey.
 - [ ] Create v0.1.0 tag and GitHub release manually. — **Open:** no tag and no release exist. Owner: Zoey.
 - [ ] Attach only sanitized evidence and verified build artifacts if attachments are offered. — **Open:** no artifacts are attached. Owner: Zoey.
 - [ ] Publish the read-only replay manually or through an owner-triggered deployment workflow. — **Open:** the replay is built locally and is not published. Owner: Zoey.
@@ -121,11 +121,11 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 
 Only the owner can take these steps; an assistant takes none of them. The open items above marked `Owner: assistant` are separate.
 
-- Delete `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution` and `claude/dreamy-fermat-fedv65`. They carry 12 assistant-authored commits outside `main`, and no pull request was opened from any of them, so deleting the branches removes those commits from the repository's refs. GitHub can still serve an unreferenced commit by its exact id until it garbage-collects it; branch deletion is not a history rewrite.
+- The stale branches (`task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution`, `claude/dreamy-fermat-fedv65`, `agent/fulfill402-m6-handoff`, `integration/m0-compatibility`) are **deleted** (18 November 2026). They carried 12 non-owner-authored commits outside `main`; GitHub can still serve an unreferenced commit by its exact id until it garbage-collects it, and branch deletion is not a history rewrite.
 - Set the repository labels and the milestone issues; set the About topics, the About text, and the website URL after the replay is published.
 - Enable private vulnerability reporting, the dependency and security alerts, and the branch rules that protect the default branch.
 - Merged as PR #13 (`cd5a15f`) after four green pull-request runs (`43497379955`, `43498379718`, `43907872272`, `43911159208`); the first `main` run `44314670066` also finished success.
-- Tag `v0.1.0`, publish the release and the replay, delete the stale branches, and test the repository as a signed-out visitor.
+- Merge the deletion-only slice (the instruction files and their inbound links) first, then tag `v0.1.0`, publish the release and the replay, and test the repository as a signed-out visitor.
 
 ## Optional post-launch polish
 

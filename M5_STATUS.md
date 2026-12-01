@@ -1,6 +1,6 @@
 # M5 dashboard and event timeline status (merged, PR #7 `3943986`)
 
-M5 is implemented on task branch `agent/fulfill402-m5-1538`, based on `41dbc44` (M4 merged). The current code revision is `d7f9712`: the review round 1 fixes on top of `5dc1c7c`. It was merged as PR #7 (`3943986`); nothing here implies acceptance beyond that merge. M6 merged as PR #8 (`5596036`) and M6b as PR #10 (`5231a36`); only item 2 (funded Base Sepolia) remains blocked under ADR-070 — see [M6_STATUS.md](M6_STATUS.md).
+M5 is implemented on task branch `agent/fulfill402-m5-1538`, based on `41dbc44` (M4 merged). The current code revision is `d7f9712`: the review round 1 fixes on top of `5dc1c7c`. It was merged as PR #7 (`3943986`); nothing here implies acceptance beyond that merge. M6a merged as PR #8 (`5596036`) and M6b as PR #10 (`5231a36`); only item 2 (funded Base Sepolia) remains blocked under ADR-070 — see [M6_STATUS.md](M6_STATUS.md).
 
 - Decisions: [ADR-056 to ADR-062](docs/M5_DECISIONS.md).
 - Evidence: [docs/evidence/m5-ui.md](docs/evidence/m5-ui.md), [docs/evidence/m5/](docs/evidence/m5/) (five screenshots and `playwright-summary.json`) and [docs/evidence/m5-integration-d7f9712.md](docs/evidence/m5-integration-d7f9712.md). The first delivery's record is [m5-integration-5dc1c7c.md](docs/evidence/m5-integration-5dc1c7c.md).
@@ -44,7 +44,7 @@ The nonblocking notes are left for a later round: the retry budget resets on eve
 - **The buyer instruction channel.** It is a buyer-readable route outside `/api/lab`; it exposes only a command id and has no side effect. It is applied by the buyer's next order or payment request in the run. If the API crashes between creating the order and applying the instruction, the instruction stays PENDING until the buyer's payment request applies it. The follower remembers handled ids in memory only, and a restarted follower re-runs the journaled purchase, which recovers the same order without a new authorization.
 - **No liveness probe.** The worker card reports the supervisor's latest committed observation. Before any observation it reads unknown.
 - **Polling.** Each open stream polls `readEvents` every 250 ms, and the page re-reads the snapshot every 2 s and on each event. This suits one local operator, not many viewers. The cards and the timeline can disagree for up to about one poll interval.
-- **Stale strings.** The capability notice text is still M3b's (`startup.test.ts` requires it), and `MILESTONE` is still `M4`.
+- **Stale strings, fixed in the release candidate.** At this milestone the capability notice named M3b and `MILESTONE` read `M4`; the release candidate corrects both and pins the notice text.
 - **F3 after recovery.** F3 is enabled again after a recovery; a second kill in the same run is decided by the server (ADR-051).
 - **Coverage.** Only Windows and Chromium were exercised. The observed kill is `SIGKILL` with exit code null (Node on Windows).
 

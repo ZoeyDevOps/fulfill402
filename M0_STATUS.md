@@ -4,7 +4,7 @@
 
 M0 implementation and independent technical review are complete. It merged as PR #1 (`be4ff43`), and M1–M7 have since merged; this file remains the M0 record. The branch contained compatibility spikes only.
 
-This is the current milestone handoff. The root quickstart, handoff, changelog and planning toolkit describe the earlier bootstrap. Use the documents linked here for the implemented commands, decisions, evidence and next steps.
+**Historical record.** M0 merged as PR #1 (`be4ff43`); the root documents describe the tree that followed. Use the documents linked here for the implemented commands, decisions and evidence.
 
 ## Delivered behavior
 
@@ -34,7 +34,6 @@ The payment tests use an explicit stubbed chain. Funded Base Sepolia settlement,
 
 ## Next steps
 
-1. Zoey reviews this candidate and explicitly accepts or declines the funded-proof deferral for M0.
-2. Zoey reviews and merges the pull request herself. This status does not imply acceptance, merge or release.
-3. After acceptance, a separate M1 assignment can implement the workspace, persistence and deterministic report while applying the M0 decisions. M2/M3 must preserve binding, unresolved recovery, generation fencing and the measured queue settings.
-4. Before verified-testnet or release claims, run the opted-in funded Base Sepolia checks with a private owner-local signer and record sanitized real evidence.
+1. Done: the owner accepted the funded-proof deferral and merged the candidate as PR #1 (`be4ff43`).
+2. After acceptance, a separate M1 assignment can implement the workspace, persistence and deterministic report while applying the M0 decisions. M2/M3 must preserve binding, unresolved recovery, generation fencing and the measured queue settings.
+3. Before verified-testnet or release claims, run the opted-in funded Base Sepolia checks with a private owner-local signer and record sanitized real evidence.

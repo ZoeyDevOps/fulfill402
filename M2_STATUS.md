@@ -31,5 +31,5 @@ Not run in this environment: Docker (no daemon) and Windows, both verified indep
 ## Next steps
 
 1. Compare the final tree with `fbd3835` (documentation only) and rerun anything affected; `pnpm lab:down && pnpm lab:up --headless` with the order retained remains a useful container check.
-2. Zoey integrates through a neutral branch with an owner-authored commit.
-3. Next assignment: M3 (outbox dispatch, worker execution with fenced results, settlement reconciliation and protected access).
+2. Done: integrated through `integration/m2-purchase` and merged as PR #3 (`d59d30a`).
+3. M3 followed as PR #4 and #5, then M4–M7.

@@ -93,7 +93,7 @@ A failed paid job remains a paid failed job with a visible manual-resolution sta
 
 ## M0 compatibility and subsequent funded-proof evidence
 
-Official imports compile; actual headers decode; one valid SDK authorization verifies in the real profile; verify and settle are separate; facilitator supported-pair check works; funded evidence must show one testnet payment settling to the expected transfer (M0 may explicitly defer this for unavailable funding/access under docs/08_BUILD_PLAYBOOK.md; it remains required before M7 or verified-testnet claims); retry behavior is observed; unknown outcomes do not cause a new signature.
+Official imports compile; actual headers decode; one valid SDK authorization verifies in the real profile; verify and settle are separate; facilitator supported-pair check works; funded evidence must show one testnet payment settling to the expected transfer (M0 deferred it under docs/08; ADR-070 records that v0.1.0 ships simulation-only without it, and any verified-testnet claim still requires it); retry behavior is observed; unknown outcomes do not cause a new signature.
 
 Relevant primary references are cataloged in docs/13_DECISIONS_AND_SOURCES.md. Exact versions and source revisions belong in the compatibility evidence file created by M0.
 

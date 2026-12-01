@@ -20,9 +20,9 @@
 - **Owner actions:**
   - **Deleted on 18 November 2026:** the stale branches `task/m1-foundation`, `task/m2-purchase`, `task/m3-durable-execution`, `claude/dreamy-fermat-fedv65`, `agent/fulfill402-m6-handoff` and the already-merged `integration/m0-compatibility`. The four task branches carried 12 commits under the assistant identity; none is in `main`.
   - Repository settings: labels, topics, About text, private vulnerability reporting, alerts and branch rules.
-  - Tag `v0.1.0`, publish the release and the replay, and make the repository public.
+  - Merge the deletion-only slice, tag `v0.1.0`, publish the release and the replay, and make the repository public.
 - **Review findings addressed:** the lead review of Wave 1 and adversary round 2. Both lists are in M7_STATUS.md under "Lead review of Wave 1".
-- **Next:** tag `v0.1.0`, publish the release and the replay, set the repository metadata and make the repository public. Open assistant items: a cold-machine pass and a screen-reader pass.
+- **Next:** merge the deletion-only slice (instruction files and inbound links), then tag `v0.1.0`, publish the release and the replay, set the repository metadata and make the repository public. Open assistant items: a cold-machine pass and a screen-reader pass.
 - **Suggested integration commit message:** "Prepare the simulation-only v0.1.0 launch: README, CI, scope record, audit, notices and launch checklist (M7)"
 
 ## Previous state — 11 November 2026 (M6b follow-ups, merged as PR #12 `1622461`)

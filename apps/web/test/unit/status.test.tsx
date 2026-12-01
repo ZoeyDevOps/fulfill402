@@ -22,7 +22,7 @@ const respond =
     new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 describe("status page", () => {
-  it("always shows the simulated-payments label and the M3b capability notice", () => {
+  it("always shows the simulated-payments label and the current capability notice", () => {
     for (const state of [
       { kind: "loading" } as const,
       { kind: "failed", reason: "unreachable" } as const,
@@ -30,10 +30,11 @@ describe("status page", () => {
     ]) {
       const html = renderToStaticMarkup(<StatusView state={state} />);
       expect(html).toContain(SIMULATED_PAYMENTS_LABEL);
-      expect(html).toContain(CAPABILITY_NOTICE);
       expect(html).toContain(
-        "settlement reconciliation and authenticated result reads. Funded Base Sepolia payments remain unavailable",
+        "This build supports simulated paid admission, durable report execution, settlement reconciliation and authenticated result reads. Funded Base Sepolia payments remain unavailable.",
       );
+      expect(html).not.toContain("M3b");
+      expect(CAPABILITY_NOTICE).not.toContain("M3b");
       expect(html).not.toContain("not implemented in M1");
       expect(html).toContain("no simulated value is a transaction");
     }
@@ -51,6 +52,7 @@ describe("status page", () => {
     expect(html).toContain("<dd>ready</dd>");
     expect(html).toContain("<dd>version 3, compatible</dd>");
     expect(html).toContain("<dd>simulated</dd>");
+    expect(html).toContain('<h2 id="notice-heading">Milestone M7</h2>');
   });
 });
 

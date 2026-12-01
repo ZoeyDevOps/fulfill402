@@ -21,7 +21,7 @@ const body: HealthResponse = {
   milestone: "M7",
   paymentMode: "simulated",
   paymentsLabel: "SIMULATED PAYMENTS",
-  capabilities: { purchases: "not_implemented", execution: "not_implemented" },
+  capabilities: { purchases: "simulated_admission", execution: "durable" },
   database: "ok",
   schema: { compatible: true, version: 3, queue: "compatible" },
   checkedAt: new Date().toISOString(),

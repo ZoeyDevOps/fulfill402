@@ -1,8 +1,8 @@
 # M1 foundation status
 
-M1 (workspace, persistence and deterministic report) passed independent technical review on 28 October 2026 at implementation revision `0b24d7c64cbc07e4a25f91d8635e056ba5a19df9`, based on merged `main` at `be4ff43412c6cf64350ac825dcb0c6ab5c59ee90`. All five review findings are closed. It merged as PR #2 (`e141aa9`), and M2–M7 have since merged.
+M1 (workspace, persistence and deterministic report) passed independent technical review on 28 October 2026 at implementation revision `0b24d7c64cbc07e4a25f91d8635e056ba5a19df9`, based on merged `main` at `be4ff43412c6cf64350ac825dcb0c6ab5c59ee90`. All five review findings are closed. It merged as PR #2 (`e141aa9`), and M2–M7 have since merged. The review revision `0b24d7c` is no longer reachable from a branch after the task branch was deleted; the same M1 code is on `main` at `e141aa9` (`docs/evidence/m7/fabricated-evidence-audit.md`).
 
-This remains the M1 record. The [M0 status](M0_STATUS.md) remains the M0 record; the root quickstart, handoff, changelog and planning toolkit still describe the earlier bootstrap. Use the documents linked below for the implemented commands, decisions and evidence.
+This remains the M1 record. The [M0 status](M0_STATUS.md) remains the M0 record; the root documents describe the tree that followed. Use the documents linked below for the implemented commands, decisions and evidence.
 
 ## Delivered behavior
 
@@ -50,5 +50,5 @@ Remaining limits: the unchanged M0 suite's Unix `0600` journal-mode assertion is
 
 ## Next steps
 
-1. Owner review and integration of the technically accepted M1 foundation. No merge or release follows automatically.
+1. Done: the owner merged the M1 foundation as PR #2 (`e141aa9`). No release follows automatically.
 2. Later milestone work requires its own bounded implementation and evidence. This M1 record makes no purchase or execution claim.
