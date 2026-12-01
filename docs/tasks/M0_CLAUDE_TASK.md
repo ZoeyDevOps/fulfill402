@@ -1,9 +1,11 @@
-# First Claude task — paste the block below
+# M0 assignment (historical record)
+
+This is the M0 brief as it was issued after the initial push. M0 is merged ([M0 status](../../M0_STATUS.md)); the brief is kept as a record and is not an instruction. It named agent-instruction files that were removed on 1 December 2026 (`CLAUDE.md`, `AGENTS.md`, `.claude/settings.json`, `docs/CLAUDE_CLOUD.md`, `docs/ASSISTANT_WORKFLOW.md`; see [docs/13](../13_DECISIONS_AND_SOURCES.md)); those references are taken out of the text below and nothing else is changed.
 
 ```text
-Execute M0 only for Fulfill402 in zoeydevops/fulfill402. You are the primary implementer; Codex reviews/verifies, and Zoey integrates into main. Inspect Git status, the assigned task branch, and current files before editing. Follow CLAUDE.md and its AGENTS.md import. A milestone assignment authorizes routine implementation decisions within this scope; do not stop at a plan.
+Execute M0 only for Fulfill402 in zoeydevops/fulfill402. You are the primary implementer; Codex reviews/verifies, and Zoey integrates into main. Inspect Git status, the assigned task branch, and current files before editing. A milestone assignment authorizes routine implementation decisions within this scope; do not stop at a plan.
 
-Read START_HERE.md, MASTER_PROMPT.md, HANDOFF.md, docs/01_PRODUCT.md through docs/14_ARCHITECTURE_REVIEW.md, docs/TOOLKIT.md, docs/CLAUDE_CLOUD.md, and docs/ASSISTANT_WORKFLOW.md. M0 is defined in docs/08_BUILD_PLAYBOOK.md; F402-001 through F402-003 are its backlog items. Preserve the documented correctness requirements.
+Read START_HERE.md, MASTER_PROMPT.md, HANDOFF.md, docs/01_PRODUCT.md through docs/14_ARCHITECTURE_REVIEW.md, and docs/TOOLKIT.md. M0 is defined in docs/08_BUILD_PLAYBOOK.md; F402-001 through F402-003 are its backlog items. Preserve the documented correctness requirements.
 
 Verify Node 24 and an actual Postgres 17 server in this cloud session. Provision only the environment and minimal workspace/spikes needed for M0. Resolve and pin compatible official x402 SDK, viem, pg, pg-boss, TypeScript/test tooling and pnpm versions; record Node patch and Postgres image digest. If Docker is unavailable, record native Postgres 17 server/package provenance and the unverified container path separately. Inspect official docs and installed source/types; do not guess APIs.
 
@@ -17,5 +19,5 @@ Deliver minimal reproducible spikes/checks, exact manifests and lockfile, and do
 
 Done: imports compile; actual SDK/header/retry behavior is evidenced; real Postgres/queue crash behavior is measured; the adapter/admission ordering has no hidden assumption; reproducible commands and limitations are documented. An unproven core compatibility gate blocks M0 completion. The separately tracked funded-proof deferral does not count as a pass.
 
-Commit and push only the assigned task branch with the repository attribution settings. Do not impersonate Zoey, push main, force-push shared branches, modify governance, merge, or release. Return branch/base/revision, changed paths, results, and blockers for review. Stop at M0: no M1 application scaffold, full schema, dashboard, later milestones, speculative CI, or release work.
+Commit and push only the assigned task branch, with no attribution trailers. Do not impersonate Zoey, push main, force-push shared branches, modify governance, merge, or release. Return branch/base/revision, changed paths, results, and blockers for review. Stop at M0: no M1 application scaffold, full schema, dashboard, later milestones, speculative CI, or release work.
 ```
