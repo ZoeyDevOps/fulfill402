@@ -54,7 +54,7 @@ pnpm replay:preview
 
 ### Recovery scenarios F1–F4 (host processes, needs PostgreSQL 17)
 
-Last verified: `pnpm lab:scenarios` exited 0 in the ordered run at `9620c63` — four scenarios in 37.7 s, evidence under the gitignored `.local/` ([readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md)) — which supersedes the M6a figures at `8e2c65f`. `pnpm test:integration` exited 0 from a fresh clone at `cef5b5e` after `pnpm build` (root run: 121 passed in 20 files) ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). The scenario run has not been repeated at `1983814`. Every change to the lab scripts since `9620c63` is formatting only (`git diff 9620c63..HEAD -- scripts/lab/up.ts`), so the paths these scenarios exercise are unchanged in behaviour, but they were last exercised at `9620c63` and that is the revision the claim rests on.
+Last verified: `pnpm lab:scenarios` exited 0 in the ordered run at `9620c63` — four scenarios in 37.7 s, evidence under the gitignored `.local/` ([readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md)) — which supersedes the M6a figures at `8e2c65f`. `pnpm test:integration` exited 0 from a fresh clone at `cef5b5e` after `pnpm build` (root run: 121 passed in 20 files) ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). The scenario run was repeated on a fresh clone at `c3fcf05` on 2 December 2026: four scenarios passed in 40 s against the disposable container set up below, evidence under the ignored `.local/scenarios` ([cold walkthrough](docs/evidence/v0.1.0-cold-walkthrough-c3fcf05.md)). That supersedes the `9620c63` figures; the claim now rests on `c3fcf05`.
 
 Every lab control is loopback-only by TCP peer address and reads no forwarded header (ADR-052), so the scenarios run as host processes rather than through a port mapping.
 
@@ -116,9 +116,12 @@ pnpm lab:down
 
 `--headless` matters. A plain `pnpm lab:up` also starts the buyer daemon, which holds the buyer lock, and the buyer CLI refuses to purchase while the daemon holds it. Open `http://127.0.0.1:3402` for the dashboard. `pnpm lab:init` writes the ignored local settings and the operator bootstrap code under `.local/`; neither is printed as a credential.
 
-If this machine already ran the lab from an earlier clone, remove the data volume first
-(`docker compose -f compose.yaml down -v`): `lab:init` generates a new database password, while PostgreSQL keeps
-the one it initialised the volume with, so `migrate` fails with `database_login_failed` (`SQLSTATE 28P01`).
+If this machine already ran the lab from an earlier clone, `migrate` fails with `database_login_failed`
+(`SQLSTATE 28P01`): `lab:init` generates a new database password, while PostgreSQL keeps the one it
+initialised the existing `fulfill402_pgdata` volume with. Recreating the volume fixes it, but
+**`docker compose -f compose.yaml down -v` destroys every order, payment, attempt, result and event in the
+lab database, and the buyer journal with them.** Run it only when you do not need that data; if you might,
+copy `.local/` and the volume first. A machine that never ran the lab has no such volume and is unaffected.
 
 ## Evidence and status
 
