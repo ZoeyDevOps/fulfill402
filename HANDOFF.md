@@ -1,8 +1,8 @@
 # Fulfill402 — handoff
 
-## Current state — 1 December 2026 (S1 deletion slice; awaiting owner review)
+## Current state — 2 December 2026 (deletion slice merged; release pending)
 
-- **Assignment:** FULFILL402-S1-DELETION-SLICE, the last change before `v0.1.0` is tagged. Branch `agent/fulfill402-s1-deletion-slice-1924`, base `5c7f323` (`main` after PR #16): packet commits `200534f` to `a2f3916`, the lead finish `ea24ead`, then the review round 1 fix. Nothing is pushed, merged or tagged.
+- **Assignment:** FULFILL402-S1-DELETION-SLICE, the last change before `v0.1.0` is tagged. Branch `agent/fulfill402-s1-deletion-slice-1924`, base `5c7f323` (`main` after PR #16): packet commits `200534f` to `a2f3916`, the lead finish `ea24ead`, then the review round 1 fix. Merged as PR #17 (`c3fcf05`) after the round-1 review; the tag is still outstanding.
 - **Delivered:**
   - Item 1: the six agent-instruction files listed in [docs/13](docs/13_DECISIONS_AND_SOURCES.md) (Agent-instruction surface removed) are deleted. Every inbound link or instruction now points at [docs/12](docs/12_AUTHORSHIP_AND_GIT.md), [docs/08](docs/08_BUILD_PLAYBOOK.md), [docs/11](docs/11_GITHUB_LAUNCH_CHECKLIST.md), [CONTRIBUTING.md](CONTRIBUTING.md) or [ADR-050](docs/M3_DECISIONS.md).
   - Item 2: `apps/api/test/unit/app.test.ts` calls the real `createHealthProbe` and asserts the literal capabilities with the database reachable and with the ping failing (three new tests, ten in the file).
@@ -18,7 +18,7 @@
 - **Next:** owner review and merge of this slice, then tag `v0.1.0`, publish the release and the replay, set the repository metadata and make the repository public.
 - **Suggested integration commit message:** "Remove the agent-instruction files and their links, pin the API capability notice in the unit suite, and label the audit's base counts"
 
-## Previous state — 30 November 2026 (M7 and the release record merged; v0.1.0 is the first release)
+## Previous state — 30 November 2026 (M7 and the release record merged; no tag existed yet)
 
 - **Assignment:** FULFILL402-M7 (GitHub launch). Branch `agent/fulfill402-m7-1055`, base `2297f21` (`main` after PR #11), now merged with `main` at `1622461` (PR #12). It holds Wave 1 (`4cfd518` to `4913c11`), the lead finish (`2c0ba68`) and every review round up to `296b81f`, which passed the pre-merge audit with no blocking findings. It merged as PR #13 (`cd5a15f`); the release record merged as PR #14 (`1ad90e6`) and v0.1.0 is the first release. Status, the command matrix and the not-run list: [M7_STATUS.md](M7_STATUS.md).
 - **Scope:** v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).

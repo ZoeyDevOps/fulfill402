@@ -1,4 +1,4 @@
-# M7 GitHub launch status (merged as PR #13, `cd5a15f`; v0.1.0 is the first release)
+# M7 GitHub launch status (merged as PR #13, `cd5a15f`; v0.1.0 is the first release, tagged at publication)
 
 This is Wave 1 of M7, on task branch `agent/fulfill402-m7-1055`, based on `2297f2142c41c94aadf3277982189934c7157d5b` (`main` after PR #11). The M6b evidence commit `287bdee` is an ancestor of this branch (command 3 below). The branch merged as PR #13 (`cd5a15f`) after four green workflow runs; the checks below ran at `4913c11`, the integrated Wave 1 candidate. Its code is identical to `2297f21`; every Wave 1 commit changes documentation only. The deletion-only slice merged as PR #17 (`c3fcf05`); the owner now tags `v0.1.0`, publishes the release and the replay, and makes the repository public. v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
 
