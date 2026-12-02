@@ -33,8 +33,12 @@ describe("status page", () => {
       expect(html).toContain(
         "This build supports simulated paid admission, durable report execution, settlement reconciliation and authenticated result reads. Funded Base Sepolia payments remain unavailable.",
       );
+      expect(CAPABILITY_NOTICE).toBe(
+        "This build supports simulated paid admission, durable report execution, settlement reconciliation and authenticated result reads. Funded Base Sepolia payments remain unavailable.",
+      );
       expect(html).not.toContain("M3b");
       expect(CAPABILITY_NOTICE).not.toContain("M3b");
+      expect(html).not.toContain("Funded Base Sepolia payments are available");
       expect(html).not.toContain("not implemented in M1");
       expect(html).toContain("no simulated value is a transaction");
     }
