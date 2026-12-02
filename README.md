@@ -1,10 +1,34 @@
 # Fulfill402
 
-**A crash-recovery playground for paid AI-agent jobs over x402.**
+**Take the payment, do the work, and still have a record when something crashes.**
 
-**Status:** in development. M0–M7 are merged into `main` (the M7 merge is `cd5a15f`, PR #13; the release record is `1ad90e6`, PR #14), and v0.1.0 will be the first release (not yet tagged). Every payment is simulated: no funded testnet purchase has been made, and ADR-070 scopes v0.1.0 to simulated payments.
+fulfill402 is a small, runnable implementation of the awkward part of paid APIs: HTTP 402 is how a client pays
+for a call, but the hard questions come after the payment settles and before the result exists. What if the
+buyer never sees the response? What if the worker dies mid-job? What if the buyer retries? This repository
+answers those with an admission outbox, a generation-fenced worker, one canonical result row, and a trace you
+can replay offline.
 
-The recorded evidence comes from one Windows host (Node 24.22.0, pnpm@12.14.0, a disposable PostgreSQL 17 container, Chromium).
+## Why this exists
+
+A paid call has three failure points that most demos skip: a dropped response after the payment committed, a
+worker that dies while the report is being produced, and a retry that must not charge twice. Here each one is a
+named, reproducible scenario (F1–F4), the database's own state is the record, and the recovery is a path you
+can walk — not a diagram in a slide.
+
+## Five minutes
+
+```bash
+pnpm install --frozen-lockfile
+pnpm lab:init && pnpm lab:doctor && pnpm lab:up --headless   # dashboard on http://127.0.0.1:3402
+pnpm lab:run && pnpm lab:buyer purchase --run <id>           # a simulated purchase, admitted to SETTLED
+```
+
+The full sequence, the checks that need no Docker, and the scenario runs are under [Running it](#running-it).
+
+**Status:** v0.1.0, simulation-only ([ADR-070](docs/M7_DECISIONS.md)). Every payment comes from the simulated
+adapter; no funded testnet purchase has been made, and there is no testnet mode to switch on. The recorded
+evidence comes from one Windows host (Node 24.22.0, pnpm 12.14.0, a disposable PostgreSQL 17 container,
+Chromium). Merged milestones and their revisions are in [HANDOFF.md](HANDOFF.md).
 
 Maintained by [zoeydevops](https://github.com/zoeydevops). Licensed under MIT.
 
