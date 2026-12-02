@@ -101,10 +101,12 @@ Caution: `pnpm test:e2e` rewrites the tracked M5 screenshots and `docs/evidence/
 
 ### Compose lab (dashboard and one simulated purchase)
 
-Last verified: repeated on a fresh clone at `c3fcf05` on 2 December 2026 — `lab:init`, `lab:doctor`,
-`lab:up --headless` healthy, `lab:run`, a simulated purchase admitted with payment SETTLED, and `lab:down`
-leaving no container ([cold walkthrough](docs/evidence/v0.1.0-cold-walkthrough-c3fcf05.md)). Earlier: a
-fresh clone at `cef5b5e` ([evidence](docs/evidence/m7/fresh-clone-cef5b5e.md)) and delivery in M1
+Last verified: a fresh clone at `c3fcf05` on 2 December 2026, on a host that still held a database volume from
+an earlier checkout — the first `lab:up --headless` failed with `database_login_failed` (`SQLSTATE 28P01`)
+until that volume was cleared with the reset below, after which `lab:init`, `lab:doctor`, `lab:up --headless`,
+`lab:run`, a simulated purchase admitted with payment SETTLED and `lab:down` all exited 0 and no `fulfill402`
+container was left ([cold walkthrough](docs/evidence/v0.1.0-cold-walkthrough-c3fcf05.md)). Earlier: a fresh
+clone at `cef5b5e` ([evidence](docs/evidence/m7/fresh-clone-cef5b5e.md)) and delivery in M1
 ([M1_STATUS.md](M1_STATUS.md)).
 
 Under Compose the browser reaches the API through a port mapping, so every F1-F4 control answers 403 by design (ADR-052); run the scenarios as in the previous section.
