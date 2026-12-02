@@ -112,6 +112,24 @@ pnpm lab:down
 
 `--headless` matters. A plain `pnpm lab:up` also starts the buyer daemon, which holds the buyer lock, and the buyer CLI refuses to purchase while the daemon holds it. Open `http://127.0.0.1:3402` for the dashboard. `pnpm lab:init` writes the ignored local settings and the operator bootstrap code under `.local/`; neither is printed as a credential.
 
+Two cases need care. `lab:init` generates a database secret under `.local/lab/secrets` when none exists and
+keeps one that is already valid; `migrate` fails with `database_login_failed` (`SQLSTATE 28P01`) when the
+`fulfill402_pgdata` volume and that secret disagree — typically a volume left by an earlier checkout while this
+clone's `.local/` holds a different secret. `pnpm lab:doctor` passes in that state because the container start
+is what fails, not the workspace. A machine that never ran the lab has no such volume.
+
+Clearing the volume fixes it, and it is destructive. **It removes every order, payment, attempt, result and
+event in the lab database, and with a buyer profile active the `fulfill402_buyer-state` volume and the buyer's
+journal with it.** `pnpm lab:down` deliberately never removes volumes, so this is a separate command; it must
+name the project the lab pins, because that volume is shared across checkouts and Compose otherwise honours
+`COMPOSE_PROJECT_NAME`:
+
+```bash
+docker compose --project-name fulfill402 --file compose.yaml --env-file .local/lab/compose.env down --volumes
+```
+
+`.local/lab/compose.env` is the file `pnpm lab:init` writes in the checkout you are in.
+
 ## Evidence and status
 
 - [M0 compatibility](M0_STATUS.md), [M1 foundation](M1_STATUS.md), [M2 purchase](M2_STATUS.md), [M3 durable execution](M3_STATUS.md), [M4 scenarios](M4_STATUS.md), [M5 dashboard and timeline](M5_STATUS.md), [M6 evidence and replay](M6_STATUS.md), [M7 launch](M7_STATUS.md).
