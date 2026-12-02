@@ -116,21 +116,25 @@ pnpm lab:down
 
 `--headless` matters. A plain `pnpm lab:up` also starts the buyer daemon, which holds the buyer lock, and the buyer CLI refuses to purchase while the daemon holds it. Open `http://127.0.0.1:3402` for the dashboard. `pnpm lab:init` writes the ignored local settings and the operator bootstrap code under `.local/`; neither is printed as a credential.
 
-If the `fulfill402_pgdata` volume survives from a different checkout, or after `.local/` was deleted, `migrate`
-fails with `database_login_failed` (`SQLSTATE 28P01`): `lab:init` creates a database secret when `.local/`
-holds none, while PostgreSQL keeps the password it initialised the existing volume with. A machine that never
-ran the lab has no such volume and is unaffected.
+`migrate` fails with `database_login_failed` (`SQLSTATE 28P01`) when the `fulfill402_pgdata` volume and the
+credentials under `.local/` disagree: the volume survives, but `.local/` is gone or belongs to another
+checkout, so `lab:init` creates a new database secret while PostgreSQL keeps the password it initialised that
+volume with. `lab:init` keeps an existing valid secret, so a checkout that still holds the matching `.local/`
+connects normally. A machine that never ran the lab has no such volume and is unaffected.
 
 Recreating the volume fixes it, and it is destructive. `pnpm lab:down` deliberately never removes volumes; the
 reset is a separate command, and it must name the project the lab pins, because Compose otherwise honours
 `COMPOSE_PROJECT_NAME` and could target another project's containers:
 
 ```bash
-docker compose --project-name fulfill402 --file compose.yaml down --volumes
+docker compose --project-name fulfill402 --file compose.yaml --env-file .local/lab/compose.env down --volumes
 ```
 
-**That removes every order, payment, attempt, result and event in the lab database, and the buyer journal with
-them.** Run it only when you do not need that data.
+`.local/lab/compose.env` is the file `pnpm lab:init` writes in this checkout.
+
+**That removes every order, payment, attempt, result and event in the lab database.** With a buyer profile
+active, the same reset also removes the `fulfill402_buyer-state` volume and the buyer's journal. Run it only
+when you do not need that data.
 
 ## Evidence and status
 
