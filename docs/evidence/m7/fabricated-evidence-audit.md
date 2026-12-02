@@ -33,7 +33,10 @@ scripts Dockerfile compose.yaml pnpm-lock.yaml fixtures` is empty.
 
 ## What this audit establishes
 
-- No evidence document names a revision that does not exist in this repository.
+- No evidence document names a commit that does not exist in this repository **among the JSON fields this pass
+  scanned** (`revision`, `commit`, `commit_sha`). Markdown evidence, and JSON fields with other names, are
+  outside it: a later check of `docs/evidence/m0-integration.json` found a `testedTree` id that exists in no
+  repository, which this scan's key filter could not see. That record now marks the field unknown.
 - No evidence document names a revision from unrelated history.
 - Only two distinct commits are claimed: `8e2c65f`, cited both abbreviated and in full by the M6a scenarios and
   the M6b replay, and `0b24d7c` for the M1 Linux review. The earlier version of this document counted three
