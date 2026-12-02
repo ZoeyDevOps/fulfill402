@@ -54,7 +54,7 @@ pnpm replay:preview
 
 ### Recovery scenarios F1–F4 (host processes, needs PostgreSQL 17)
 
-Last verified: `pnpm lab:scenarios` exited 0 in the ordered run at `9620c63` — four scenarios in 37.7 s, evidence under the gitignored `.local/` ([readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md)) — which supersedes the M6a figures at `8e2c65f`. `pnpm test:integration` exited 0 from a fresh clone at `cef5b5e` after `pnpm build` (root run: 121 passed in 20 files) ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). The scenario run was repeated on a fresh clone at `c3fcf05` on 2 December 2026: four scenarios passed in 40 s against the disposable container set up below, evidence under the ignored `.local/scenarios` ([cold walkthrough](docs/evidence/v0.1.0-cold-walkthrough-c3fcf05.md)). That supersedes the `9620c63` figures; the claim now rests on `c3fcf05`.
+Last verified: `pnpm lab:scenarios` exited 0 in the ordered run at `9620c63` — four scenarios in 37.7 s, evidence under the gitignored `.local/` ([readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md)) — which supersedes the M6a figures at `8e2c65f`. `pnpm test:integration` exited 0 from a fresh clone at `cef5b5e` after `pnpm build` (root run: 121 passed in 20 files) ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). The scenario run was repeated on a fresh clone at `c3fcf05` on 2 December 2026: four scenarios passed at exit 0 against the disposable container set up below, evidence under the ignored `.local/scenarios` ([cold walkthrough](docs/evidence/v0.1.0-cold-walkthrough-c3fcf05.md)). That supersedes the `9620c63` figures; the claim now rests on `c3fcf05`.
 
 Every lab control is loopback-only by TCP peer address and reads no forwarded header (ADR-052), so the scenarios run as host processes rather than through a port mapping.
 
@@ -101,7 +101,11 @@ Caution: `pnpm test:e2e` rewrites the tracked M5 screenshots and `docs/evidence/
 
 ### Compose lab (dashboard and one simulated purchase)
 
-Last verified: executed from a fresh clone at `cef5b5e` — `lab:init`, `lab:doctor` (9/9), `lab:up --headless` healthy in 28.1 s, `lab:run`, a simulated purchase admitted with payment SETTLED, and `lab:down` clean ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). Earlier: delivered in M1 ([M1_STATUS.md](M1_STATUS.md)).
+Last verified: repeated on a fresh clone at `c3fcf05` on 2 December 2026 — `lab:init`, `lab:doctor`,
+`lab:up --headless` healthy, `lab:run`, a simulated purchase admitted with payment SETTLED, and `lab:down`
+leaving no container ([cold walkthrough](docs/evidence/v0.1.0-cold-walkthrough-c3fcf05.md)). Earlier: a
+fresh clone at `cef5b5e` ([evidence](docs/evidence/m7/fresh-clone-cef5b5e.md)) and delivery in M1
+([M1_STATUS.md](M1_STATUS.md)).
 
 Under Compose the browser reaches the API through a port mapping, so every F1-F4 control answers 403 by design (ADR-052); run the scenarios as in the previous section.
 
@@ -116,25 +120,23 @@ pnpm lab:down
 
 `--headless` matters. A plain `pnpm lab:up` also starts the buyer daemon, which holds the buyer lock, and the buyer CLI refuses to purchase while the daemon holds it. Open `http://127.0.0.1:3402` for the dashboard. `pnpm lab:init` writes the ignored local settings and the operator bootstrap code under `.local/`; neither is printed as a credential.
 
-`migrate` fails with `database_login_failed` (`SQLSTATE 28P01`) when the `fulfill402_pgdata` volume and the
-credentials under `.local/` disagree: the volume survives, but `.local/` is gone or belongs to another
-checkout, so `lab:init` creates a new database secret while PostgreSQL keeps the password it initialised that
-volume with. `lab:init` keeps an existing valid secret, so a checkout that still holds the matching `.local/`
-connects normally. A machine that never ran the lab has no such volume and is unaffected.
+`lab:init` does one of two things with the database secret under `.local/lab/secrets`: it generates one when
+none exists, and keeps one that is already valid. `migrate` then fails with `database_login_failed`
+(`SQLSTATE 28P01`) when the `fulfill402_pgdata` volume and that secret disagree — the volume survives from
+another checkout, or `.local/` was removed, so a new secret is generated while PostgreSQL keeps the password
+it initialised the volume with. A machine that never ran the lab has no such volume and is unaffected.
 
-Recreating the volume fixes it, and it is destructive. `pnpm lab:down` deliberately never removes volumes; the
-reset is a separate command, and it must name the project the lab pins, because Compose otherwise honours
-`COMPOSE_PROJECT_NAME` and could target another project's containers:
+Recreating the volume fixes it. **That is destructive: it removes every order, payment, attempt, result and
+event in the lab database, and with a buyer profile active it also removes the `fulfill402_buyer-state`
+volume and the buyer's journal. Do it only when you do not need that data.** `pnpm lab:down` deliberately
+never removes volumes, so the reset is a separate command; it must name the project the lab pins, because
+that volume is shared across checkouts and Compose otherwise honours `COMPOSE_PROJECT_NAME`:
 
 ```bash
 docker compose --project-name fulfill402 --file compose.yaml --env-file .local/lab/compose.env down --volumes
 ```
 
 `.local/lab/compose.env` is the file `pnpm lab:init` writes in this checkout.
-
-**That removes every order, payment, attempt, result and event in the lab database.** With a buyer profile
-active, the same reset also removes the `fulfill402_buyer-state` volume and the buyer's journal. Run it only
-when you do not need that data.
 
 ## Evidence and status
 
