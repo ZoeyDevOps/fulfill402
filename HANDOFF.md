@@ -15,8 +15,8 @@
 - **Remaining mentions** (historical, never a link target): this slice's CHANGELOG entry and the M3a/M3b entries; the docs/13 decision record; the docs/12, OWNER_SETUP and M0-brief notes; `docs/evidence/bootstrap.md`; `docs/evidence/m3b-integration-a806b09.md`; the M7 audit's command and finding rows; and the `.gitignore` rule for local settings.
 - **Not run:** `test:integration`, `test:e2e` and `lab:scenarios`. No source, schema or integration test changed.
 - **Blocked (owner):** funded Base Sepolia under ADR-070, unchanged.
-- **Next:** owner review and merge of this slice, then tag `v0.1.0`, publish the release and the replay, set the repository metadata and make the repository public.
-- **Suggested integration commit message:** "Remove the agent-instruction files and their links, pin the API capability notice in the unit suite, and label the audit's base counts"
+- **Next:** tag `v0.1.0` at the merge of #20–#22, publish the release and the replay, set the repository metadata and make the repository public.
+- **Merged as PR #17 (`c3fcf05`).**
 
 ## Previous state — 30 November 2026 (M7 and the release record merged; no tag existed yet)
 

@@ -109,7 +109,7 @@ v0.1.0 is simulation-only: every payment in this repository comes from the simul
 ## H. Manual release by Zoey
 
 - [ ] Review main branch CI and the release diff. — **Open:** the main-branch run for the release-record merge `1ad90e6` is `46381496937`, and the release candidate is the diff to review. Owner: Zoey.
-- [ ] Update CHANGELOG with implemented behavior and actual limitations. — **Open:** the `0.1.0` section is marked unreleased; the owner dates it and confirms it at the tag. Owner: Zoey.
+- [ ] Update CHANGELOG with implemented behavior and actual limitations. — **Open:** the `0.1.0` section is dated 2 December 2026; the owner confirms it at the tag. Owner: Zoey.
 - [x] Merge the deletion-only slice: the agent-instruction files and their inbound links. — **Met:** merged as PR #17 (`c3fcf05`).
 - [ ] Create v0.1.0 tag and GitHub release manually. — **Open:** no tag and no release exist. Owner: Zoey.
 - [ ] Attach only sanitized evidence and verified build artifacts if attachments are offered. — **Open:** no artifacts are attached. Owner: Zoey.

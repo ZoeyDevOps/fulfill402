@@ -50,7 +50,7 @@ pnpm replay:preview
 
 ### Recovery scenarios F1–F4 (host processes, needs PostgreSQL 17)
 
-Last verified: `pnpm lab:scenarios` exited 0 in the ordered run at `9620c63` — four scenarios in 37.7 s, evidence under the gitignored `.local/` ([readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md)) — which supersedes the M6a figures at `8e2c65f`. `pnpm test:integration` exited 0 from a fresh clone at `cef5b5e` after `pnpm build` (root run: 121 passed in 20 files) ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). The scenario run has not been repeated at `1983814`. The scenario run has not been repeated since `9620c63`, and later commits changed code in this area (the buyer client, `MILESTONE` and the health probe), so the claim rests on `9620c63`, not on the current tree.
+Last verified: `pnpm lab:scenarios` exited 0 in the ordered run at `9620c63` — four scenarios in 37.7 s, evidence under the gitignored `.local/` ([readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md)) — which supersedes the M6a figures at `8e2c65f`. `pnpm test:integration` exited 0 from a fresh clone at `cef5b5e` after `pnpm build` (root run: 121 passed in 20 files) ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). The scenario run has not been repeated since `9620c63`, and later commits changed code in this area (the buyer client, `MILESTONE` and the health probe), so the claim rests on `9620c63`, not on the current tree.
 
 Every lab control is loopback-only by TCP peer address and reads no forwarded header (ADR-052), so the scenarios run as host processes rather than through a port mapping.
 
@@ -99,7 +99,7 @@ Caution: `pnpm test:e2e` rewrites the tracked M5 screenshots and `docs/evidence/
 
 Last verified: executed from a fresh clone at `cef5b5e` — `lab:init`, `lab:doctor` (9/9), `lab:up --headless` healthy in 28.1 s, `lab:run`, a simulated purchase admitted with payment SETTLED, and `lab:down` clean ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). Earlier: delivered in M1 ([M1_STATUS.md](M1_STATUS.md)).
 
-Under Compose the browser reaches the API through a port mapping, so every F1-F4 control answers 403 by design (ADR-052); run the scenarios as in the previous section.
+Under Compose the lab controls are not enabled: `LAB_CONTROLS_ENABLED` is unset, so the API does not mount `/api/lab` and a request to it answers 404. If you enable the controls, ADR-052 still refuses any non-loopback peer with 403, so run the scenarios as host processes, as in the previous section.
 
 ```bash
 pnpm lab:init
