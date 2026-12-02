@@ -140,7 +140,11 @@ describe("headless CLI and daemon", () => {
     const status = await cli(["status"], dir);
     expect(status.code).toBe(0);
     expect(status.output).toContain("SIMULATED PAYMENTS");
-    expect(status.output).toContain("Purchases: simulated admission; report execution is durable and published");
+    expect(status.output.split("\n")).toContain(
+      "Purchases: simulated admission; report execution is durable and published",
+    );
+    expect(status.output).not.toContain("not implemented");
+    expect(status.output.split("\n")).toContain("Fulfill402 buyer (M7)");
     expect(status.output).toContain("Buyer daemon: not running");
     expect(status.output).toContain("Buyer lock: free");
     expect(status.output).toContain("Journal entries: 1");
