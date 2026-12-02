@@ -112,6 +112,34 @@ pnpm lab:down
 
 `--headless` matters. A plain `pnpm lab:up` also starts the buyer daemon, which holds the buyer lock, and the buyer CLI refuses to purchase while the daemon holds it. Open `http://127.0.0.1:3402` for the dashboard. `pnpm lab:init` writes the ignored local settings and the operator bootstrap code under `.local/`; neither is printed as a credential.
 
+Two cases need care. `lab:init` generates a database secret under `.local/lab/secrets` when none exists and
+keeps one that is already valid; `migrate` fails with `database_login_failed` (`SQLSTATE 28P01`) when the
+`fulfill402_pgdata` volume and that secret disagree — typically a volume left by an earlier checkout while this
+clone's `.local/` holds a different secret. `pnpm lab:doctor` still passes in that state: it checks the Docker
+daemon, the port, the local files and the Compose model, and the mismatch only surfaces when the containers
+start. A machine that never ran the lab has no such volume.
+
+Confirm the cause before deleting anything: the migration service is the one that saw it, so read its log.
+
+```bash
+COMPOSE_PROJECT_NAME=fulfill402 docker compose --project-name fulfill402 \
+  --file compose.yaml --env-file "${F402_LOCAL_DIR:-.local}/lab/compose.env" logs migrate | tail -1
+```
+
+Clearing the volume fixes it, and it is destructive. **It removes the project's named volumes: every order,
+payment, attempt, result and event in the lab database, and the `fulfill402_buyer-state` volume — the buyer's
+journal — whenever that volume exists.** `pnpm lab:down` deliberately never removes volumes, so this is a
+separate command. It names the project twice on purpose — the flag and the environment variable — because
+those volumes are shared across checkouts and Compose can fall back to `COMPOSE_PROJECT_NAME` when its model
+fails to load:
+
+```bash
+COMPOSE_PROJECT_NAME=fulfill402 docker compose --project-name fulfill402 \
+  --file compose.yaml --env-file "${F402_LOCAL_DIR:-.local}/lab/compose.env" down --volumes
+```
+
+That env file is the one `pnpm lab:init` writes in the checkout you are in; it moves with `F402_LOCAL_DIR`.
+
 ## Evidence and status
 
 - [M0 compatibility](M0_STATUS.md), [M1 foundation](M1_STATUS.md), [M2 purchase](M2_STATUS.md), [M3 durable execution](M3_STATUS.md), [M4 scenarios](M4_STATUS.md), [M5 dashboard and timeline](M5_STATUS.md), [M6 evidence and replay](M6_STATUS.md), [M7 launch](M7_STATUS.md).
