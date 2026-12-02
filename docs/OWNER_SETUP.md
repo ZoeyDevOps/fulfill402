@@ -4,7 +4,7 @@
 
 The following records the state before Zoey subsequently authorized the initial commit/push. See the current publication identity below and HANDOFF.md; do not treat the original empty/index state as the current Git state.
 
-- Intended and prepared local root: `C:\Users\Zoey\Projects\x402`.
+- Intended and prepared local root: a single checkout directory (recorded at the time as the author's `x402` folder).
 - GitHub: [ZoeyDevOps/fulfill402](https://github.com/ZoeyDevOps/fulfill402), private, empty, authenticated owner has ADMIN access.
 - Local Git is initialized on unborn `main`, with `origin` pointing to `https://github.com/ZoeyDevOps/fulfill402.git`. No commit, staging, push, merge, release, or publication is performed by bootstrap.
 - No verified Git author email is available. The authenticated login is `ZoeyDevOps`; public profile name/email are null, and local/global Git name/email are unset. `/user/emails` was unavailable with the current token. No scopes or account settings were changed.
@@ -20,7 +20,7 @@ These commands document the initial process. Do not repeat an initial commit onc
 Open PowerShell. First inspect the files and private remote:
 
 ```powershell
-Set-Location -LiteralPath 'C:\Users\Zoey\Projects\x402'
+Set-Location -LiteralPath 'C:\path\to\x402'
 git status --short --branch
 git remote -v
 gh repo view zoeydevops/fulfill402 --json nameWithOwner,isPrivate,isEmpty,url
