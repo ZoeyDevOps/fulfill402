@@ -22,7 +22,7 @@ Git 2.51.2.windows.1 and GitHub CLI 2.96.0 were available. `gh auth status` / `g
 
 ## Preparation validation results (before initial publication)
 
-- `python work/validate_bootstrap.py <checkout>` (validator retained in the external Codex task workspace): 49 UTF-8 files; all 43 original files retained, 6 added, 20 edited; no validation errors.
+- `python work/validate_bootstrap.py "C:\path\to\x402"` (validator retained in the external Codex task workspace): 49 UTF-8 files; all 43 original files retained, 6 added, 20 edited; no validation errors.
 - Parsed both JSON files, including the new Claude settings; checked the exact attribution keys/value types and the root `@AGENTS.md` import.
 - Checked 69 relative Markdown links including local anchors, and balanced Markdown fences. Future paths such as compatibility evidence, manifests, Compose, and runtime scripts are explicitly identified as M0/M1/M7 deliverables rather than existing files.
 - Searched for superseded blanket commit/push prohibitions and reviewed the instruction diff. The bootstrap-only exception, task-branch permissions, milestone stop boundary, and owner integration now agree.
