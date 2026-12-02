@@ -116,12 +116,21 @@ pnpm lab:down
 
 `--headless` matters. A plain `pnpm lab:up` also starts the buyer daemon, which holds the buyer lock, and the buyer CLI refuses to purchase while the daemon holds it. Open `http://127.0.0.1:3402` for the dashboard. `pnpm lab:init` writes the ignored local settings and the operator bootstrap code under `.local/`; neither is printed as a credential.
 
-If this machine already ran the lab from an earlier clone, `migrate` fails with `database_login_failed`
-(`SQLSTATE 28P01`): `lab:init` generates a new database password, while PostgreSQL keeps the one it
-initialised the existing `fulfill402_pgdata` volume with. Recreating the volume fixes it, but
-**`docker compose -f compose.yaml down -v` destroys every order, payment, attempt, result and event in the
-lab database, and the buyer journal with them.** Run it only when you do not need that data; if you might,
-copy `.local/` and the volume first. A machine that never ran the lab has no such volume and is unaffected.
+If the `fulfill402_pgdata` volume survives from a different checkout, or after `.local/` was deleted, `migrate`
+fails with `database_login_failed` (`SQLSTATE 28P01`): `lab:init` creates a database secret when `.local/`
+holds none, while PostgreSQL keeps the password it initialised the existing volume with. A machine that never
+ran the lab has no such volume and is unaffected.
+
+Recreating the volume fixes it, and it is destructive. `pnpm lab:down` deliberately never removes volumes; the
+reset is a separate command, and it must name the project the lab pins, because Compose otherwise honours
+`COMPOSE_PROJECT_NAME` and could target another project's containers:
+
+```bash
+docker compose --project-name fulfill402 --file compose.yaml down --volumes
+```
+
+**That removes every order, payment, attempt, result and event in the lab database, and the buyer journal with
+them.** Run it only when you do not need that data.
 
 ## Evidence and status
 
