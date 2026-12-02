@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — unreleased (the owner dates it at the tag)
+## 0.1.0 — 2 December 2026
 
 - Pre-publication cleanup: removed the agent-instruction files (`AGENTS.md`, `CLAUDE.md`, `BLOCKED.md`, `.claude/settings.json`, `docs/ASSISTANT_WORKFLOW.md`, `docs/CLAUDE_CLOUD.md`) and every link to them; the owner-facing process is docs/12 (integration), docs/08 (milestones) and docs/11 (release gates), and `BLOCKED.md`'s two resolved decisions remain ADR-045 and ADR-050. The API unit suite now asserts the real health probe's capabilities, and the M7 audit's commit counts are labelled as counted at its base.
 - Release record (PR #14, merged as `1ad90e6`): corrected the release documents to the merged state and carried the two review notes.

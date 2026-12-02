@@ -1,10 +1,34 @@
 # Fulfill402
 
-**A crash-recovery playground for paid AI-agent jobs over x402.**
+**Take the payment, do the work, and still have a record when something crashes.**
 
-**Status:** in development. M0–M7 are merged into `main` (the M7 merge is `cd5a15f`, PR #13; the release record is `1ad90e6`, PR #14), and v0.1.0 will be the first release (not yet tagged). Every payment is simulated: no funded testnet purchase has been made, and ADR-070 scopes v0.1.0 to simulated payments.
+fulfill402 is a small, runnable implementation of the awkward part of paid APIs: HTTP 402 is how a client pays
+for a call, but the hard questions come after the payment settles and before the result exists. What if the
+buyer never sees the response? What if the worker dies mid-job? What if the buyer retries? This repository
+answers those with an admission outbox, a generation-fenced worker, one canonical result row, and a trace you
+can replay offline.
 
-The recorded evidence comes from one Windows host (Node 24.22.0, pnpm@12.14.0, a disposable PostgreSQL 17 container, Chromium).
+## Why this exists
+
+A paid call has three failure points that most demos skip: a dropped response after the payment committed, a
+worker that dies while the report is being produced, and a retry that must not charge twice. Here each one is a
+named, reproducible scenario (F1–F4), the database's own state is the record, and the recovery is a path you
+can walk — not a diagram in a slide.
+
+## Five minutes
+
+```bash
+pnpm install --frozen-lockfile
+pnpm lab:init && pnpm lab:doctor && pnpm lab:up --headless   # dashboard on http://127.0.0.1:3402
+pnpm lab:run && pnpm lab:buyer purchase --run <id>           # a simulated purchase, admitted to SETTLED
+```
+
+The full sequence, the checks that need no Docker, and the scenario runs are under [Running it](#running-it).
+
+**Status:** v0.1.0, simulation-only ([ADR-070](docs/M7_DECISIONS.md)). Every payment comes from the simulated
+adapter; no funded testnet purchase has been made, and there is no testnet mode to switch on. The recorded
+evidence comes from one Windows host (Node 24.22.0, pnpm 12.14.0, a disposable PostgreSQL 17 container,
+Chromium). Merged milestones and their revisions are in [HANDOFF.md](HANDOFF.md).
 
 Maintained by [zoeydevops](https://github.com/zoeydevops). Licensed under MIT.
 
@@ -50,7 +74,7 @@ pnpm replay:preview
 
 ### Recovery scenarios F1–F4 (host processes, needs PostgreSQL 17)
 
-Last verified: `pnpm lab:scenarios` exited 0 in the ordered run at `9620c63` — four scenarios in 37.7 s, evidence under the gitignored `.local/` ([readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md)) — which supersedes the M6a figures at `8e2c65f`. `pnpm test:integration` exited 0 from a fresh clone at `cef5b5e` after `pnpm build` (root run: 121 passed in 20 files) ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). The scenario run has not been repeated at `1983814`. Every change to the lab scripts since `9620c63` is formatting only (`git diff 9620c63..HEAD -- scripts/lab/up.ts`), so the paths these scenarios exercise are unchanged in behaviour, but they were last exercised at `9620c63` and that is the revision the claim rests on.
+Last verified: `pnpm lab:scenarios` exited 0 in the ordered run at `9620c63` — four scenarios in 37.7 s, evidence under the gitignored `.local/` ([readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md)) — which supersedes the M6a figures at `8e2c65f`. `pnpm test:integration` exited 0 from a fresh clone at `cef5b5e` after `pnpm build` (root run: 121 passed in 20 files) ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). The scenario run has not been repeated since `9620c63`, and later commits changed code in this area (the buyer client, `MILESTONE` and the health probe), so the claim rests on `9620c63`, not on the current tree.
 
 Every lab control is loopback-only by TCP peer address and reads no forwarded header (ADR-052), so the scenarios run as host processes rather than through a port mapping.
 
@@ -99,7 +123,7 @@ Caution: `pnpm test:e2e` rewrites the tracked M5 screenshots and `docs/evidence/
 
 Last verified: executed from a fresh clone at `cef5b5e` — `lab:init`, `lab:doctor` (9/9), `lab:up --headless` healthy in 28.1 s, `lab:run`, a simulated purchase admitted with payment SETTLED, and `lab:down` clean ([docs/evidence/m7/fresh-clone-cef5b5e.md](docs/evidence/m7/fresh-clone-cef5b5e.md)). Earlier: delivered in M1 ([M1_STATUS.md](M1_STATUS.md)).
 
-Under Compose the browser reaches the API through a port mapping, so every F1-F4 control answers 403 by design (ADR-052); run the scenarios as in the previous section.
+Under Compose the lab controls are not enabled: `LAB_CONTROLS_ENABLED` is unset, so the API does not mount `/api/lab` and a request to it answers 404. If you enable the controls, ADR-052 still refuses any non-loopback peer with 403, so run the scenarios as host processes, as in the previous section.
 
 ```bash
 pnpm lab:init
