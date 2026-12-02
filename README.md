@@ -118,17 +118,24 @@ keeps one that is already valid; `migrate` fails with `database_login_failed` (`
 clone's `.local/` holds a different secret. `pnpm lab:doctor` passes in that state because the container start
 is what fails, not the workspace. A machine that never ran the lab has no such volume.
 
-Clearing the volume fixes it, and it is destructive. **It removes every order, payment, attempt, result and
-event in the lab database, and with a buyer profile active the `fulfill402_buyer-state` volume and the buyer's
-journal with it.** `pnpm lab:down` deliberately never removes volumes, so this is a separate command; it must
-name the project the lab pins, because that volume is shared across checkouts and Compose otherwise honours
-`COMPOSE_PROJECT_NAME`:
+Confirm the cause before deleting anything: the migration service is the one that saw it, so read its log.
 
 ```bash
-docker compose --project-name fulfill402 --file compose.yaml --env-file .local/lab/compose.env down --volumes
+docker compose --project-name fulfill402 --file compose.yaml logs migrate | tail -1
 ```
 
-`.local/lab/compose.env` is the file `pnpm lab:init` writes in the checkout you are in.
+Clearing the volume fixes it, and it is destructive. **It removes every order, payment, attempt, result and
+event in the lab database, and with a buyer profile active the `fulfill402_buyer-state` volume and the buyer's
+journal with it.** `pnpm lab:down` deliberately never removes volumes, so this is a separate command. It names
+the project twice on purpose — the flag and the environment variable — because that volume is shared across
+checkouts and Compose can fall back to `COMPOSE_PROJECT_NAME` when its model fails to load:
+
+```bash
+COMPOSE_PROJECT_NAME=fulfill402 docker compose --project-name fulfill402 \
+  --file compose.yaml --env-file "${F402_LOCAL_DIR:-.local}/lab/compose.env" down --volumes
+```
+
+That env file is the one `pnpm lab:init` writes in the checkout you are in; it moves with `F402_LOCAL_DIR`.
 
 ## Evidence and status
 
