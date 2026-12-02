@@ -48,7 +48,7 @@ The rest of the documents supply the detailed contracts, tests, security model, 
 
 ## How to use your coding assistants
 
-1. Use the established repository root: `C:\Users\Zoey\Projects\x402`. The planning package has been flattened into it.
+1. Use the root of your clone — the directory that contains `package.json` and `pnpm-workspace.yaml`. The planning package has been flattened into it.
 2. Zoey reviews and performs the initial commit/push using [owner setup](docs/OWNER_SETUP.md).
 3. Keep the planning README until the application is runnable.
 4. Paste the [M0 assignment](docs/tasks/M0_CLAUDE_TASK.md). It authorizes M0 only, including routine implementation choices in that scope.
