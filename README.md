@@ -30,6 +30,10 @@ The scope is fixed in [docs/01_PRODUCT.md](docs/01_PRODUCT.md), the guarantees i
 
 ## Running it
 
+The whole sequence below was re-run on a fresh clone at `c3fcf05` on 2 December 2026, with its own package
+store: [cold walkthrough](docs/evidence/v0.1.0-cold-walkthrough-c3fcf05.md). That record also states what it does
+not cover.
+
 ### Checks and the recorded replay (no services)
 
 Last verified: every command in this section exited 0 in the ordered run recorded in [readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md), including `pnpm replay:preview`, which served `http://127.0.0.1:4402/fulfill402/` and returned 200 for both the page and the trace index. At the branch head `1983814` the same set was re-run on one Windows host with typecheck, format:check, lint, test (295 passed and 7 platform-skipped), build, trace:validate and replay:build all at exit 0, plus the accessibility project. Install ran as `pnpm install --offline --frozen-lockfile --ignore-scripts` against a warm package store.
@@ -111,6 +115,10 @@ pnpm lab:down
 ```
 
 `--headless` matters. A plain `pnpm lab:up` also starts the buyer daemon, which holds the buyer lock, and the buyer CLI refuses to purchase while the daemon holds it. Open `http://127.0.0.1:3402` for the dashboard. `pnpm lab:init` writes the ignored local settings and the operator bootstrap code under `.local/`; neither is printed as a credential.
+
+If this machine already ran the lab from an earlier clone, remove the data volume first
+(`docker compose -f compose.yaml down -v`): `lab:init` generates a new database password, while PostgreSQL keeps
+the one it initialised the volume with, so `migrate` fails with `database_login_failed` (`SQLSTATE 28P01`).
 
 ## Evidence and status
 
