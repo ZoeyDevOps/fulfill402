@@ -17,7 +17,7 @@ Generated with `pnpm licenses list --json` (and `--prod`) in `spikes/m0` from `p
 | MIT            | 139                | 97                                                                                                                                                                                 |
 | Apache-2.0     | 13                 | 9: @x402/core, @x402/evm, @x402/express, @x402/extensions, @x402/fetch 2.28.0; @opentelemetry/api 1.9.1; @signinwithethereum/siwe 4.2.1 and siwe-parser 4.2.1; temporal-spec 1.0.1 |
 | ISC            | 7                  | 6: inherits, once, pg-int8, setprototypeof, split2, wrappy                                                                                                                         |
-| BSD-3-Clause   | 3                  | 2: fast-uri 3.1.8, qs 6.16.1                                                                                                                                                       |
+| BSD-3-Clause   | 3                  | 2: fast-uri 3.1.9, qs 6.16.1                                                                                                                                                       |
 | BSD-2-Clause   | 1                  | 1: apg-js 4.4.0                                                                                                                                                                    |
 | Unlicense      | 1                  | 1: tweetnacl 1.0.3                                                                                                                                                                 |
 | MIT OR CC0-1.0 | 1                  | 1: type-fest 5.10.0                                                                                                                                                                |
@@ -82,7 +82,7 @@ One row per package in the union of the service-image and web production graphs 
 | `@x402/core`              | 2.28.0  | Apache-2.0     | service                  |
 | `accepts`                 | 2.0.0   | MIT            | service                  |
 | `atomic-sleep`            | 1.0.0   | MIT            | both                     |
-| `body-parser`             | 2.3.0   | MIT            | service                  |
+| `body-parser`             | 2.4.0   | MIT            | service                  |
 | `bytes`                   | 3.1.2   | MIT            | service                  |
 | `call-bind-apply-helpers` | 1.0.2   | MIT            | service                  |
 | `call-bound`              | 1.0.4   | MIT            | service                  |
@@ -183,6 +183,9 @@ One row per package in the union of the service-image and web production graphs 
 | `xtend`                   | 4.0.2   | MIT            | both                     |
 | `zod`                     | 3.25.76 | MIT            | service                  |
 | `zod`                     | 4.6.7   | MIT            | both                     |
+
+Updated for v0.1.1 on 3 December 2026: `body-parser` 2.4.0 (MIT) and `fast-uri` 3.1.9 (BSD-3-Clause) replace
+2.3.0 and 3.1.8; the licences are unchanged and the rest of this inventory was produced at the v0.1.0 lockfile.
 
 Notes:
 

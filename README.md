@@ -25,7 +25,7 @@ pnpm lab:run && pnpm lab:buyer purchase --run <id>           # a simulated purch
 
 The full sequence, the checks that need no Docker, and the scenario runs are under [Running it](#running-it).
 
-**Status:** v0.1.0, simulation-only ([ADR-070](docs/M7_DECISIONS.md)). Every payment comes from the simulated
+**Status:** v0.1.1, simulation-only ([ADR-070](docs/M7_DECISIONS.md)). Every payment comes from the simulated
 adapter; no funded testnet purchase has been made, and there is no testnet mode to switch on. The recorded
 evidence comes from one Windows host (Node 24.22.0, pnpm 12.14.0, a disposable PostgreSQL 17 container,
 Chromium). Merged milestones and their revisions are in [HANDOFF.md](HANDOFF.md).
@@ -56,7 +56,7 @@ The scope is fixed in [docs/01_PRODUCT.md](docs/01_PRODUCT.md), the guarantees i
 
 ### Checks and the recorded replay (no services)
 
-Last verified: every command in this section exited 0 in the ordered run recorded in [readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md), including `pnpm replay:preview`, which served `http://127.0.0.1:4402/fulfill402/` and returned 200 for both the page and the trace index. At the branch head `1983814` the same set was re-run on one Windows host with typecheck, format:check, lint, test (295 passed and 7 platform-skipped), build, trace:validate and replay:build all at exit 0, plus the accessibility project. Install ran as `pnpm install --offline --frozen-lockfile --ignore-scripts` against a warm package store.
+Last verified: every command in this section exited 0 in the ordered run recorded in [readme-sequence-9620c63.md](docs/evidence/m7/readme-sequence-9620c63.md), including `pnpm replay:preview`, which served `http://127.0.0.1:4402/fulfill402/` and returned 200 for both the page and the trace index. At `1983814`, the last commit before the `v0.1.0` merge train, the same set was re-run on one Windows host with typecheck, format:check, lint, test (295 passed and 7 platform-skipped), build, trace:validate and replay:build all at exit 0, plus the accessibility project. CI runs the same gate on every pull request and every push to `main`; the `v0.1.0` commit `86a8251` passed it as run `46949718035`, 23 of 23 steps. Install ran as `pnpm install --offline --frozen-lockfile --ignore-scripts` against a warm package store.
 
 Prerequisites: Node 24.22.0 and pnpm@12.14.0, the versions in `package.json` (`engines` and `packageManager`). Only `pnpm install` needs the network, to fill the package store. Nothing below needs Docker or PostgreSQL.
 

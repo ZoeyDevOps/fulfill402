@@ -4,7 +4,7 @@ Fulfill402 is a local educational resilience lab with simulated payments. It is 
 
 ## Supported versions
 
-No release has been published yet. v0.1.0 is the planned first release; once it is published, only the latest release receives fixes.
+The current release is v0.1.1. Only the latest release receives fixes.
 
 ## What is exposed
 
@@ -51,6 +51,6 @@ No funded wallet, no private key, no mainnet configuration, no facilitator crede
 
 Do not use real customer data or production funds. Keep keys, signed payment payloads, tokens, cookies and private RPC URLs out of issues, screenshots, logs and replay assets.
 
-Once the repository is public, use GitHub's "Report a vulnerability" route under the repository's Security tab. Private vulnerability reporting is an owner action and is not enabled yet; until it is, do not publish secret-bearing traces in an ordinary issue.
+Use GitHub's "Report a vulnerability" route under the repository's Security tab: private vulnerability reporting is enabled. Do not publish secret-bearing traces in an ordinary issue.
 
 See [docs/06_SECURITY.md](docs/06_SECURITY.md) for the threat model and [docs/04_PAYMENTS_AND_RECOVERY.md](docs/04_PAYMENTS_AND_RECOVERY.md) for the exact guarantees and limitations.
