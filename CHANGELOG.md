@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 — 3 December 2026
+
+- Dependency hygiene. `cross-spawn` moves to 7.1.2, which fixes a high-severity command injection affecting Windows only (GHSA-w3gc-668g-rf8f) and two further Windows-only issues; it enters this workspace through the ESLint toolchain, not the runtime. `fast-uri` moves to 3.1.9 (four URI parsing and normalisation issues) and `body-parser` to 2.4.0, both reachable from the runtime chain via `ajv` and `express`; no exploit path through this lab is known or claimed.
+- `.github/dependabot.yml` names the npm ecosystem at the workspace root and the pinned actions, weekly, grouping minor and patch bumps; the automatic update jobs had been failing without it.
+- Documentation and metadata: `package.json` and the README carry `0.1.1`; SECURITY.md records the current release and that private vulnerability reporting is enabled; the quickstart says the Compose lab needs Docker; the no-services verification paragraph describes the `1983814` run as the last one before the release train and cites the CI run that passed at `86a8251`; `THIRD_PARTY_NOTICES.md` carries the two bumped versions with a provenance note.
+- Still open and not fixed here: `zod` (high, in the service graph through `@x402/core`, no patched 3.x release), `ws` (high, spike and dev only), and two `minimatch` alerts (medium, dev only).
+
 ## 0.1.0 — 2 December 2026
 
 - Pre-publication cleanup: removed the agent-instruction files (`AGENTS.md`, `CLAUDE.md`, `BLOCKED.md`, `.claude/settings.json`, `docs/ASSISTANT_WORKFLOW.md`, `docs/CLAUDE_CLOUD.md`) and every link to them; the owner-facing process is docs/12 (integration), docs/08 (milestones) and docs/11 (release gates), and `BLOCKED.md`'s two resolved decisions remain ADR-045 and ADR-050. The API unit suite now asserts the real health probe's capabilities, and the M7 audit's commit counts are labelled as counted at its base.
