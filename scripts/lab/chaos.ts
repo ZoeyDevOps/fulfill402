@@ -386,7 +386,7 @@ async function selftest(): Promise<number> {
     sha256: GOLDEN_SHA,
   };
   const honestFaults = violations({ iterations: [honest] });
-  const duplicated: ChaosIteration = { ...honest, runId: "00000000-0000-4000-8000-000000000001", orders: 2, results: 2 };
+  const duplicated: ChaosIteration = { ...honest, runId: "00000000-0000-4000-8000-000000000001", orders: 2 };
   const duplicateFaults = violations({ iterations: [duplicated] });
   const drifted: ChaosIteration = { ...honest, runId: "00000000-0000-4000-8000-000000000002", orderIdStable: false, sha256: "0".repeat(64) };
   const driftFaults = violations({ iterations: [drifted] });
