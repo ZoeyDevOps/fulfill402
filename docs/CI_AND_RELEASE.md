@@ -1,6 +1,6 @@
 # CI and release specification
 
-M7 adds the PR workflow below as [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). **It has run green on GitHub-hosted runners:** run `43497379955` at `b47d3fb` and run `43498379718` at `0f7b3a1` on draft pull request #13, 23 of 23 steps each (the first in 5 min 12 s; see "First run" below). The workflow is merged into `main` (PR #13, `cd5a15f`) and also runs on every push to `main`; the first such run is `44314670066`. The testnet workflow and the replay deployment are not built. v0.1.0 is simulation-only (ADR-070, [M7 decisions](M7_DECISIONS.md)).
+M7 adds the PR workflow below as [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). **It has run green on GitHub-hosted runners:** run `43497379955` at `b47d3fb` and run `43498379718` at `0f7b3a1` on draft pull request #13, 23 of 23 steps each (the first in 5 min 12 s; see "First run" below). The workflow is merged into `main` (PR #13, `cd5a15f`) and also runs on every push to `main`; the first such run is `44314670066`. The testnet workflow is not built. The replay deployment is specified under [Static replay deployment](#static-replay-deployment): its workflow is owner-added and is not in the tree at this revision. v0.1.1 is simulation-only (ADR-070, [M7 decisions](M7_DECISIONS.md)).
 
 ## Implemented workflow (M7)
 
@@ -80,13 +80,40 @@ A funded testnet run can also be performed locally; keep sanitized evidence atta
 
 ## Static replay deployment
 
-Separate build from live server. Publish only replay assets generated from reviewed sanitized traces. GitHub Pages may require contents: read, pages: write, and id-token: write for the deploy job; grant these only to the trusted owner-triggered deployment path, not PR checks.
+The replay is published to GitHub Pages by `.github/workflows/pages.yml`, which the repository owner adds: a CI
+configuration path is owner-only, so it never rides in a feature branch. At the revision that carries this
+document the file is not yet in the tree, so the URL answers 404 until the owner adds the workflow, sets
+**Settings → Pages → Source = GitHub Actions**, sets the repository homepage to the published URL, and the first
+deploy completes. After that the page serves the five recorded traces with every control disabled and the
+recorded-mode label, under the `/fulfill402/` base path.
 
-Configure the repository base path. Verify published asset URLs and signed-out access. Ensure no live API URL or runtime credentials are bundled.
+| Setting     | Value                                                |
+| ----------- | ---------------------------------------------------- |
+| Trigger     | `push` to `main` and `workflow_dispatch`             |
+| Permissions | `contents: read`, `pages: write`, `id-token: write`  |
+| Concurrency | group `pages`, `cancel-in-progress: false`           |
+| Runner      | `ubuntu-24.04`, 20-minute timeout                    |
+| Environment | `github-pages`, with the deployment URL as its `url` |
+
+Steps, in order:
+
+1. Checkout with `persist-credentials: false`; `actions/setup-node` from `.node-version` with the package-manager
+   cache off; Corepack pnpm; `pnpm install --frozen-lockfile --ignore-scripts`.
+2. Build the replay only: `pnpm --filter @fulfill402/web run replay:build`. The dashboard bundle is never built by
+   this workflow.
+3. Refuse an API-bearing bundle: the job fails when `apps/web/build/replay` contains `/api/`, `localhost` or
+   `127.0.0.1`.
+4. `actions/configure-pages`, `actions/upload-pages-artifact` with `path: apps/web/build/replay`, then
+   `actions/deploy-pages`.
+
+The guarantees: the replay bundle is the only artifact and the only thing deployed, and the dashboard bundle is
+never published. The built replay makes no API, payment or RPC request, and `pnpm test:replay` is the static-only
+proof that keeps it that way. The workflow needs no secrets: it carries no wallet, no buyer token and no operator
+code, and it grants write permission only to the Pages deployment.
 
 ## Release
 
-Zoey manually reviews main CI, author/trailer history, notices, changelog, and release gates; then tags v0.1.0 and creates the release.
+Zoey manually reviews main CI, author/trailer history, notices, changelog, and release gates; then tags the release (`v0.1.1` at the time of writing) and creates it.
 
 CI must not commit generated docs, dependencies, version bumps, contributor lists, or traces. Assigned task-branch commits are permitted under [owner integration](12_AUTHORSHIP_AND_GIT.md); owner integration controls default-branch authorship. A workflow run is not the same as a source-code contribution, but workflows must still avoid writing unexpected commits.
 

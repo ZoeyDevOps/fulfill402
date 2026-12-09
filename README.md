@@ -8,6 +8,15 @@ buyer never sees the response? What if the worker dies mid-job? What if the buye
 answers those with an admission outbox, a generation-fenced worker, one canonical result row, and a trace you
 can replay offline.
 
+**Live walkthrough (read-only, no API):** <https://zoeydevops.github.io/fulfill402/>
+
+**What you will see**
+
+- A `402 Payment Required` challenge for one fixed product.
+- A simulated settlement: the same simulated adapter the lab runs, so no wallet, chain or RPC is involved.
+- The published report, `345bffa8…316f`, with its SHA-256 validator. The page is a static recording and sends no
+  request to a server.
+
 ## Why this exists
 
 A paid call has three failure points that most demos skip: a dropped response after the payment committed, a
