@@ -10,12 +10,14 @@ can replay offline.
 
 **Live walkthrough (read-only, no API):** <https://zoeydevops.github.io/fulfill402/>
 
-**What you will see**
+### What you will see
 
 - A `402 Payment Required` challenge for one fixed product.
 - A simulated settlement: the same simulated adapter the lab runs, so no wallet, chain or RPC is involved.
-- The published report, `345bffa8…316f`, with its SHA-256 validator. The page is a static recording and sends no
-  request to a server.
+- A `result.published` event with its generation and byte length, beside the golden report and its checksum
+  ([`fixtures/expected-report.json`](fixtures/expected-report.json),
+  [`fixtures/expected-report.sha256`](fixtures/expected-report.sha256)). The page fetches only its own static
+  assets and traces from Pages; it makes no API, payment or RPC request.
 
 ## Why this exists
 

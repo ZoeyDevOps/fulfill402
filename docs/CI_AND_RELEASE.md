@@ -80,12 +80,13 @@ A funded testnet run can also be performed locally; keep sanitized evidence atta
 
 ## Static replay deployment
 
-The replay is published to GitHub Pages by `.github/workflows/pages.yml`, which the repository owner adds: a CI
-configuration path is owner-only, so it never rides in a feature branch. At the revision that carries this
+The replay will be published to GitHub Pages by `.github/workflows/pages.yml`, which the repository owner adds: a
+CI configuration path is owner-only, so it never rides in a feature branch. At the revision that carries this
 document the file is not yet in the tree, so the URL answers 404 until the owner adds the workflow, sets
 **Settings → Pages → Source = GitHub Actions**, sets the repository homepage to the published URL, and the first
-deploy completes. After that the page serves the five recorded traces with every control disabled and the
-recorded-mode label, under the `/fulfill402/` base path.
+deploy completes. After that the page serves the five recorded traces under the `/fulfill402/` base path:
+playback and scrubbing work, the page carries the recorded-mode label, and it has no live lab controls (no start,
+no scenario control, no release).
 
 | Setting     | Value                                                |
 | ----------- | ---------------------------------------------------- |
@@ -113,7 +114,7 @@ code, and it grants write permission only to the Pages deployment.
 
 ## Release
 
-Zoey manually reviews main CI, author/trailer history, notices, changelog, and release gates; then tags the release (`v0.1.1` at the time of writing) and creates it.
+Zoey manually reviews main CI, author/trailer history, notices, changelog, and release gates; then tags v0.1.0 and creates the release.
 
 CI must not commit generated docs, dependencies, version bumps, contributor lists, or traces. Assigned task-branch commits are permitted under [owner integration](12_AUTHORSHIP_AND_GIT.md); owner integration controls default-branch authorship. A workflow run is not the same as a source-code contribution, but workflows must still avoid writing unexpected commits.
 
