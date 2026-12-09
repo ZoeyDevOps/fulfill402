@@ -24,17 +24,17 @@ more runs than it completed.
 
 ## The nine fields
 
-| Field | How it is measured |
-| --- | --- |
-| `runId` | the run the lab created for this iteration |
-| `admittedToPublishedMs` | database clock: `app.orders.created_at` to `app.results.created_at` |
-| `attempts` | `app.job_attempts`, `generation:state` per row, ordered by generation |
-| `generation` | the published result row's generation |
-| `orderIdStable` | one distinct order id for the run, equal to the id the buyer reported. A second order, or a result on a different order, makes it false |
-| `orders` | `count(*)` over `app.orders` for the run — must be 1 |
-| `settlements` | `count(*)` over `app.simulated_settlements` — must be 1 |
-| `results` | `count(*)` over `app.results` — must be 1 |
-| `sha256` | `app.results.sha256` — must be the bundled golden fixture |
+| Field                   | How it is measured                                                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `runId`                 | the run the lab created for this iteration                                                                                              |
+| `admittedToPublishedMs` | database clock: `app.orders.created_at` to `app.results.created_at`                                                                     |
+| `attempts`              | `app.job_attempts`, `generation:state` per row, ordered by generation                                                                   |
+| `generation`            | the published result row's generation                                                                                                   |
+| `orderIdStable`         | one distinct order id for the run, equal to the id the buyer reported. A second order, or a result on a different order, makes it false |
+| `orders`                | `count(*)` over `app.orders` for the run — must be 1                                                                                    |
+| `settlements`           | `count(*)` over `app.simulated_settlements` — must be 1                                                                                 |
+| `results`               | `count(*)` over `app.results` — must be 1                                                                                               |
+| `sha256`                | `app.results.sha256` — must be the bundled golden fixture                                                                               |
 
 The JSON document is validated by `assertSafePayload` in evidence mode, with only the run identifiers, the tested
 revision and the golden hash allowed as public values, and it must not contain a lab secret.
