@@ -105,15 +105,19 @@ Steps, in order:
 3. Refuse an API-bearing bundle: the job fails when `apps/web/build/replay` contains `/api/`, `localhost` or
    `127.0.0.1`.
 4. `actions/configure-pages`, `actions/upload-pages-artifact` with `path: apps/web/build/replay`, then
-   `actions/deploy-pages`.
+   `actions/deploy-pages` pinned to its newest verified release, v5.0.1 at commit
+   `368f82528645a54fb793d4d04e342629a3f51346`; the deploy job declares `needs: build`. The appendix in the
+   masterplan names `v6`, which GitHub does not resolve (404 on 9 December 2026), so the owner should correct
+   Part D and pin this ref.
 
 The guarantees: the replay bundle is the only artifact and the only thing deployed, and the dashboard bundle is
 never published. Only reviewed, sanitized traces are published, and the artifact must contain no live API URL and
-no runtime credential: `apps/web/test/unit/replay-bundle.test.ts` inspects the built bundle for exactly that, and
-the workflow's `/api/`, `localhost` and `127.0.0.1` scan is a coarse second gate rather than a substitute. The
-built replay makes no API, payment or RPC request, and `pnpm test:replay` is the static-only proof that keeps it
-that way. The workflow needs no secrets: it carries no wallet, no buyer token and no operator code, and it grants
-write permission only to the Pages deployment.
+no runtime credential. The evidence for that runs in `ci.yml`: `apps/web/test/unit/replay-bundle.test.ts` inspects
+the built bundle, `pnpm test:replay` is the static-only proof, and the tracked and bundle secret scans run there.
+The Pages workflow runs only the three-string scan before upload, so before the first deploy the owner confirms
+that the deploy revision passed `ci.yml` and that the artifact came from `replay:build` at that revision. The
+built replay makes no API, payment or RPC request. The workflow needs no secrets: it carries no wallet, no buyer
+token and no operator code, and it grants write permission only to the Pages deployment.
 
 After the first deployment, verify the direct asset URLs and signed-out access, as
 [docs/11_GITHUB_LAUNCH_CHECKLIST.md](11_GITHUB_LAUNCH_CHECKLIST.md) lists; setting the repository homepage is a

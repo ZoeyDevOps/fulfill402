@@ -16,7 +16,8 @@ can replay offline.
 - A simulated settlement: the same simulated adapter the lab runs, so no wallet, chain or RPC is involved.
 - A `result.published` event with its generation and byte length. The canonical report and its SHA-256 checksum,
   `345bffa8…316f`, are repository fixtures ([`fixtures/expected-report.json`](fixtures/expected-report.json),
-  [`fixtures/expected-report.sha256`](fixtures/expected-report.sha256)), not replay assets. The page fetches only
+  [`fixtures/expected-report.sha256`](fixtures/expected-report.sha256)), not replay assets, and that checksum is
+  the hash-verification path for the published bytes. The page fetches only
   its own static assets and traces from Pages, and makes zero requests to the live lab backend.
 
 ## Why this exists
