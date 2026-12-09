@@ -36,6 +36,10 @@ updates:
         applies-to: version-updates
         patterns:
           - "@x402/*"
+        # Production only: a development-only @x402 package added later must not
+        # join this group. The spike packages declared as dependencies are
+        # excluded by name below because their manifest type says production.
+        dependency-type: "production"
         exclude-patterns:
           - "@x402/evm"
           - "@x402/express"
