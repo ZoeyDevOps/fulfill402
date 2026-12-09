@@ -1,0 +1,459 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { REPO_ROOT } from "./lib/paths.ts";
+
+/**
+ * Chaos ledger: N iterations of the fixed scenarios against the real API, worker supervisor and buyer
+ * processes on a disposable PostgreSQL 17 database (F402_TEST_ADMIN_URL). Each iteration records the
+ * nine fields below from SQL, writes docs/evidence/chaos/<sha>.json and a markdown table beside it,
+ * and the run exits non-zero when any iteration shows a second order, a second credited settlement,
+ * a second published result, a changed order id or a hash other than the bundled golden fixture.
+ *
+ * `pnpm lab:chaos -- --selftest` exercises the same guard without a database: the honest synthetic
+ * iteration must be accepted and the two-order one refused, which is what proves the guard bites.
+ */
+
+const API_MAIN = fileURLToPath(new URL("../../apps/api/src/main.ts", import.meta.url));
+const WORKER_MAIN = fileURLToPath(new URL("../../apps/worker/src/main.ts", import.meta.url));
+const BUYER_MAIN = fileURLToPath(new URL("../../apps/buyer/src/main.ts", import.meta.url));
+const GOLDEN_SHA = readFileSync(join(REPO_ROOT, "fixtures", "expected-report.sha256"), "utf8").trim().split(/\s+/)[0]!;
+const BUYER_TOKEN = `f402_buyer_${"5c".repeat(32)}`;
+const OPERATOR_CODE = "6d".repeat(16);
+const RESULT_TIMEOUT_MS = 60_000;
+const USAGE =
+  "usage: pnpm lab:chaos -- --runs <n> --scenario f1|f2|f3f4 [--out <dir>] | --selftest\n" +
+  "  f3f4  kills the worker child at worker_after_claim and recovers through the durable queue (F3 then F4)\n" +
+  "  f2    arms the duplicate purchase and sends the same journaled authorization twice\n" +
+  "  f1    drops the HTTP response after the admission transaction commits\n" +
+  "  --selftest runs the guard against synthetic iterations; no database, no processes\n";
+
+interface ConnectionInfo {
+  host: string;
+  port: number;
+  database: string;
+  user: string;
+  password: string;
+}
+interface TestDatabase {
+  database: string;
+  admin: ConnectionInfo;
+  migrator: ConnectionInfo;
+  runtime: ConnectionInfo;
+  drop(): Promise<void>;
+}
+interface ServiceProcess {
+  output(): string;
+  exited: Promise<{ code: number | null; signal: NodeJS.Signals | null }>;
+  waitForEvent(event: string, timeoutMs?: number): Promise<Record<string, unknown>>;
+  stop(signal?: NodeJS.Signals): Promise<{ code: number | null; signal: NodeJS.Signals | null }>;
+}
+interface SecretFiles {
+  dir: string;
+  path(name: string): string;
+  remove(): void;
+}
+interface Queryable {
+  query<T extends Record<string, unknown>>(sql: string, values?: unknown[]): Promise<{ rows: T[] }>;
+}
+
+const dbModule = (await import(new URL("../../packages/db/src/index.ts", import.meta.url).href)) as {
+  createPool(connection: ConnectionInfo, options?: Record<string, unknown>): Queryable;
+  createRun(pool: Queryable, input: { paymentMode: string; fixtureHash: string }): Promise<{ runId: string }>;
+};
+const dbTesting = (await import(new URL("../../packages/db/src/testing.ts", import.meta.url).href)) as {
+  createMigratedTestDatabase(): Promise<TestDatabase>;
+  waitFor(condition: () => Promise<boolean>, label: string, timeoutMs?: number): Promise<void>;
+};
+const runtimeTesting = (await import(new URL("../../packages/runtime/src/testing.ts", import.meta.url).href)) as {
+  startService(script: string, env: Record<string, string>, args?: readonly string[]): ServiceProcess;
+  secretFiles(values: Record<string, string>): SecretFiles;
+};
+const contracts = (await import(new URL("../../packages/contracts/src/index.ts", import.meta.url).href)) as {
+  DATASET_SHA256: string;
+  assertSafePayload(value: unknown, options?: { allowedValues?: ReadonlySet<string>; maxBytes?: number; evidence?: boolean }): void;
+};
+
+/** One scenario iteration, exactly the nine required fields. */
+export interface ChaosIteration {
+  runId: string;
+  admittedToPublishedMs: number;
+  attempts: string;
+  generation: number;
+  orderIdStable: boolean;
+  orders: number;
+  settlements: number;
+  results: number;
+  sha256: string;
+}
+
+export interface ChaosLedger {
+  schema: "fulfill402.chaos.v1";
+  scenario: Scenario;
+  revision: string;
+  treeClean: boolean;
+  generatedAt: string;
+  runs: number;
+  host: { platform: string; node: string; pnpm: string };
+  command: string;
+  outcome: "passed" | "failed";
+  iterations: ChaosIteration[];
+}
+
+export type Scenario = "f1" | "f2" | "f3f4";
+const SCENARIOS: readonly Scenario[] = ["f1", "f2", "f3f4"];
+const FIELDS = [
+  "runId",
+  "admittedToPublishedMs",
+  "attempts",
+  "generation",
+  "orderIdStable",
+  "orders",
+  "settlements",
+  "results",
+  "sha256",
+] as const;
+
+/**
+ * The refusal guard. It is the deliverable, not a formality: every condition is a claim the ledger
+ * would otherwise make falsely. Returns one line per failed condition.
+ */
+export function violations(ledger: Pick<ChaosLedger, "iterations">, golden: string = GOLDEN_SHA): string[] {
+  const found: string[] = [];
+  ledger.iterations.forEach((iteration, index) => {
+    const at = `iteration ${index + 1}`;
+    for (const field of FIELDS) {
+      const value = iteration[field] as unknown;
+      if (value === undefined || value === null || value === "") found.push(`${at}: ${field} is missing`);
+    }
+    if (!Number.isSafeInteger(iteration.admittedToPublishedMs) || iteration.admittedToPublishedMs <= 0) {
+      found.push(`${at}: admittedToPublishedMs is not a positive integer`);
+    }
+    if (iteration.orders !== 1) found.push(`${at}: ${iteration.orders} orders recorded, expected exactly 1`);
+    if (iteration.settlements !== 1) found.push(`${at}: ${iteration.settlements} settlements recorded, expected exactly 1`);
+    if (iteration.results !== 1) found.push(`${at}: ${iteration.results} published results recorded, expected exactly 1`);
+    if (iteration.orderIdStable !== true) found.push(`${at}: the order id changed between admission and publication`);
+    if (iteration.sha256 !== golden) found.push(`${at}: the published hash is not the golden fixture`);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(iteration.runId)) {
+      found.push(`${at}: runId is not a run identifier`);
+    }
+  });
+  return found;
+}
+
+function parseArgs(input: readonly string[]): { runs: number; scenario: Scenario; out: string; selftest: boolean } {
+  // pnpm 12 forwards the `--` separator itself, so a leading one is not an argument.
+  const argv = input[0] === "--" ? input.slice(1) : input;
+  let runs = 1;
+  let scenario: Scenario = "f3f4";
+  let out = "docs/evidence/chaos";
+  let selftest = false;
+  for (let index = 0; index < argv.length; index += 1) {
+    const flag = argv[index];
+    const next = () => {
+      const value = argv[index + 1];
+      if (value === undefined) throw new Error(`${flag} needs a value`);
+      index += 1;
+      return value;
+    };
+    if (flag === "--selftest") selftest = true;
+    else if (flag === "--runs") runs = Number(next());
+    else if (flag === "--scenario") scenario = next() as Scenario;
+    else if (flag === "--out") out = next();
+    else throw new Error(`unknown argument ${flag}`);
+  }
+  if (!SCENARIOS.includes(scenario)) throw new Error(`unknown scenario ${scenario}`);
+  if (!Number.isSafeInteger(runs) || runs < 1 || runs > 50) throw new Error("--runs must be an integer from 1 to 50");
+  return { runs, scenario, out, selftest };
+}
+
+function git(args: readonly string[]): string {
+  const result = spawnSync("git", args, { cwd: REPO_ROOT, encoding: "utf8" });
+  return result.status === 0 ? result.stdout.trim() : "";
+}
+
+async function freePort(): Promise<number> {
+  const server = createServer();
+  await new Promise<void>(done => server.listen(0, "127.0.0.1", done));
+  const port = (server.address() as { port: number }).port;
+  await new Promise<void>(done => server.close(() => done()));
+  return port;
+}
+
+function one<T extends Record<string, unknown>>(pool: Queryable, sql: string, values: unknown[] = []): Promise<T> {
+  return pool.query<T>(sql, values).then(result => result.rows[0]!);
+}
+
+type Lab = Awaited<ReturnType<typeof startLab>>;
+
+async function startLab(label: string) {
+  const db = await dbTesting.createMigratedTestDatabase();
+  const secrets = runtimeTesting.secretFiles({ runtime: db.runtime.password, buyer_token: BUYER_TOKEN, operator_code: OPERATOR_CODE });
+  const port = await freePort();
+  const origin = `http://127.0.0.1:${port}`;
+  const stateDir = mkdtempSync(join(tmpdir(), `f402-chaos-${label}-`));
+  const dbEnv = {
+    DB_HOST: db.runtime.host,
+    DB_PORT: String(db.runtime.port),
+    DB_NAME: db.database,
+    DB_USER: db.runtime.user,
+    DB_PASSWORD_FILE: secrets.path("runtime"),
+    LOG_LEVEL: "info",
+    LAB_CONTROLS_ENABLED: "1",
+    LAB_BARRIER_TIMEOUT_MS: "20000",
+  };
+  const apiEnv = {
+    ...dbEnv,
+    API_HOST: "127.0.0.1",
+    API_PORT: String(port),
+    API_PUBLIC_ORIGIN: origin,
+    BUYER_API_TOKEN_FILE: secrets.path("buyer_token"),
+    OPERATOR_BOOTSTRAP_CODE_FILE: secrets.path("operator_code"),
+  };
+  const workerEnv = { ...dbEnv, WORKER_STATUS_FILE: join(stateDir, "worker-status.json") };
+  const buyerEnv = { BUYER_STATE_DIR: stateDir, BUYER_API_BASE_URL: origin, BUYER_API_TOKEN_FILE: secrets.path("buyer_token"), LOG_LEVEL: "info" };
+  const pool = dbModule.createPool(db.runtime, { applicationName: `chaos-${label}`, max: 4 });
+  const run = await dbModule.createRun(pool, { paymentMode: "simulated", fixtureHash: contracts.DATASET_SHA256 });
+  const services: ServiceProcess[] = [];
+  let cookie = "";
+
+  const startAll = async () => {
+    const api = runtimeTesting.startService(API_MAIN, apiEnv);
+    const worker = runtimeTesting.startService(WORKER_MAIN, workerEnv);
+    services.push(api, worker);
+    await Promise.all([api.waitForEvent("api_ready", 45_000), worker.waitForEvent("worker_ready", 45_000)]);
+    const session = await fetch(`${origin}/api/session`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin },
+      body: JSON.stringify({ code: OPERATOR_CODE }),
+    });
+    if (session.status !== 201) throw new Error(`operator session refused with ${session.status}`);
+    cookie = session.headers.get("set-cookie")!.split(";")[0]!;
+  };
+
+  const control = async (path: string, body: object = {}) => {
+    const response = await fetch(`${origin}/api/lab/runs/${run.runId}/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin, Cookie: cookie },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(`control ${path} refused with ${response.status}`);
+  };
+
+  const buy = async (args: readonly string[] = []) => {
+    const buyer = runtimeTesting.startService(BUYER_MAIN, buyerEnv, ["purchase", "--run", run.runId, ...args]);
+    services.push(buyer);
+    const exit = await buyer.exited;
+    if (exit.code !== 0) throw new Error(`buyer exited ${exit.code}: ${buyer.output().slice(-400)}`);
+    const line = buyer.output().split(/\r?\n/).find(candidate => candidate.startsWith("{"));
+    return line ? (JSON.parse(line) as Record<string, unknown>) : {};
+  };
+
+  const close = async () => {
+    for (const service of services.reverse()) await service.stop("SIGKILL").catch(() => undefined);
+    secrets.remove();
+    await db.drop();
+    rmSync(stateDir, { recursive: true, force: true });
+  };
+
+  return { db, pool, runId: run.runId, origin, startAll, control, buy, close };
+}
+
+async function waitForResult(pool: Queryable, runId: string): Promise<void> {
+  await dbTesting.waitFor(
+    async () => (await one<{ n: number }>(pool, "SELECT count(*)::int AS n FROM app.results r JOIN app.orders o ON o.id = r.order_id WHERE o.run_id = $1", [runId])).n === 1,
+    `a published result for run ${runId}`,
+    RESULT_TIMEOUT_MS,
+  );
+}
+
+/** Runs one scenario iteration on a fresh database and returns the nine measured fields. */
+async function iterate(scenario: Scenario, index: number): Promise<{ iteration: ChaosIteration; orderId: string }> {
+  const lab = await startLab(`${scenario}-${index}`);
+  try {
+    await lab.startAll();
+    let orderId = "";
+    if (scenario === "f1") {
+      await lab.control("scenarios/drop-response");
+      const bought = await lab.buy();
+      await dbTesting.waitFor(
+        async () => (await one<{ n: number }>(lab.pool, "SELECT count(*)::int AS n FROM app.lab_checkpoints WHERE run_id = $1 AND released_at IS NULL", [lab.runId])).n > 0,
+        "the F1 barrier to be reached",
+        30_000,
+      );
+      const checkpoint = await one<{ id: string }>(lab.pool, "SELECT id FROM app.lab_checkpoints WHERE run_id = $1", [lab.runId]);
+      await lab.control(`checkpoints/${checkpoint.id}/release`);
+      orderId = typeof bought["orderId"] === "string" ? bought["orderId"] : "";
+    } else if (scenario === "f2") {
+      await lab.control("scenarios/duplicate-purchase");
+      await lab.control("commands/duplicate-purchase/consume");
+      const bought = await lab.buy(["--lab-duplicate"]);
+      orderId = typeof bought["orderId"] === "string" ? bought["orderId"] : "";
+    } else {
+      await lab.control("scenarios/crash-worker", { checkpoint: "worker_after_claim" });
+      const bought = await lab.buy();
+      orderId = typeof bought["orderId"] === "string" ? bought["orderId"] : "";
+      await dbTesting.waitFor(
+        async () =>
+          (await one<{ n: number }>(lab.pool, "SELECT count(*)::int AS n FROM app.events WHERE run_id = $1 AND event_type = 'worker.process_exited'", [lab.runId])).n > 0,
+        "the controlled worker exit to be recorded",
+        40_000,
+      );
+      await lab.control("scenarios/restart-recover");
+    }
+    await waitForResult(lab.pool, lab.runId);
+
+    const totals = await one<{ orders: number; settlements: number; results: number }>(
+      lab.pool,
+      `SELECT (SELECT count(*)::int FROM app.orders WHERE run_id = $1) AS orders,
+              (SELECT count(*)::int FROM app.simulated_settlements) AS settlements,
+              (SELECT count(*)::int FROM app.results) AS results`,
+      [lab.runId],
+    );
+    const published = await one<{ order_id: string; generation: number; sha256: string; created_at: Date; admitted_at: Date }>(
+      lab.pool,
+      `SELECT o.id AS order_id, r.generation, r.sha256, r.created_at, o.created_at AS admitted_at
+         FROM app.results r JOIN app.orders o ON o.id = r.order_id WHERE o.run_id = $1`,
+      [lab.runId],
+    );
+    const attempts = await one<{ list: string | null }>(
+      lab.pool,
+      "SELECT string_agg(generation || ':' || state, ',' ORDER BY generation) AS list FROM app.job_attempts WHERE order_id = $1",
+      [published.order_id],
+    );
+    const distinct = await one<{ n: number }>(lab.pool, "SELECT count(DISTINCT id)::int AS n FROM app.orders WHERE run_id = $1", [lab.runId]);
+    const iteration: ChaosIteration = {
+      runId: lab.runId,
+      admittedToPublishedMs: Math.round(published.created_at.getTime() - published.admitted_at.getTime()),
+      attempts: attempts.list ?? "",
+      generation: published.generation,
+      orderIdStable: distinct.n === 1 && (orderId === "" || orderId === published.order_id),
+      orders: totals.orders,
+      settlements: totals.settlements,
+      results: totals.results,
+      sha256: published.sha256,
+    };
+    return { iteration, orderId: published.order_id };
+  } finally {
+    await lab.close();
+  }
+}
+
+function markdown(ledger: ChaosLedger): string {
+  const head = [
+    `# Chaos ledger — ${ledger.scenario}`,
+    "",
+    `Revision \`${ledger.revision}\`${ledger.treeClean ? " (clean tree)" : " (dirty tree)"} · ${ledger.runs} iteration(s) · host ${ledger.host.platform}, Node ${ledger.host.node}, pnpm ${ledger.host.pnpm}`,
+    "",
+    `Command: \`${ledger.command}\``,
+    "",
+    "Payments are simulated (ADR-070); this is not chain evidence.",
+    "",
+    `| # | runId | admitted→published ms | attempts | generation | order id stable | orders | settlements | results | sha256 |`,
+    `| - | ----- | --------------------- | -------- | ---------- | --------------- | ------ | ----------- | ------- | ------ |`,
+  ];
+  const rows = ledger.iterations.map(
+    (iteration, index) =>
+      `| ${index + 1} | \`${iteration.runId}\` | ${iteration.admittedToPublishedMs} | ${iteration.attempts} | ${iteration.generation} | ${iteration.orderIdStable} | ${iteration.orders} | ${iteration.settlements} | ${iteration.results} | \`${iteration.sha256}\` |`,
+  );
+  return `${[...head, ...rows, "", `Outcome: **${ledger.outcome}**.`].join("\n")}\n`;
+}
+
+function writeLedger(ledger: ChaosLedger, out: string): { json: string; markdown: string } {
+  const directory = resolve(REPO_ROOT, out);
+  mkdirSync(directory, { recursive: true });
+  const stem = `${ledger.revision.slice(0, 7) || "unknown"}-${ledger.scenario}`;
+  const json = join(directory, `${stem}.json`);
+  const md = join(directory, `${stem}.md`);
+  writeFileSync(json, `${JSON.stringify(ledger, null, 2)}\n`);
+  writeFileSync(md, markdown(ledger));
+  return { json, markdown: md };
+}
+
+async function selftest(): Promise<number> {
+  const honest: ChaosIteration = {
+    runId: "00000000-0000-4000-8000-000000000000",
+    admittedToPublishedMs: 1200,
+    attempts: "1:SUCCEEDED",
+    generation: 1,
+    orderIdStable: true,
+    orders: 1,
+    settlements: 1,
+    results: 1,
+    sha256: GOLDEN_SHA,
+  };
+  const honestFaults = violations({ iterations: [honest] });
+  const duplicated: ChaosIteration = { ...honest, runId: "00000000-0000-4000-8000-000000000001", orders: 2, results: 2 };
+  const duplicateFaults = violations({ iterations: [duplicated] });
+  const drifted: ChaosIteration = { ...honest, runId: "00000000-0000-4000-8000-000000000002", orderIdStable: false, sha256: "0".repeat(64) };
+  const driftFaults = violations({ iterations: [drifted] });
+  console.log(`honest iteration: ${honestFaults.length === 0 ? "accepted" : `refused (${honestFaults.join("; ")})`}`);
+  console.log(`two-order iteration: ${duplicateFaults.length > 0 ? "refused" : "ACCEPTED — the guard does not bite"}`);
+  console.log(`drifted iteration: ${driftFaults.length > 0 ? "refused" : "ACCEPTED — the guard does not bite"}`);
+  const ok = honestFaults.length === 0 && duplicateFaults.length > 0 && driftFaults.length > 0;
+  return ok ? 0 : 1;
+}
+
+async function main(): Promise<number> {
+  let options: ReturnType<typeof parseArgs>;
+  try {
+    options = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    process.stderr.write(`${(error as Error).message}\n${USAGE}`);
+    return 2;
+  }
+  if (options.selftest) return selftest();
+  if (!process.env["F402_TEST_ADMIN_URL"]) {
+    process.stderr.write("lab:chaos needs F402_TEST_ADMIN_URL (a disposable PostgreSQL 17 admin connection)\n");
+    return 2;
+  }
+
+  const revision = git(["rev-parse", "HEAD"]);
+  const treeClean = git(["status", "--porcelain", "--untracked-files=no"]) === "";
+  const iterations: ChaosIteration[] = [];
+  const failures: string[] = [];
+  for (let index = 1; index <= options.runs; index += 1) {
+    try {
+      const { iteration } = await iterate(options.scenario, index);
+      iterations.push(iteration);
+      console.log(
+        `${options.scenario} #${index}: ${iteration.admittedToPublishedMs} ms, attempts ${iteration.attempts}, generation ${iteration.generation}, orders ${iteration.orders}, settlements ${iteration.settlements}, results ${iteration.results}, sha ${iteration.sha256.slice(0, 8)}`,
+      );
+    } catch (error) {
+      failures.push(`iteration ${index} did not complete: ${(error as Error).message}`);
+      break;
+    }
+  }
+
+  const ledger: ChaosLedger = {
+    schema: "fulfill402.chaos.v1",
+    scenario: options.scenario,
+    revision,
+    treeClean,
+    generatedAt: new Date().toISOString(),
+    runs: iterations.length,
+    host: { platform: process.platform, node: process.version, pnpm: process.env["npm_config_user_agent"]?.split(" ")[0] ?? "pnpm" },
+    command: `pnpm lab:chaos -- ${process.argv.slice(2).join(" ")}`.slice(0, 160),
+    outcome: "passed",
+    iterations,
+  };
+  failures.push(...violations(ledger));
+  if (iterations.length !== options.runs) failures.push(`only ${iterations.length} of ${options.runs} iterations completed`);
+  ledger.outcome = failures.length === 0 ? "passed" : "failed";
+
+  contracts.assertSafePayload(ledger, {
+    evidence: true,
+    maxBytes: 256 * 1024,
+    allowedValues: new Set([GOLDEN_SHA, revision, ...iterations.map(iteration => iteration.runId)]),
+  });
+  const written = writeLedger(ledger, options.out);
+  console.log(`wrote ${written.json} and ${written.markdown}`);
+  for (const failure of failures) console.error(`refused: ${failure}`);
+  console.log(failures.length === 0 ? `outcome: passed (${iterations.length} iteration(s))` : `outcome: failed (${failures.length} condition(s))`);
+  return failures.length === 0 ? 0 : 1;
+}
+
+process.exit(await main());
