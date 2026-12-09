@@ -108,9 +108,12 @@ Steps, in order:
    `actions/deploy-pages`.
 
 The guarantees: the replay bundle is the only artifact and the only thing deployed, and the dashboard bundle is
-never published. The built replay makes no API, payment or RPC request, and `pnpm test:replay` is the static-only
-proof that keeps it that way. The workflow needs no secrets: it carries no wallet, no buyer token and no operator
-code, and it grants write permission only to the Pages deployment.
+never published. Only reviewed, sanitized traces are published, and the artifact must contain no live API URL and
+no runtime credential: `apps/web/test/unit/replay-bundle.test.ts` inspects the built bundle for exactly that, and
+the workflow's `/api/`, `localhost` and `127.0.0.1` scan is a coarse second gate rather than a substitute. The
+built replay makes no API, payment or RPC request, and `pnpm test:replay` is the static-only proof that keeps it
+that way. The workflow needs no secrets: it carries no wallet, no buyer token and no operator code, and it grants
+write permission only to the Pages deployment.
 
 After the first deployment, verify the direct asset URLs and signed-out access, as
 [docs/11_GITHUB_LAUNCH_CHECKLIST.md](11_GITHUB_LAUNCH_CHECKLIST.md) lists; setting the repository homepage is a
