@@ -112,6 +112,10 @@ never published. The built replay makes no API, payment or RPC request, and `pnp
 proof that keeps it that way. The workflow needs no secrets: it carries no wallet, no buyer token and no operator
 code, and it grants write permission only to the Pages deployment.
 
+After the first deployment, verify the direct asset URLs and signed-out access, as
+[docs/11_GITHUB_LAUNCH_CHECKLIST.md](11_GITHUB_LAUNCH_CHECKLIST.md) lists; setting the repository homepage is a
+follow-up to publication, not a precondition for it.
+
 ## Release
 
 Zoey manually reviews main CI, author/trailer history, notices, changelog, and release gates; then tags v0.1.0 and creates the release.

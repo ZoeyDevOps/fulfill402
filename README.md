@@ -14,10 +14,11 @@ can replay offline.
 
 - A `402 Payment Required` challenge for one fixed product.
 - A simulated settlement: the same simulated adapter the lab runs, so no wallet, chain or RPC is involved.
-- A `result.published` event with its generation and byte length, beside the golden report and its checksum
-  ([`fixtures/expected-report.json`](fixtures/expected-report.json),
-  [`fixtures/expected-report.sha256`](fixtures/expected-report.sha256)). The page fetches only its own static
-  assets and traces from Pages; it makes no API, payment or RPC request.
+- The published report's digest, `345bffa8…316f`, is the repository's verified golden checksum
+  ([`fixtures/expected-report.sha256`](fixtures/expected-report.sha256)); the walkthrough shows the simulated
+  purchase, the settlement and a `result.published` event with its generation and byte length. The report and its
+  validator are repository fixtures, not replay assets. The page fetches only its own static assets and traces
+  from Pages; it makes no API, payment or RPC request.
 
 ## Why this exists
 
