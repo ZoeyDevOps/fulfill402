@@ -1,5 +1,6 @@
 # Dependabot: dependency and workflow updates for the pnpm workspace.
-# The npm ecosystem understands pnpm-lock.yaml; grouping keeps the PR count low.
+# The npm ecosystem understands pnpm-lock.yaml; grouping keeps the PR count low
+# without putting a runtime bump and a dev-only bump in the same review.
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -9,12 +10,36 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Europe/Amsterdam"
-    open-pull-requests-limit: 5
+    # Four open pull requests at most: three groups plus one individual major.
+    open-pull-requests-limit: 4
     commit-message:
       prefix: "deps"
+    ignore:
+      # .node-version pins 24.22.0 and package.json engines is ">=24.22.0 <25".
+      # A @types/node major describes a runtime this workspace does not test, so
+      # it is held back until the pin moves.
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-major"
     groups:
-      minor-and-patch:
+      # Group order matters: the first matching group wins, so the x402 SDK is
+      # matched before the production group it would otherwise fall into.
+      x402-sdk:
         applies-to: version-updates
+        patterns:
+          - "@x402/*"
+        update-types:
+          - "minor"
+          - "patch"
+      production-deps:
+        applies-to: version-updates
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
+      dev-deps:
+        applies-to: version-updates
+        dependency-type: "development"
         update-types:
           - "minor"
           - "patch"

@@ -1,10 +1,15 @@
 # Security policy
 
-Fulfill402 is a local educational resilience lab with simulated payments. It is not an audited wallet, a production payment service or a mainnet application. v0.1.0 is simulation-only: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
+Fulfill402 is a local educational resilience lab with simulated payments. It is not an audited wallet, a production payment service or a mainnet application. v0.1.1 is simulation-only, as v0.1.0 was: every payment in this repository comes from the simulated adapter, no funded Base Sepolia purchase has been made, and no verified-testnet, mainnet, audited or broad-compatibility claim is made (ADR-070).
 
 ## Supported versions
 
 The current release is v0.1.1. Only the latest release receives fixes.
+
+| Version            | Supported | Scope                                                                                 |
+| ------------------ | --------- | ------------------------------------------------------------------------------------- |
+| 0.1.x (v0.1.1)     | Yes       | Simulated payments only (ADR-070): no funded testnet, mainnet or on-chain settlement. |
+| Earlier than 0.1.1 | No        | Superseded; upgrade to the latest 0.1.x before reporting a problem.                   |
 
 ## What is exposed
 

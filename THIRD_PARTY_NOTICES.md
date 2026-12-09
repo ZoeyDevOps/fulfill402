@@ -12,16 +12,16 @@ The project itself is licensed under the MIT license in LICENSE.
 
 Generated with `pnpm licenses list --json` (and `--prod`) in `spikes/m0` from `pnpm-lock.yaml`. Nothing is bundled or redistributed yet; this records obligations for when it is. Regenerate it whenever the lockfile changes.
 
-| License        | All packages (167) | Production graph (117)                                                                                                                                                             |
-| -------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MIT            | 139                | 97                                                                                                                                                                                 |
-| Apache-2.0     | 13                 | 9: @x402/core, @x402/evm, @x402/express, @x402/extensions, @x402/fetch 2.28.0; @opentelemetry/api 1.9.1; @signinwithethereum/siwe 4.2.1 and siwe-parser 4.2.1; temporal-spec 1.0.1 |
-| ISC            | 7                  | 6: inherits, once, pg-int8, setprototypeof, split2, wrappy                                                                                                                         |
-| BSD-3-Clause   | 3                  | 2: fast-uri 3.1.9, qs 6.16.1                                                                                                                                                       |
-| BSD-2-Clause   | 1                  | 1: apg-js 4.4.0                                                                                                                                                                    |
-| Unlicense      | 1                  | 1: tweetnacl 1.0.3                                                                                                                                                                 |
-| MIT OR CC0-1.0 | 1                  | 1: type-fest 5.10.0                                                                                                                                                                |
-| MPL-2.0        | 2                  | 0 (lightningcss 1.33.0, a Vite build dependency)                                                                                                                                   |
+| License        | All packages (167 names) | Production graph (117 names)                                                                                                                                                       |
+| -------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MIT            | 139                      | 97                                                                                                                                                                                 |
+| Apache-2.0     | 13                       | 9: @x402/core, @x402/evm, @x402/express, @x402/extensions, @x402/fetch 2.28.0; @opentelemetry/api 1.9.1; @signinwithethereum/siwe 4.2.1 and siwe-parser 4.2.1; temporal-spec 1.0.1 |
+| ISC            | 7                        | 6: inherits, once, pg-int8, setprototypeof, split2, wrappy                                                                                                                         |
+| BSD-3-Clause   | 3                        | 2: fast-uri 3.1.9, qs 6.16.1                                                                                                                                                       |
+| BSD-2-Clause   | 1                        | 1: apg-js 4.4.0                                                                                                                                                                    |
+| Unlicense      | 1                        | 1: tweetnacl 1.0.3                                                                                                                                                                 |
+| MIT OR CC0-1.0 | 1                        | 1: type-fest 5.10.0                                                                                                                                                                |
+| MPL-2.0        | 2                        | 0 (lightningcss 1.33.0, a Vite build dependency)                                                                                                                                   |
 
 Development-only Apache-2.0 packages: typescript 7.0.2 and its native binary package, expect-type, detect-libc.
 
@@ -33,21 +33,21 @@ Notes:
 
 ## M1 dependency inventory (20 October 2026)
 
-Generated with `pnpm licenses list --json` from `pnpm-lock.yaml`: `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard bundle. The lab image and the built dashboard are local artifacts; nothing is published or redistributed yet. Regenerate this whenever the lockfile changes. The whole-workspace count rose from 190 to 282 when the
+Generated with `pnpm licenses list --json` from `pnpm-lock.yaml`: `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard bundle. The lab image and the built dashboard are local artifacts; nothing is published or redistributed yet. Regenerate this whenever the lockfile changes. The whole-workspace column counts 185 package names (282 installed versions) after the
 release added its pinned development toolchain (prettier, eslint, typescript-eslint and @eslint/js); those
 packages are development-only and appear in neither production graph, so no new obligation attaches to a
 distributed bundle.
 
-| License        | Whole workspace (185) | Service image production graph (101)                       | Dashboard bundle (4)                |
-| -------------- | --------------------- | ---------------------------------------------------------- | ----------------------------------- |
-| MIT            | 157                   | 91                                                         | 4: react, react-dom, scheduler, zod |
-| Apache-2.0     | 13                    | 2: @opentelemetry/api 1.9.1, temporal-spec 1.0.1           | 0                                   |
-| ISC            | 7                     | 6: inherits, once, pg-int8, setprototypeof, split2, wrappy | 0                                   |
-| BSD-3-Clause   | 3                     | 1: qs 6.16.1                                               | 0                                   |
-| BSD-2-Clause   | 1                     | 0                                                          | 0                                   |
-| Unlicense      | 1                     | 0                                                          | 0                                   |
-| MIT OR CC0-1.0 | 1                     | 1: type-fest 5.10.0                                        | 0                                   |
-| MPL-2.0        | 2                     | 0                                                          | 0                                   |
+| License        | Whole workspace (185 names) | Service image production graph (101 names)                 | Dashboard bundle (4 names)          |
+| -------------- | --------------------------- | ---------------------------------------------------------- | ----------------------------------- |
+| MIT            | 157                         | 91                                                         | 4: react, react-dom, scheduler, zod |
+| Apache-2.0     | 13                          | 2: @opentelemetry/api 1.9.1, temporal-spec 1.0.1           | 0                                   |
+| ISC            | 7                           | 6: inherits, once, pg-int8, setprototypeof, split2, wrappy | 0                                   |
+| BSD-3-Clause   | 3                           | 1: qs 6.16.1                                               | 0                                   |
+| BSD-2-Clause   | 1                           | 0                                                          | 0                                   |
+| Unlicense      | 1                           | 0                                                          | 0                                   |
+| MIT OR CC0-1.0 | 1                           | 1: type-fest 5.10.0                                        | 0                                   |
+| MPL-2.0        | 2                           | 0                                                          | 0                                   |
 
 Notes:
 
@@ -57,19 +57,19 @@ Notes:
 
 ## M7 dependency inventory (11 November 2026, regenerated 13 November 2026)
 
-Generated with `pnpm licenses list --json` from `pnpm-lock.yaml` at `d30cfc9` (byte-identical to the release commit: `git diff d30cfc9 1ad90e6 -- pnpm-lock.yaml` is empty), after `pnpm install --offline --frozen-lockfile --ignore-scripts` (pnpm 12.14.0): `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard and replay bundles (one package). The two production-graph columns count installed package versions as the commands report them (103 and 39). The whole-workspace column counts package names (284), with the installed-version total beside it (293); the same three largest licenses count MIT 232, Apache-2.0 29 and ISC 14 versions. The inventory was generated under Node 24.19.0. No recorded run under the pinned Node 24.22.0 covers this table. An earlier version of this paragraph named `c282b94` and a re-run at `4913c11`; neither lockfile contains the axe packages the table counts, so that provenance was wrong and is withdrawn. Workspace packages `@fulfill402/*` are first-party and excluded; none appear in any graph.
+Generated with `pnpm licenses list --json` from `pnpm-lock.yaml` at `d30cfc9` (byte-identical to the release commit: `git diff d30cfc9 1ad90e6 -- pnpm-lock.yaml` is empty), after `pnpm install --offline --frozen-lockfile --ignore-scripts` (pnpm 12.14.0): `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard and replay bundles (one package). The two production-graph columns count installed package versions as the commands report them (103 and 39). The whole-workspace column counts package names (284); 293 installed versions are behind them. The inventory was generated under Node 24.19.0. No recorded run under the pinned Node 24.22.0 covers this table. An earlier version of this paragraph named `c282b94` and a re-run at `4913c11`; neither lockfile contains the axe packages the table counts, so that provenance was wrong and is withdrawn. Workspace packages `@fulfill402/*` are first-party and excluded; none appear in any graph.
 
-| License        | Whole workspace (284 names / 293 versions) | Service image production graph (103)                                                           | Web bundles (39)                                 |
-| -------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| MIT            | 226                                        | 92                                                                                             | 34                                               |
-| Apache-2.0     | 27                                         | 3: @opentelemetry/api 1.9.1, @x402/core 2.28.0, temporal-spec 1.0.1                            | 2: @opentelemetry/api 1.9.1, temporal-spec 1.0.1 |
-| ISC            | 13                                         | 6: inherits 2.0.4, once 1.4.0, pg-int8 1.0.1, setprototypeof 1.2.0, split2 4.2.0, wrappy 1.0.2 | 2: pg-int8 1.0.1, split2 4.2.0                   |
-| BSD-3-Clause   | 4                                          | 1: qs 6.16.1                                                                                   | 0                                                |
-| BSD-2-Clause   | 7                                          | 0                                                                                              | 0                                                |
-| Unlicense      | 1                                          | 0                                                                                              | 0                                                |
-| MIT OR CC0-1.0 | 1                                          | 1: type-fest 5.10.0                                                                            | 1: type-fest 5.10.0                              |
-| MPL-2.0        | 4                                          | 0                                                                                              | 0                                                |
-| Python-2.0     | 1: argparse 2.0.1                          | 0                                                                                              | 0                                                |
+| License        | Whole workspace (284 names) | Service image production graph (103 versions)                                                  | Web bundles (39 versions)                        |
+| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| MIT            | 226                         | 92                                                                                             | 34                                               |
+| Apache-2.0     | 27                          | 3: @opentelemetry/api 1.9.1, @x402/core 2.28.0, temporal-spec 1.0.1                            | 2: @opentelemetry/api 1.9.1, temporal-spec 1.0.1 |
+| ISC            | 13                          | 6: inherits 2.0.4, once 1.4.0, pg-int8 1.0.1, setprototypeof 1.2.0, split2 4.2.0, wrappy 1.0.2 | 2: pg-int8 1.0.1, split2 4.2.0                   |
+| BSD-3-Clause   | 4                           | 1: qs 6.16.1                                                                                   | 0                                                |
+| BSD-2-Clause   | 7                           | 0                                                                                              | 0                                                |
+| Unlicense      | 1                           | 0                                                                                              | 0                                                |
+| MIT OR CC0-1.0 | 1                           | 1: type-fest 5.10.0                                                                            | 1: type-fest 5.10.0                              |
+| MPL-2.0        | 4                           | 0                                                                                              | 0                                                |
+| Python-2.0     | 1: argparse 2.0.1           | 0                                                                                              | 0                                                |
 
 ### Shipped packages
 
@@ -195,3 +195,5 @@ Notes:
 - All four MPL-2.0 entries appear in no production graph, measured 0 in both columns: `lightningcss` 1.33.0 and `lightningcss-win32-x64-msvc` 1.33.0 remain Vite build dependencies, and `@axe-core/playwright` 4.11.0 with `axe-core` 4.11.4 are test-only dependencies of the accessibility gate. No MPL-2.0 source-availability obligation attaches to either bundle. The whole workspace rose from 282 to 293 installed versions when that gate was added while the service graph stayed at 103 and the web column at 39, because the new packages are devDependencies.
 - No package in any graph lacks a license field; there is no "UNKNOWN (no license field)" row.
 - Nothing has been published or redistributed; regenerate this section whenever pnpm-lock.yaml changes.
+
+_Unit labels corrected on 9 December 2026. `pnpm-lock.yaml` is unchanged in that change, so no count was regenerated._
