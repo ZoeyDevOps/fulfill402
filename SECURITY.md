@@ -4,12 +4,11 @@ Fulfill402 is a local educational resilience lab with simulated payments. It is 
 
 ## Supported versions
 
-The current release is v0.1.1. Only the latest release receives fixes.
-
-| Version            | Supported | Scope                                                                                 |
-| ------------------ | --------- | ------------------------------------------------------------------------------------- |
-| 0.1.x (v0.1.1)     | Yes       | Simulated payments only (ADR-070): no funded testnet, mainnet or on-chain settlement. |
-| Earlier than 0.1.1 | No        | Superseded; upgrade to the latest 0.1.x before reporting a problem.                   |
+| Version                      | Supported | Scope                                                                                 |
+| ---------------------------- | --------- | ------------------------------------------------------------------------------------- |
+| 0.1.x, latest patch (v0.1.1) | Yes       | Simulated payments only (ADR-070): no funded testnet, mainnet or on-chain settlement. |
+| Earlier 0.1.x releases       | No        | Superseded; only the latest patch receives fixes.                                     |
+| Earlier than 0.1             | No        | Planning packages, never a supported runtime.                                         |
 
 ## What is exposed
 

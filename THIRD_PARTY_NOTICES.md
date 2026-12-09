@@ -33,10 +33,9 @@ Notes:
 
 ## M1 dependency inventory (20 October 2026)
 
-Generated with `pnpm licenses list --json` from `pnpm-lock.yaml`: `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard bundle. The lab image and the built dashboard are local artifacts; nothing is published or redistributed yet. Regenerate this whenever the lockfile changes. The whole-workspace column counts 185 package names (282 installed versions) after the
-release added its pinned development toolchain (prettier, eslint, typescript-eslint and @eslint/js); those
-packages are development-only and appear in neither production graph, so no new obligation attaches to a
-distributed bundle.
+Generated with `pnpm licenses list --json` from `pnpm-lock.yaml`: `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard bundle. The lab image and the built dashboard are local artifacts; nothing is published or redistributed yet. Regenerate this whenever the lockfile changes. The whole-workspace column counts 185 package names. The pinned development toolchain that later entered the
+root devDependencies (prettier, eslint, typescript-eslint and @eslint/js) is development-only and appears in
+neither production graph, so no new obligation attaches to a distributed bundle.
 
 | License        | Whole workspace (185 names) | Service image production graph (101 names)                 | Dashboard bundle (4 names)          |
 | -------------- | --------------------------- | ---------------------------------------------------------- | ----------------------------------- |
@@ -189,7 +188,7 @@ Updated for v0.1.1 on 3 December 2026: `body-parser` 2.4.0 (MIT) and `fast-uri` 
 
 Notes:
 
-- Against M1 (185) the whole workspace now reports 284 package names and 293 installed versions; the growth is the browser proofs (M5, M6b), the release toolchain and the accessibility gate. The per-license split is the table above (MIT 226 names / 232 versions, Apache-2.0 27 / 29, ISC 13 / 14).
+- Against M1 (185) the whole workspace now reports 284 package names and 293 installed versions; the growth is the browser proofs (M5, M6b), the release toolchain and the accessibility gate. The per-license split is the table above, counted in package names (MIT 226, Apache-2.0 27, ISC 13); counted by installed version the same three are 232, 29 and 14, a different unit that is not a column of that table.
 - The service image rises from 101 to 103: `@x402/core` 2.28.0 (Apache-2.0) and the `zod` 3.25.76 copy it brings. A `@x402` package is therefore in the service-image production graph. Its npm tarball contains `dist`, `README.md` and `package.json` only — no LICENSE and no NOTICE — so the M0 obligation above applies unchanged: any distributed bundle that includes x402 code must reproduce the upstream NOTICE, "Copyright 2026 x402 Foundation", with the Apache-2.0 grant. `@x402/evm`, `@x402/express`, `@x402/extensions` and `@x402/fetch` remain development- or spike-only and are in neither production graph.
 - The web column rises from 4 to 39 because the `...` filter also resolves `@fulfill402/web`'s workspace devDependencies, `@fulfill402/db` and `@fulfill402/runtime` (added in M5 for the replay build scripts), which drag in `pg`, `pg-boss` and `pino`. The bundles are built from `@fulfill402/contracts`, `react` and `react-dom`, so the third-party code they can contain is `react` 19.3.1, `react-dom` 19.3.1, `scheduler` 0.28.0 and `zod` 4.6.7 — `pnpm licenses list --json --prod --filter "@fulfill402/web"` reports exactly those four. The other 35 web-graph rows are build-time only.
 - All four MPL-2.0 entries appear in no production graph, measured 0 in both columns: `lightningcss` 1.33.0 and `lightningcss-win32-x64-msvc` 1.33.0 remain Vite build dependencies, and `@axe-core/playwright` 4.11.0 with `axe-core` 4.11.4 are test-only dependencies of the accessibility gate. No MPL-2.0 source-availability obligation attaches to either bundle. The whole workspace rose from 282 to 293 installed versions when that gate was added while the service graph stayed at 103 and the web column at 39, because the new packages are devDependencies.
