@@ -83,10 +83,10 @@ A funded testnet run can also be performed locally; keep sanitized evidence atta
 The replay will be published to GitHub Pages by `.github/workflows/pages.yml`, which the repository owner adds: a
 CI configuration path is owner-only, so it never rides in a feature branch. At the revision that carries this
 document the file is not yet in the tree, so the URL answers 404 until the owner adds the workflow, sets
-**Settings → Pages → Source = GitHub Actions**, sets the repository homepage to the published URL, and the first
-deploy completes. After that the page serves the five recorded traces under the `/fulfill402/` base path:
-playback and scrubbing work, the page carries the recorded-mode label, and it has no live lab controls (no start,
-no scenario control, no release).
+**Settings → Pages → Source = GitHub Actions**, and the first deploy completes. Setting the repository homepage
+is a follow-up after publication, not a prerequisite. After that the page serves the five recorded traces under
+the `/fulfill402/` base path: playback and scrubbing work, the page carries the recorded-mode label, and it has no
+live lab controls (no start, no scenario control, no release).
 
 | Setting     | Value                                                |
 | ----------- | ---------------------------------------------------- |
