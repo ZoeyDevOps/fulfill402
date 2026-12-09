@@ -58,17 +58,33 @@ Notes:
 
 Generated with `pnpm licenses list --json` from `pnpm-lock.yaml` at `d30cfc9` (byte-identical to the release commit: `git diff d30cfc9 1ad90e6 -- pnpm-lock.yaml` is empty), after `pnpm install --offline --frozen-lockfile --ignore-scripts` (pnpm 12.14.0): `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard and replay bundles (one package). The two production-graph columns count installed package versions as the commands report them (103 and 39). The whole-workspace column counts package names (284); 293 installed versions are behind them. The inventory was generated under Node 24.19.0. No recorded run under the pinned Node 24.22.0 covers this table. An earlier version of this paragraph named `c282b94` and a re-run at `4913c11`; neither lockfile contains the axe packages the table counts, so that provenance was wrong and is withdrawn. Workspace packages `@fulfill402/*` are first-party and excluded; none appear in any graph.
 
-| License        | Whole workspace (284 names) | Service image production graph (103 versions)                                                  | Web bundles (39 versions)                        |
-| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| MIT            | 226                         | 92                                                                                             | 34                                               |
-| Apache-2.0     | 27                          | 3: @opentelemetry/api 1.9.1, @x402/core 2.28.0, temporal-spec 1.0.1                            | 2: @opentelemetry/api 1.9.1, temporal-spec 1.0.1 |
-| ISC            | 13                          | 6: inherits 2.0.4, once 1.4.0, pg-int8 1.0.1, setprototypeof 1.2.0, split2 4.2.0, wrappy 1.0.2 | 2: pg-int8 1.0.1, split2 4.2.0                   |
-| BSD-3-Clause   | 4                           | 1: qs 6.16.1                                                                                   | 0                                                |
-| BSD-2-Clause   | 7                           | 0                                                                                              | 0                                                |
-| Unlicense      | 1                           | 0                                                                                              | 0                                                |
-| MIT OR CC0-1.0 | 1                           | 1: type-fest 5.10.0                                                                            | 1: type-fest 5.10.0                              |
-| MPL-2.0        | 4                           | 0                                                                                              | 0                                                |
-| Python-2.0     | 1: argparse 2.0.1           | 0                                                                                              | 0                                                |
+Package names in the whole workspace (284). This table counts names only:
+
+| License        | Package names (284) |
+| -------------- | ------------------- |
+| MIT            | 226                 |
+| Apache-2.0     | 27                  |
+| ISC            | 13                  |
+| BSD-3-Clause   | 4                   |
+| BSD-2-Clause   | 7                   |
+| Unlicense      | 1                   |
+| MIT OR CC0-1.0 | 1                   |
+| MPL-2.0        | 4                   |
+| Python-2.0     | 1: argparse 2.0.1   |
+
+Installed versions in the two production graphs. This table counts versions only (service image 103, web bundles 39):
+
+| License        | Service image production graph (103 versions)                                                  | Web bundles (39 versions)                        |
+| -------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| MIT            | 92                                                                                             | 34                                               |
+| Apache-2.0     | 3: @opentelemetry/api 1.9.1, @x402/core 2.28.0, temporal-spec 1.0.1                            | 2: @opentelemetry/api 1.9.1, temporal-spec 1.0.1 |
+| ISC            | 6: inherits 2.0.4, once 1.4.0, pg-int8 1.0.1, setprototypeof 1.2.0, split2 4.2.0, wrappy 1.0.2 | 2: pg-int8 1.0.1, split2 4.2.0                   |
+| BSD-3-Clause   | 1: qs 6.16.1                                                                                   | 0                                                |
+| BSD-2-Clause   | 0                                                                                              | 0                                                |
+| Unlicense      | 0                                                                                              | 0                                                |
+| MIT OR CC0-1.0 | 1: type-fest 5.10.0                                                                            | 1: type-fest 5.10.0                              |
+| MPL-2.0        | 0                                                                                              | 0                                                |
+| Python-2.0     | 0                                                                                              | 0                                                |
 
 ### Shipped packages
 

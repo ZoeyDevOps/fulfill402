@@ -23,27 +23,49 @@ updates:
         update-types:
           - "version-update:semver-major"
     groups:
-      # Group order matters: the first matching group wins, so the x402 SDK is
-      # matched before the production group it would otherwise fall into.
-      x402-sdk:
+      # Group order matters: the first matching group wins. Explicit patterns
+      # are used where a manifest's dependency type does not describe the role:
+      # @x402/core is the only @x402 package in a production graph, the other
+      # @x402 packages are spike- or development-only, and viem is declared as
+      # a dependency but used by tests only.
+      x402-runtime:
         applies-to: version-updates
         patterns:
-          - "@x402/*"
-        # Production only: @x402/core is a runtime package, while the other
-        # @x402/* packages are development-only and fall through to dev-deps.
-        dependency-type: "production"
+          - "@x402/core"
+        update-types:
+          - "minor"
+          - "patch"
+      x402-dev:
+        applies-to: version-updates
+        patterns:
+          - "@x402/evm"
+          - "@x402/express"
+          - "@x402/extensions"
+          - "@x402/fetch"
+        update-types:
+          - "minor"
+          - "patch"
+      chain-client:
+        applies-to: version-updates
+        patterns:
+          - "viem"
         update-types:
           - "minor"
           - "patch"
       production-deps:
         applies-to: version-updates
         dependency-type: "production"
+        exclude-patterns:
+          - "@x402/*"
+          - "viem"
         update-types:
           - "minor"
           - "patch"
       dev-deps:
         applies-to: version-updates
         dependency-type: "development"
+        exclude-patterns:
+          - "@x402/*"
         update-types:
           - "minor"
           - "patch"
