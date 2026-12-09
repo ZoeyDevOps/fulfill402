@@ -58,7 +58,8 @@ pnpm lab:chaos -- --selftest
 
 Each run writes `<short-sha>-<scenario>.json` and `<short-sha>-<scenario>.md` here, where the short sha is
 `git rev-parse HEAD` at the moment of the run and `treeClean` records whether the tracked tree matched it. The
-scenario is in the name because one revision can carry more than one ledger. Nothing is committed automatically.
+scenario is in the name because one revision can carry more than one ledger. Nothing is committed automatically,
+and the generated markdown is normalised by `pnpm run format` before it is committed.
 
 ## What this proves, and what it does not
 

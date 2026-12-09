@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REPO_ROOT } from "./lib/paths.ts";
 
@@ -193,8 +193,6 @@ async function freePort(): Promise<number> {
 function one<T extends Record<string, unknown>>(pool: Queryable, sql: string, values: unknown[] = []): Promise<T> {
   return pool.query<T>(sql, values).then((result) => result.rows[0]!);
 }
-
-type Lab = Awaited<ReturnType<typeof startLab>>;
 
 async function startLab(label: string) {
   const db = await dbTesting.createMigratedTestDatabase();
