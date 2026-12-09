@@ -28,7 +28,11 @@ updates:
       # @x402/core is the only @x402 package in a production graph, the other
       # @x402 packages are spike- or development-only, and viem is declared as
       # a dependency but used by tests only.
-      x402-runtime:
+      # The acceptance criterion names this group x402-sdk. It carries the one
+      # @x402 package in a production graph; the other @x402/* packages are
+      # spike- or development-only, so the wildcard is deliberately narrowed
+      # into x402-dev instead of pulling them into a runtime group.
+      x402-sdk:
         applies-to: version-updates
         patterns:
           - "@x402/core"
