@@ -1,6 +1,6 @@
 # CI and release specification
 
-M7 adds the PR workflow below as [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). **It has run green on GitHub-hosted runners:** run `43497379955` at `b47d3fb` and run `43498379718` at `0f7b3a1` on draft pull request #13, 23 of 23 steps each (the first in 5 min 12 s; see "First run" below). The workflow is merged into `main` (PR #13, `cd5a15f`) and also runs on every push to `main`; the first such run is `44314670066`. The testnet workflow and the replay deployment are not built. v0.1.0 is simulation-only (ADR-070, [M7 decisions](M7_DECISIONS.md)).
+M7 adds the PR workflow below as [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). **It has run green on GitHub-hosted runners:** run `43497379955` at `b47d3fb` and run `43498379718` at `0f7b3a1` on draft pull request #13, 23 of 23 steps each (the first in 5 min 12 s; see "First run" below). The workflow is merged into `main` (PR #13, `cd5a15f`) and also runs on every push to `main`; the first such run is `44314670066`. The testnet workflow is not built. The replay deployment is specified under [Static replay deployment](#static-replay-deployment): its workflow is owner-added and is not in the tree at this revision. v0.1.1 is simulation-only (ADR-070, [M7 decisions](M7_DECISIONS.md)).
 
 ## Implemented workflow (M7)
 
@@ -80,9 +80,52 @@ A funded testnet run can also be performed locally; keep sanitized evidence atta
 
 ## Static replay deployment
 
-Separate build from live server. Publish only replay assets generated from reviewed sanitized traces. GitHub Pages may require contents: read, pages: write, and id-token: write for the deploy job; grant these only to the trusted owner-triggered deployment path, not PR checks.
+The replay will be published to GitHub Pages by `.github/workflows/pages.yml`, which the repository owner adds: a
+CI configuration path is owner-only, so it never rides in a feature branch. At the revision that carries this
+document the file is not yet in the tree, so the URL answers 404 until the owner adds the workflow, sets
+**Settings → Pages → Source = GitHub Actions**, and the first deploy completes. Setting the repository homepage
+is a follow-up after publication, not a prerequisite. After that the page serves the five recorded traces under
+the `/fulfill402/` base path: playback and scrubbing work, the page carries the recorded-mode label, and it has no
+live lab controls (no start, no scenario control, no release).
 
-Configure the repository base path. Verify published asset URLs and signed-out access. Ensure no live API URL or runtime credentials are bundled.
+| Setting     | Value                                                |
+| ----------- | ---------------------------------------------------- |
+| Trigger     | `push` to `main` and `workflow_dispatch`             |
+| Permissions | `contents: read`, `pages: write`, `id-token: write`  |
+| Concurrency | group `pages`, `cancel-in-progress: false`           |
+| Runner      | `ubuntu-24.04`, 20-minute timeout                    |
+| Environment | `github-pages`, with the deployment URL as its `url` |
+
+Steps, in order:
+
+1. Checkout with `persist-credentials: false`; `actions/setup-node` from `.node-version` with the package-manager
+   cache off; Corepack pnpm; `pnpm install --frozen-lockfile --ignore-scripts`.
+2. Build the replay only: `pnpm --filter @fulfill402/web run replay:build`. The dashboard bundle is never built by
+   this workflow.
+3. Refuse an API-bearing bundle: the job fails when `apps/web/build/replay` contains `/api/`, `localhost` or
+   `127.0.0.1`.
+4. `actions/configure-pages`, `actions/upload-pages-artifact` with `path: apps/web/build/replay`, then
+   `actions/deploy-pages` pinned to its newest verified release, v5.0.1 at commit
+   `368f82528645a54fb793d4d04e342629a3f51346`; the deploy job declares `needs: build`.
+
+The guarantees: the replay bundle is the only artifact and the only thing deployed, and the dashboard bundle is
+never published. Only reviewed, sanitized traces are published, and the artifact must contain no live API URL and
+no runtime credential. The evidence for that runs in `ci.yml`: `apps/web/test/unit/replay-bundle.test.ts` inspects
+the built bundle, `pnpm test:replay` is the static-only proof, and the tracked and bundle secret scans run there.
+The Pages workflow cannot enforce a green `ci.yml` for the revision it deploys: a push to `main` goes from build
+to deploy while CI for that revision may still be pending, or have failed. Make the gate structural rather than
+procedural: protect the `github-pages` environment with required reviewers (the owner), a `main`-only deployment
+rule, and **Allow administrators to bypass configured protection rules** disabled, which GitHub leaves on by
+default. Required reviewers enforce approval but do not test CI, so a green `ci.yml` for the exact revision is an
+explicit condition of that approval. The Pages job scans its own upload for three strings only, and a green
+`ci.yml` at the same SHA does not prove the independently built upload passed the bundle scan: the owner workflow
+must run the existing bundle scanner against the exact directory it uploads, or verify the artifact digest against
+one that passed, and that workflow change stays with the owner. The build job needs `contents: read` only;
+`pages: write` and `id-token: write` belong to the deploy job, the only job that publishes.
+
+After the first deployment, verify the direct asset URLs and signed-out access, as
+[docs/11_GITHUB_LAUNCH_CHECKLIST.md](11_GITHUB_LAUNCH_CHECKLIST.md) lists; setting the repository homepage is a
+follow-up to publication, not a precondition for it.
 
 ## Release
 
