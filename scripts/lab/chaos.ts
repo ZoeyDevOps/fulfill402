@@ -411,6 +411,8 @@ async function iterate(scenario: Scenario, index: number): Promise<ChaosIteratio
       }
     }
 
+    if (scenario !== "f3") await waitForResult(lab.pool, lab.runId);
+
     const totals = await one<{ orders: number; settlements: number; results: number }>(
       lab.pool,
       `SELECT (SELECT count(*)::int FROM app.orders WHERE run_id = $1) AS orders,
@@ -439,7 +441,6 @@ async function iterate(scenario: Scenario, index: number): Promise<ChaosIteratio
       };
     }
 
-    await waitForResult(lab.pool, lab.runId);
     const published = await one<{
       order_id: string;
       generation: number;
