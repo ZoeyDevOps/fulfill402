@@ -56,7 +56,7 @@ Notes:
 
 ## M7 dependency inventory (11 November 2026, regenerated 13 November 2026)
 
-Generated with `pnpm licenses list --json` from `pnpm-lock.yaml` at `d30cfc9` (byte-identical to the release commit: `git diff d30cfc9 1ad90e6 -- pnpm-lock.yaml` is empty), after `pnpm install --offline --frozen-lockfile --ignore-scripts` (pnpm 12.14.0): `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard and replay bundles (one package). The two production-graph columns count installed package versions as the commands report them (103 and 39). The whole-workspace column counts package names (284); 293 installed versions are behind them. The inventory was generated under Node 24.19.0. No recorded run under the pinned Node 24.22.0 covers this table. An earlier version of this paragraph named `c282b94` and a re-run at `4913c11`; neither lockfile contains the axe packages the table counts, so that provenance was wrong and is withdrawn. Workspace packages `@fulfill402/*` are first-party and excluded; none appear in any graph.
+Generated with `pnpm licenses list --json` from `pnpm-lock.yaml` at `d30cfc9` (byte-identical to the release commit: `git diff d30cfc9 1ad90e6 -- pnpm-lock.yaml` is empty), after `pnpm install --offline --frozen-lockfile --ignore-scripts` (pnpm 12.14.0): `--recursive` for the whole workspace, `--prod --filter "@fulfill402/api..." --filter "@fulfill402/worker..." --filter "@fulfill402/buyer..."` for the service image, and `--prod --filter "@fulfill402/web..."` for the dashboard and replay bundles (one package). The service-image column and the recursive web dependency graph count installed package versions as the commands report them (103 and 39); only four of the 39 web-graph entries can enter a browser bundle, as the note below states. The whole-workspace column counts package names (284); 293 installed versions are behind them. The inventory was generated under Node 24.19.0. No recorded run under the pinned Node 24.22.0 covers this table. An earlier version of this paragraph named `c282b94` and a re-run at `4913c11`; neither lockfile contains the axe packages the table counts, so that provenance was wrong and is withdrawn. Workspace packages `@fulfill402/*` are first-party and excluded; none appear in any graph.
 
 Package names in the whole workspace (284). This table counts names only:
 
@@ -88,7 +88,11 @@ Installed versions in the web dependency graph and the two production graphs. Th
 
 ### Shipped packages
 
-One row per package in the union of the service-image and web production graphs (106 installed versions of 105 names), sorted by name; "graph" is `service`, `web` or `both`.
+One row per package in the union of the service-image production graph and the recursive web dependency graph
+(106 installed versions of 105 names), sorted by name; "graph" is `service`, `web` or `both`, and web-graph
+membership does not by itself mean the code can enter a browser bundle. The four that can are `react` 19.3.1,
+`react-dom` 19.3.1, `scheduler` 0.28.0 and `zod` 4.6.7; `pg` and `pg-boss` are web build dependencies outside the
+bundles.
 
 | Package                   | Version | License        | Graph (service/web/both) |
 | ------------------------- | ------- | -------------- | ------------------------ |
