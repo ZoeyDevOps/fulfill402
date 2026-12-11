@@ -58,16 +58,18 @@ bite` and the selftest exits non-zero, which is how the guard is proved to bite.
 
 ```bash
 pnpm build      # the API serves the built dashboard
-F402_TEST_ADMIN_URL=postgres://<admin>:***@127.0.0.1:<port>/postgres pnpm lab:chaos -- --runs 3 --scenario f3f4
-F402_TEST_ADMIN_URL=postgres://<admin>:***@127.0.0.1:<port>/postgres pnpm lab:chaos -- --runs 1 --scenario f2
-F402_TEST_ADMIN_URL=postgres://<admin>:***@127.0.0.1:<port>/postgres pnpm lab:chaos -- --runs 1 --scenario f3
-F402_TEST_ADMIN_URL=postgres://<admin>:***@127.0.0.1:<port>/postgres pnpm lab:chaos -- --runs 1 --scenario f1
+# A disposable PostgreSQL 17 admin connection, supplied through the environment and never committed.
+export F402_TEST_ADMIN_URL='postgres://…'
+pnpm lab:chaos -- --runs 3 --scenario f3f4 --out docs/evidence/chaos/f3f4
+pnpm lab:chaos -- --runs 1 --scenario f2 --out docs/evidence/chaos/f2
+pnpm lab:chaos -- --runs 1 --scenario f3 --out docs/evidence/chaos/f3
+pnpm lab:chaos -- --runs 1 --scenario f1 --out docs/evidence/chaos/f1
 pnpm lab:chaos -- --selftest
 ```
 
-Each run writes `<short-sha>.json` and `<short-sha>.md` here, where the short sha is `git rev-parse HEAD` at the
-moment of the run and `treeClean` records whether the tracked tree matched it. One revision carries one scenario
-per directory: a second scenario at the same revision needs its own `--out` directory, and the harness refuses to
+Each run writes `<short-sha>.json` and `<short-sha>.md` in its `--out` directory, where the short sha is
+`git rev-parse HEAD` at the moment of the run and `treeClean` records whether the tracked tree matched it. Each
+scenario uses its own directory because a revision carries one scenario per directory: the harness refuses to
 overwrite a ledger that records a different scenario. The harness never commits; the conductor commits a ledger
 only after the gate, and the generated markdown is normalised by `pnpm run format` before it is committed.
 
