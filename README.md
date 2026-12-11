@@ -14,9 +14,9 @@ can replay offline.
 
 - A recorded `challenge.issued` event for one fixed product: the 402 challenge as the lab logs it.
 - A simulated settlement: the same simulated adapter the lab runs, so no wallet, chain or RPC is involved.
-- A `result.published` event with its generation and byte length. The F1 trace is the one that publishes a
-  result; F3 deliberately ends before publication. The canonical report and its SHA-256 checksum, `345bffa8…316f`,
-  are repository fixtures ([`fixtures/expected-report.json`](fixtures/expected-report.json),
+- A `result.published` event with its generation and byte length. F1 is the default example; F1, F2 and both
+  F4 recordings publish a result, while F3 deliberately ends before publication. The canonical report and its
+  SHA-256 checksum, `345bffa8…316f`, are repository fixtures ([`fixtures/expected-report.json`](fixtures/expected-report.json),
   [`fixtures/expected-report.sha256`](fixtures/expected-report.sha256)), and that digest is the hash-verification
   path for the exact report bytes: hashing the fixture, or any byte-identical copy of the report, must print it
   (the recorded F1 run is the matching trace, `docs/evidence/m6/8e2c65f/scenario-F1.json`). Once the owner's first

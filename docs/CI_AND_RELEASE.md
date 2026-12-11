@@ -114,11 +114,14 @@ no runtime credential. The evidence for that runs in `ci.yml`: `apps/web/test/un
 the built bundle, `pnpm test:replay` is the static-only proof, and the tracked and bundle secret scans run there.
 The Pages workflow cannot enforce a green `ci.yml` for the revision it deploys: a push to `main` goes from build
 to deploy while CI for that revision may still be pending, or have failed. Make the gate structural rather than
-procedural: protect the `github-pages` environment with required reviewers (the owner) and a `main`-only
-deployment rule, so no deployment runs without the owner confirming that the exact revision passed `ci.yml`, that
-the artifact came from `replay:build` at that revision, and that both secret scans were green. The workflow change
-stays with the owner. The build job needs `contents: read` only; `pages: write` and `id-token: write` belong to the
-deploy job, the only job that publishes.
+procedural: protect the `github-pages` environment with required reviewers (the owner), a `main`-only deployment
+rule, and **Allow administrators to bypass configured protection rules** disabled, which GitHub leaves on by
+default. Required reviewers enforce approval but do not test CI, so a green `ci.yml` for the exact revision is an
+explicit condition of that approval. The Pages job scans its own upload for three strings only, and a green
+`ci.yml` at the same SHA does not prove the independently built upload passed the bundle scan: the owner workflow
+must run the existing bundle scanner against the exact directory it uploads, or verify the artifact digest against
+one that passed, and that workflow change stays with the owner. The build job needs `contents: read` only;
+`pages: write` and `id-token: write` belong to the deploy job, the only job that publishes.
 
 After the first deployment, verify the direct asset URLs and signed-out access, as
 [docs/11_GITHUB_LAUNCH_CHECKLIST.md](11_GITHUB_LAUNCH_CHECKLIST.md) lists; setting the repository homepage is a
