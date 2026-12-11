@@ -1,5 +1,6 @@
 # Dependabot: dependency and workflow updates for the pnpm workspace.
-# The npm ecosystem understands pnpm-lock.yaml; grouping keeps the PR count low.
+# The npm ecosystem understands pnpm-lock.yaml; grouping keeps the PR count low
+# without putting a runtime bump and a dev-only bump in the same review.
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -9,12 +10,75 @@ updates:
       day: "monday"
       time: "06:00"
       timezone: "Europe/Amsterdam"
-    open-pull-requests-limit: 5
+    # Four open pull requests for npm version updates; security updates have a
+    # separate limit and are not capped by this number.
+    open-pull-requests-limit: 4
     commit-message:
       prefix: "deps"
+    ignore:
+      # .node-version pins 24.22.0 and package.json engines is ">=24.22.0 <25".
+      # A @types/node major describes a runtime this workspace does not test, so
+      # it is held back until the pin moves.
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-major"
     groups:
-      minor-and-patch:
+      # Group order matters: the first matching group wins. Explicit patterns
+      # are used where a manifest's dependency type does not describe the role:
+      # @x402/core is the only @x402 package in a production graph, the other
+      # @x402 packages are spike- or development-only, and viem is declared as
+      # a dependency but used by tests only.
+      # The packet requires the @x402/* wildcard. The spike and development
+      # packages are excluded explicitly: their manifests declare them as
+      # dependencies, but they are not shipped, so they must not join a
+      # runtime group.
+      x402-sdk:
         applies-to: version-updates
+        patterns:
+          - "@x402/*"
+        # Production only: a development-only @x402 package added later must not
+        # join this group. The spike packages declared as dependencies are
+        # excluded by name below because their manifest type says production.
+        dependency-type: "production"
+        exclude-patterns:
+          - "@x402/evm"
+          - "@x402/express"
+          - "@x402/extensions"
+          - "@x402/fetch"
+        update-types:
+          - "minor"
+          - "patch"
+      x402-dev:
+        applies-to: version-updates
+        patterns:
+          - "@x402/evm"
+          - "@x402/express"
+          - "@x402/extensions"
+          - "@x402/fetch"
+        update-types:
+          - "minor"
+          - "patch"
+      chain-client:
+        applies-to: version-updates
+        patterns:
+          - "viem"
+        update-types:
+          - "minor"
+          - "patch"
+      production-deps:
+        applies-to: version-updates
+        dependency-type: "production"
+        exclude-patterns:
+          - "@x402/*"
+          - "viem"
+        update-types:
+          - "minor"
+          - "patch"
+      dev-deps:
+        applies-to: version-updates
+        dependency-type: "development"
+        exclude-patterns:
+          - "@x402/*"
         update-types:
           - "minor"
           - "patch"
