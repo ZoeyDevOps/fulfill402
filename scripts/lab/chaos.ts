@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -552,6 +552,14 @@ function writeLedger(
   const stem = ledger.revision.slice(0, 7) || "unknown";
   const jsonPath = join(directory, `${stem}.json`);
   const mdPath = join(directory, `${stem}.md`);
+  if (existsSync(jsonPath)) {
+    const existing = JSON.parse(readFileSync(jsonPath, "utf8")) as { scenario?: string };
+    if (existing.scenario !== ledger.scenario) {
+      throw new Error(
+        `refused: ${jsonPath} already records ${existing.scenario}; run another scenario with its own --out directory`,
+      );
+    }
+  }
   writeFileSync(jsonPath, json);
   writeFileSync(mdPath, rendered);
   return { json: jsonPath, markdown: mdPath };

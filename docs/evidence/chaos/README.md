@@ -65,11 +65,11 @@ F402_TEST_ADMIN_URL=postgres://<admin>:***@127.0.0.1:<port>/postgres pnpm lab:ch
 pnpm lab:chaos -- --selftest
 ```
 
-Each run writes `<short-sha>-<scenario>.json` and `<short-sha>-<scenario>.md` here, where the short sha is
-`git rev-parse HEAD` at the moment of the run and `treeClean` records whether the tracked tree matched it. The
-scenario is in the name because one revision can carry more than one ledger. The harness never commits; the
-conductor commits a ledger only after the gate, and the generated markdown is normalised by `pnpm run format`
-before it is committed.
+Each run writes `<short-sha>.json` and `<short-sha>.md` here, where the short sha is `git rev-parse HEAD` at the
+moment of the run and `treeClean` records whether the tracked tree matched it. One revision carries one scenario
+per directory: a second scenario at the same revision needs its own `--out` directory, and the harness refuses to
+overwrite a ledger that records a different scenario. The harness never commits; the conductor commits a ledger
+only after the gate, and the generated markdown is normalised by `pnpm run format` before it is committed.
 
 ## What this proves, and what it does not
 
