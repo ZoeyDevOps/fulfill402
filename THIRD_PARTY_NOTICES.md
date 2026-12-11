@@ -72,9 +72,9 @@ Package names in the whole workspace (284). This table counts names only:
 | MPL-2.0        | 4                   |
 | Python-2.0     | 1: argparse 2.0.1   |
 
-Installed versions in the two production graphs. This table counts versions only (service image 103, web bundles 39):
+Installed versions in the web dependency graph and the two production graphs. This table counts versions only (service image 103, web graph 39; 35 of the 39 web entries are build-time dependencies, and only `react` 19.3.1, `react-dom` 19.3.1, `scheduler` 0.28.0 and `zod` 4.6.7 can enter a bundle):
 
-| License        | Service image production graph (103 versions)                                                  | Web bundles (39 versions)                        |
+| License        | Service image production graph (103 versions)                                                  | Web dependency graph (39 versions)               |
 | -------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | MIT            | 92                                                                                             | 34                                               |
 | Apache-2.0     | 3: @opentelemetry/api 1.9.1, @x402/core 2.28.0, temporal-spec 1.0.1                            | 2: @opentelemetry/api 1.9.1, temporal-spec 1.0.1 |
