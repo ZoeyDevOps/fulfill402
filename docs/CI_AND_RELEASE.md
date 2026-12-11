@@ -112,12 +112,13 @@ The guarantees: the replay bundle is the only artifact and the only thing deploy
 never published. Only reviewed, sanitized traces are published, and the artifact must contain no live API URL and
 no runtime credential. The evidence for that runs in `ci.yml`: `apps/web/test/unit/replay-bundle.test.ts` inspects
 the built bundle, `pnpm test:replay` is the static-only proof, and the tracked and bundle secret scans run there.
-The Pages workflow runs only the three-string scan before upload and depends only on its own build job, so a push
-to `main` or a manual dispatch can deploy before a CI run for the same revision finishes, or after one fails. The
-owner therefore gates every deployment, not just the first: confirm that the exact revision passed `ci.yml`, that
-the artifact came from `replay:build` at that revision, and that both secret scans were green. The workflow needs
-no secrets: it carries no wallet, no buyer token and no operator code, and it grants write permission only to the
-Pages deployment.
+The Pages workflow cannot enforce a green `ci.yml` for the revision it deploys: a push to `main` goes from build
+to deploy while CI for that revision may still be pending, or have failed. Make the gate structural rather than
+procedural: protect the `github-pages` environment with required reviewers (the owner) and a `main`-only
+deployment rule, so no deployment runs without the owner confirming that the exact revision passed `ci.yml`, that
+the artifact came from `replay:build` at that revision, and that both secret scans were green. The workflow change
+stays with the owner. The build job needs `contents: read` only; `pages: write` and `id-token: write` belong to the
+deploy job, the only job that publishes.
 
 After the first deployment, verify the direct asset URLs and signed-out access, as
 [docs/11_GITHUB_LAUNCH_CHECKLIST.md](11_GITHUB_LAUNCH_CHECKLIST.md) lists; setting the repository homepage is a
