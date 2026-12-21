@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.2 — 21 December 2026
+
+- Dependency security patch: every open Dependabot alert on this repository is closed and `pnpm audit` reports no known vulnerabilities. The changes are Dependabot PR #37 (the minor-and-patch group) plus the formatting fix its branch needed.
+  - `vite` 8.3.4 → 8.4.4 closes thirteen critical alerts (GHSA-p4f5-76q4-ffq7, network-exposed development server RCE). The dashboard dev server was already bound to `127.0.0.1` with `strictPort` in `apps/web/vite.config.ts`, and no `--host` flag exists in the tree.
+  - `@x402/core`, `@x402/evm`, `@x402/express`, `@x402/fetch` 2.28.0 → 2.34.0 and `viem` 2.57.7 → 2.58.14. `@x402/core` 2.34.0 declares `zod ^4.6.6`, so the `zod` 3.25.76 copy the old pin brought (high, GHSA-mrhx-c7xc-m3w5, no patched 3.x release) is no longer installed; `viem` 2.58.14 brings `ws` 8.23.1 (high, GHSA-37g9-w4hg-h9qr). The pin remains confined to `packages/payments` and `spikes/m0`, as before; the earlier M0 and M1 records are unchanged.
+  - `typescript-eslint` 8.48.1 → 8.76.0 brings `minimatch` 11.0.18 (`@isaacs/nonrecursive-glob-match` 1.1.9); both medium `minimatch` advisories (GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249) are fixed in that line, and the `minimatch` 3.1.5 copy that remains is outside their affected ranges.
+  - Minor and patch riders: `typescript` 7.1.2, `vitest` 5.1.2, `prettier` 3.10.3, `@playwright/test` 1.66.1, `@axe-core/playwright` 4.14.1, `@types/react` 19.3.4, `pg-boss` 12.43.0, with their transitive updates.
+- Tests that recorded a remembered version now read the installed one: the image-stage rehearsal reads the `@x402/core` pin from `packages/payments/package.json`, and the Playwright summary, the walkthrough record and the pg-boss evidence read the installed package versions. The recorded M0, M1 and M7 evidence files remain the record of the lockfile they were written at.
+- `THIRD_PARTY_NOTICES.md` carries a v0.1.2 inventory: service graph 102 versions (the `zod` 3.25.76 row is gone), web bundles 39, whole workspace 287 entries / 297 versions with the dev-only BlueOak-1.0.0 row for `minimatch` 11.
+- Documentation and metadata: `package.json`, the README status line and SECURITY.md carry `0.1.2`; `docs/CI_AND_RELEASE.md` names the current prettier and typescript-eslint pins.
+- Verified locally at this branch with the pinned toolchain (Node 24.22.0, pnpm 12.14.0): `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm run format:check`, `pnpm run lint`, `pnpm typecheck` (11 projects), `pnpm test` (298 passed, 7 skipped), `pnpm build`, `pnpm test:integration` (121 passed, 20 files against a disposable `postgres:17`), `pnpm trace:validate` on the five recorded traces, `bash scripts/ci/secret-scan.sh selftest` and `tracked`, `pnpm run test:ci-tools`, `pnpm replay:build`. `pnpm test:replay`, `pnpm test:e2e` (Playwright 1.66.1) and `pnpm lab:scenarios` were not run on this host; CI runs the first two.
+- Code-level review findings from this session are not in this release; they are listed for the next task (see the session record).
+
 ## 0.1.1 — 3 December 2026
 
 - Dependency hygiene. `cross-spawn` moves to 7.1.2, which fixes a high-severity command injection affecting Windows only (GHSA-w3gc-668g-rf8f) and two further Windows-only issues; it enters this workspace through the ESLint toolchain, not the runtime. `fast-uri` moves to 3.1.9 (four URI parsing and normalisation issues) and `body-parser` to 2.4.0, both reachable from the runtime chain via `ajv` and `express`; no exploit path through this lab is known or claimed.

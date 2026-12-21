@@ -1,7 +1,14 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { FullResult, Reporter, TestCase, TestResult } from "@playwright/test/reporter";
+
+/** The installed runner, so the summary names the Playwright that actually ran, not a remembered pin. */
+const PLAYWRIGHT_VERSION = (
+  JSON.parse(readFileSync(new URL("../../node_modules/@playwright/test/package.json", import.meta.url), "utf8")) as {
+    version: string;
+  }
+).version;
 
 /**
  * Writes a Playwright summary (default docs/evidence/m5/playwright-summary.json): titles, outcomes and
@@ -23,9 +30,15 @@ export default class SummaryReporter implements Reporter {
   onTestEnd(test: TestCase, result: TestResult): void {
     const attachments: Record<string, unknown> = {};
     for (const item of result.attachments) {
-      if (item.contentType === "application/json" && item.body) attachments[item.name] = JSON.parse(item.body.toString("utf8"));
+      if (item.contentType === "application/json" && item.body)
+        attachments[item.name] = JSON.parse(item.body.toString("utf8"));
     }
-    this.#tests.push({ title: test.titlePath().slice(-2).join(" › "), status: result.status, durationMs: result.duration, attachments });
+    this.#tests.push({
+      title: test.titlePath().slice(-2).join(" › "),
+      status: result.status,
+      durationMs: result.duration,
+      attachments,
+    });
   }
 
   onEnd(result: FullResult): void {
@@ -33,13 +46,20 @@ export default class SummaryReporter implements Reporter {
     const summary = {
       schema: "fulfill402.e2e-summary.v1",
       generatedAt: new Date().toISOString(),
-      runner: { playwright: "1.64.1", browser: "chromium", node: process.version, platform: process.platform },
+      runner: {
+        playwright: PLAYWRIGHT_VERSION,
+        browser: "chromium",
+        node: process.version,
+        platform: process.platform,
+      },
       status: result.status,
       durationMs: Date.now() - this.#started,
       totals: {
-        passed: this.#tests.filter(t => t.status === "passed").length,
-        failed: this.#tests.filter(t => t.status === "failed" || t.status === "timedOut" || t.status === "interrupted").length,
-        skipped: this.#tests.filter(t => t.status === "skipped").length,
+        passed: this.#tests.filter((t) => t.status === "passed").length,
+        failed: this.#tests.filter(
+          (t) => t.status === "failed" || t.status === "timedOut" || t.status === "interrupted",
+        ).length,
+        skipped: this.#tests.filter((t) => t.status === "skipped").length,
       },
       tests: this.#tests,
     };

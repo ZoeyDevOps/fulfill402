@@ -4,7 +4,7 @@ Fulfill402 is a local educational resilience lab with simulated payments. It is 
 
 ## Supported versions
 
-The current release is v0.1.1. Only the latest release receives fixes.
+The current release is v0.1.2. Only the latest release receives fixes.
 
 ## What is exposed
 

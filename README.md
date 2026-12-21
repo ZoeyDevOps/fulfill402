@@ -25,7 +25,7 @@ pnpm lab:run && pnpm lab:buyer purchase --run <id>           # a simulated purch
 
 The full sequence, the checks that need no Docker, and the scenario runs are under [Running it](#running-it).
 
-**Status:** v0.1.1, simulation-only ([ADR-070](docs/M7_DECISIONS.md)). Every payment comes from the simulated
+**Status:** v0.1.2, simulation-only ([ADR-070](docs/M7_DECISIONS.md)). Every payment comes from the simulated
 adapter; no funded testnet purchase has been made, and there is no testnet mode to switch on. The recorded
 evidence comes from one Windows host (Node 24.22.0, pnpm 12.14.0, a disposable PostgreSQL 17 container,
 Chromium). Merged milestones and their revisions are in [HANDOFF.md](HANDOFF.md).

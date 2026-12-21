@@ -36,7 +36,7 @@ Local validation is recorded in [M7_STATUS.md](../M7_STATUS.md) and [docs/eviden
 
 ## Formatting and linting
 
-The workspace uses `prettier` 3.6.2 for formatting and `eslint` 9.39.1 with `typescript-eslint` 8.48.1 for
+The workspace uses `prettier` 3.10.3 for formatting and `eslint` 9.39.1 with `typescript-eslint` 8.76.0 for
 linting, both pinned in the root `devDependencies`. Two commands exist at the root:
 
 | Command                 | What it checks                                                         |
