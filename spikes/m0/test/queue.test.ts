@@ -7,17 +7,17 @@ import { PgBoss } from "pg-boss";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createPool, requireDatabaseUrl, serverVersion } from "../src/db.ts";
 import { createEvidenceLog } from "../src/evidence.ts";
-import {
-  BOSS_SCHEMA,
-  DEFAULT_SUPERVISION,
-  EXPIRY_ONLY,
-  TUNED,
-  type QueueProfile,
-} from "../src/queue-config.ts";
+import { BOSS_SCHEMA, DEFAULT_SUPERVISION, EXPIRY_ONLY, TUNED, type QueueProfile } from "../src/queue-config.ts";
 import { QUEUE_SCHEMA_SQL, REPORT_SHA256 } from "../src/queue-domain.ts";
 import { spawnWorker, stopWorker, type WorkerHandle, type WorkerMessage } from "../src/queue-harness.ts";
 
 const RECOVERY_TARGET_MS = 45_000;
+
+/** The installed pg-boss, so the evidence names what ran, not a remembered pin. */
+function pgBossVersion(): string {
+  const manifest = new URL("../node_modules/pg-boss/package.json", import.meta.url);
+  return (JSON.parse(readFileSync(manifest, "utf8")) as { version: string }).version;
+}
 const evidence = createEvidenceLog("queue");
 let pool: pg.Pool;
 let postgresVersion = "";
@@ -31,7 +31,12 @@ beforeAll(async () => {
   await pool.query(QUEUE_SCHEMA_SQL);
   await pool.query(`DROP SCHEMA IF EXISTS ${BOSS_SCHEMA} CASCADE`);
   // Migrate once so worker children can start with migrate: false.
-  const installer = new PgBoss({ connectionString: requireDatabaseUrl(), schema: BOSS_SCHEMA, supervise: false, schedule: false });
+  const installer = new PgBoss({
+    connectionString: requireDatabaseUrl(),
+    schema: BOSS_SCHEMA,
+    supervise: false,
+    schedule: false,
+  });
   await installer.start();
   await installer.stop({ graceful: false, close: true });
 });
@@ -54,7 +59,7 @@ afterAll(async () => {
     .split(/\s+/)[0];
   evidence.flush({
     postgresServerVersion: postgresVersion,
-    pgBoss: "12.38.0",
+    pgBoss: pgBossVersion(),
     recoveryTargetMs: RECOVERY_TARGET_MS,
     resultSha256MatchesFixture: fixtureSha === REPORT_SHA256,
   });
@@ -110,7 +115,7 @@ async function waitForJobState(boss: PgBoss, queue: string, id: string, state: s
     const job = await boss.getJobById(queue, id);
     if (job?.state === state) return job;
     if (Date.now() > deadline) throw new Error(`job ${id} did not reach ${state}; last ${job?.state}`);
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
 }
 
@@ -138,10 +143,10 @@ async function killAndRecover(profile: QueueProfile, trial: number) {
   const { boss, queue } = await startSupervisor(profile);
   const orderId = await createOrder();
   const first = startWorker(queue, profile);
-  await first.waitFor(m => m.type === "ready", 15_000);
+  await first.waitFor((m) => m.type === "ready", 15_000);
   const jobId = (await boss.send(queue, { orderId }))!;
 
-  const claimed = await first.waitFor(m => m.type === "claimed", 15_000);
+  const claimed = await first.waitFor((m) => m.type === "claimed", 15_000);
   expect(claimed).toMatchObject({ jobId, retryCount: 0, generation: 1 });
   const activeBefore = await boss.getJobById(queue, jobId);
 
@@ -151,14 +156,14 @@ async function killAndRecover(profile: QueueProfile, trial: number) {
   expect(exit.signal).toBe("SIGKILL");
 
   const second = startWorker(queue, profile);
-  const reclaimed = await second.waitFor(m => m.type === "claimed", 150_000);
+  const reclaimed = await second.waitFor((m) => m.type === "claimed", 150_000);
   const recoveryMs = reclaimed.at - killedAt;
   expect(reclaimed).toMatchObject({ jobId, retryCount: 1, generation: 2 });
   expect(reclaimed.pid).not.toBe(claimed.pid);
   expect(await results(orderId)).toEqual([]);
 
   second.command("continue");
-  const published = await second.waitFor(m => m.type === "published", 15_000);
+  const published = await second.waitFor((m) => m.type === "published", 15_000);
   expect(published.outcome).toBe("published");
   const completed = await waitForJobState(boss, queue, jobId, "completed", 15_000);
 
@@ -186,7 +191,7 @@ async function killAndRecover(profile: QueueProfile, trial: number) {
   return observation;
 }
 
-describe("pg-boss 12.38.0 crash and retry against Postgres 17", () => {
+describe("pg-boss crash and retry against Postgres 17", () => {
   it("tuned heartbeat profile: SIGKILLed attempt is redelivered within the recovery target (3 trials)", async () => {
     const trials = [];
     for (let trial = 1; trial <= 3; trial += 1) {
@@ -197,9 +202,7 @@ describe("pg-boss 12.38.0 crash and retry against Postgres 17", () => {
 
   it("expiry without heartbeat: redelivery waits for expireInSeconds", async () => {
     const observation = await killAndRecover(EXPIRY_ONLY, 1);
-    expect(observation.killToReclaimMs).toBeGreaterThanOrEqual(
-      (EXPIRY_ONLY.queue.expireInSeconds! - 1) * 1000,
-    );
+    expect(observation.killToReclaimMs).toBeGreaterThanOrEqual((EXPIRY_ONLY.queue.expireInSeconds! - 1) * 1000);
   }, 180_000);
 
   it("default 60 s supervise/monitor intervals: measured, not assumed", async () => {
@@ -210,28 +213,28 @@ describe("pg-boss 12.38.0 crash and retry against Postgres 17", () => {
     const { boss, queue } = await startSupervisor(TUNED);
     const orderId = await createOrder();
     const stale = startWorker(queue, TUNED);
-    await stale.waitFor(m => m.type === "ready", 15_000);
+    await stale.waitFor((m) => m.type === "ready", 15_000);
     const jobId = (await boss.send(queue, { orderId }))!;
-    const staleClaim = await stale.waitFor(m => m.type === "claimed", 15_000);
+    const staleClaim = await stale.waitFor((m) => m.type === "claimed", 15_000);
 
     stale.child.kill("SIGSTOP");
     const stoppedAt = Date.now();
     const current = startWorker(queue, TUNED);
-    const currentClaim = await current.waitFor(m => m.type === "claimed", 60_000);
+    const currentClaim = await current.waitFor((m) => m.type === "claimed", 60_000);
     expect(currentClaim).toMatchObject({ jobId, retryCount: 1, generation: 2 });
 
     stale.child.kill("SIGCONT");
     stale.command("continue");
-    const stalePublication = await stale.waitFor(m => m.type === "published", 15_000);
+    const stalePublication = await stale.waitFor((m) => m.type === "published", 15_000);
     expect(stalePublication.outcome).toBe("stale_generation");
     // Give the stale child's pg-boss time to attempt its own fenced completion.
-    await new Promise(resolve => setTimeout(resolve, 1_500));
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
     const afterStale = await boss.getJobById(queue, jobId);
     expect(afterStale).toMatchObject({ state: "active", retryCount: 1 });
     expect(await results(orderId)).toEqual([]);
 
     current.command("continue");
-    const currentPublication = await current.waitFor(m => m.type === "published", 15_000);
+    const currentPublication = await current.waitFor((m) => m.type === "published", 15_000);
     expect(currentPublication.outcome).toBe("published");
     await waitForJobState(boss, queue, jobId, "completed", 15_000);
 
@@ -239,7 +242,7 @@ describe("pg-boss 12.38.0 crash and retry against Postgres 17", () => {
     // Both children poll the queue, so either may receive it.
     const duplicateId = (await boss.send(queue, { orderId }))!;
     const skipped = await Promise.any(
-      [stale, current].map(worker => worker.waitFor(m => m.type === "skipped_completed", 15_000)),
+      [stale, current].map((worker) => worker.waitFor((m) => m.type === "skipped_completed", 15_000)),
     );
     await waitForJobState(boss, queue, duplicateId, "completed", 15_000);
 
@@ -258,9 +261,9 @@ describe("pg-boss 12.38.0 crash and retry against Postgres 17", () => {
       jobAfterStaleCompletionAttempt: { state: afterStale!.state, retryCount: afterStale!.retryCount },
       currentPublicationOutcome: currentPublication.outcome ?? null,
       lateDuplicateDelivery: skipped.type,
-      results: (await results(orderId)).map(r => ({ generation: r.generation })),
+      results: (await results(orderId)).map((r) => ({ generation: r.generation })),
       attempts: await attempts(orderId),
-      diagnostics: diagnostics.map(d => `${d.event}@${d.generation}`),
+      diagnostics: diagnostics.map((d) => `${d.event}@${d.generation}`),
     });
   }, 180_000);
 
@@ -294,28 +297,28 @@ describe("pg-boss 12.38.0 crash and retry against Postgres 17", () => {
     const { boss, queue } = await startSupervisor(profile);
     const orderId = await createOrder();
     const worker = startWorker(queue, profile);
-    await worker.waitFor(m => m.type === "ready", 15_000);
+    await worker.waitFor((m) => m.type === "ready", 15_000);
     const jobId = (await boss.send(queue, { orderId }))!;
 
     const claims: WorkerMessage[] = [];
     for (let attempt = 0; attempt <= profile.queue.retryLimit!; attempt += 1) {
-      const claim = await worker.waitFor(m => m.type === "claimed" && m.retryCount === attempt, 30_000);
+      const claim = await worker.waitFor((m) => m.type === "claimed" && m.retryCount === attempt, 30_000);
       claims.push(claim);
       worker.command("fail");
     }
     const failed = await waitForJobState(boss, queue, jobId, "failed", 15_000);
-    await new Promise(resolve => setTimeout(resolve, 2_500));
-    const extraClaims = worker.messages.filter(m => m.type === "claimed").length - claims.length;
+    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    const extraClaims = worker.messages.filter((m) => m.type === "claimed").length - claims.length;
 
-    expect(claims.map(c => c.generation)).toEqual([1, 2, 3]);
+    expect(claims.map((c) => c.generation)).toEqual([1, 2, 3]);
     expect(failed.retryCount).toBe(2);
     expect(extraClaims).toBe(0);
     expect(await results(orderId)).toEqual([]);
     evidence.record("retry_limit_exhaustion", {
       settings: settings(profile),
       attempts: claims.length,
-      retryCounts: claims.map(c => c.retryCount ?? null),
-      generations: claims.map(c => c.generation ?? null),
+      retryCounts: claims.map((c) => c.retryCount ?? null),
+      generations: claims.map((c) => c.generation ?? null),
       gapsBetweenAttemptsMs: claims.slice(1).map((c, i) => c.at - claims[i]!.at),
       finalJobState: failed.state,
       finalRetryCount: failed.retryCount,
