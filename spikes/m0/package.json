@@ -13,21 +13,21 @@
     "queue": "vitest run test/queue.test.ts"
   },
   "dependencies": {
-    "@x402/core": "2.28.0",
-    "@x402/evm": "2.28.0",
-    "@x402/express": "2.28.0",
-    "@x402/fetch": "2.28.0",
+    "@x402/core": "2.34.0",
+    "@x402/evm": "2.34.0",
+    "@x402/express": "2.34.0",
+    "@x402/fetch": "2.34.0",
     "express": "5.3.0",
     "pg": "8.23.1",
-    "pg-boss": "12.38.0",
-    "viem": "2.57.7"
+    "pg-boss": "12.43.0",
+    "viem": "2.58.14"
   },
   "devDependencies": {
     "@types/express": "5.0.6",
     "@types/node": "24.19.2",
     "@types/pg": "8.23.1",
-    "typescript": "7.0.2",
-    "vite": "8.3.4",
-    "vitest": "5.0.5"
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   }
 }
